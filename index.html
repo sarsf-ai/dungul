@@ -1335,7 +1335,7 @@ const flame = new THREE.Group(); hand.add(flame); flame.position.set(0, -.01, 0)
 const fl1 = new THREE.Mesh(new THREE.ConeGeometry(.009, .036, 8), new THREE.MeshBasicMaterial({ color: 0xffa83a, transparent: true, opacity: .95 })), fl2 = new THREE.Mesh(new THREE.ConeGeometry(.0045, .022, 8), new THREE.MeshBasicMaterial({ color: 0xfff0b8 }));
 fl1.position.y = .018; fl2.position.y = .012; flame.add(fl1, fl2);
 const flameL = new THREE.PointLight(0xffa04a, 0, 3, 1.6); flame.add(flameL);
-const HAND_ON = new THREE.Vector3(TIP.x - .004, TIP.y - .012, TIP.z), HAND_OFF = new THREE.Vector3(.85, -.35, -.2);
+const HAND_ON = new THREE.Vector3(TIP.x - .004, TIP.y - .012, TIP.z), HAND_OFF = new THREE.Vector3(0, -.03, -2.4);
 hand.position.copy(HAND_OFF);
 const handMats = [], cigMats = [];
 function setupSmokeAssets(gc, gh) {      // 직접 만든 담배 / 악마의 손 모델
@@ -1343,7 +1343,7 @@ function setupSmokeAssets(gc, gh) {      // 직접 만든 담배 / 악마의 손
     const w = new THREE.Group(); w.add(o); o.position.set(-c.x, -c.y, -c.z); w.scale.setScalar(k); w.position.set(CLEN - (bb.max.x - c.x) * k, 0, 0); cig.add(w);
     o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.transparent = true; m.material.userData.ei = m.material.emissiveIntensity ?? 1; cigMats.push(m.material); } }); }
   if (gh) { const o = gh.scene, s = .08, P = new THREE.Vector3(1.155, -2.83, 0);   // 가운데 손가락 끝이 불꽃 위치
-    const w = new THREE.Group(); w.add(o); w.rotation.y = Math.PI; w.scale.setScalar(s); w.position.set(P.x * s, -P.y * s, 0); hand.add(w);
+    const w = new THREE.Group(); w.add(o); w.rotation.y = -Math.PI / 2; w.scale.setScalar(s); w.position.set(P.z * s, -P.y * s, -P.x * s); hand.add(w);   // 팔이 정면 어둠 속에서 뻗어 나온다
     o.traverse(m => { if (m.isMesh) { m.castShadow = false; m.material = m.material.clone(); m.material.transparent = true; handMats.push(m.material); } }); }
 }
 // 연기 퍼프
@@ -1356,7 +1356,7 @@ function startSmoke() {
   phase = 'smoke'; smk.t = 0; smk.st = 'dark'; smk.dis = 0; smk.lit = 0; setWorld('dark'); cine(false);
   $('end').classList.remove('on'); $('dead').style.opacity = 0; $('xh').classList.remove('on'); $('gaugeWrap').classList.remove('on'); $('hint').classList.remove('on'); $('tut').classList.remove('on'); $('camBox').classList.remove('on'); $('roundHud').classList.remove('on'); $('sub').classList.remove('on');
   const f = $('fade'); f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; $('perkHud').classList.remove('on');
-  smkAmb.intensity = .55; rig.visible = true; hand.visible = true; cig.visible = true; hand.position.copy(HAND_OFF); flameL.intensity = 0; flame.visible = false; ember.material.opacity = 0; emberL.intensity = 0;
+  smkAmb.intensity = .3; rig.visible = true; hand.visible = true; cig.visible = true; hand.position.copy(HAND_OFF); flameL.intensity = 0; flame.visible = false; ember.material.opacity = 0; emberL.intensity = 0;
   for (const m of handMats.concat(cigMats)) m.opacity = 1; cigMats.forEach(m => m.emissiveIntensity = 0); hand.scale.setScalar(1); cig.position.copy(TIP).addScaledVector(CDIR, -CLEN);
   $('smokeP').classList.remove('on'); $('smkBar').style.width = '0'; $('smkTxt').textContent = '불 붙이는 중';
   if (AC) { musicGain.gain.setTargetAtTime(.08, AC.currentTime, .6); windGain.gain.setTargetAtTime(.03, AC.currentTime, 1); }
@@ -1366,7 +1366,7 @@ function updateSmoke1(dt) {   // phase 'smoke'
   setCam(new THREE.Vector3(0, 1.6, 0), new THREE.Vector3(0, 1.6 + Math.sin(T * .6) * .01, -1), 60);
   if (t > .6 && smk.st === 'dark' && $('fade').style.opacity !== '0') { $('fade').style.transition = 'opacity 1.4s'; $('fade').style.opacity = 0; }
   // 손이 어둠 속에서 다가온다
-  const ha = ease(clamp((t - 1.6) / 2.0, 0, 1));
+  const ha = 1 - Math.pow(1 - clamp((t - 1.6) / 1.1, 0, 1), 3);   // 불쑥
   if (t > 1.6 && !flame.visible) { flame.visible = true; sfxLight(); }
   if (smk.st !== 'swap' && smk.st !== 'fade') hand.position.lerpVectors(HAND_OFF, HAND_ON, ha);
   flameL.intensity = flame.visible ? (.2 + Math.sin(T * 17) * .03 + Math.sin(T * 29) * .02) * (smk.st === 'inhale' ? .5 : 1) : 0;
@@ -1381,7 +1381,7 @@ function updateSmoke1(dt) {   // phase 'smoke'
     const u = clamp((t - smk.t0) / 1.2, 0, 1), e = ease(u);
     cig.position.copy(TIP).addScaledVector(CDIR, -CLEN).add(new THREE.Vector3(.01 * e, -.05 * e, .22 * e));
     emberL.intensity = .006 + e * .03; ember.scale.setScalar(1.2 + e * .8); setCam(new THREE.Vector3(0, 1.6, 0), new THREE.Vector3(0, 1.6 - .05 * e, -1), 60 - 6 * e);
-    hand.position.lerpVectors(HAND_ON, HAND_ON.clone().add(new THREE.Vector3(.12, -.04, -.04)), e);
+    hand.position.lerpVectors(HAND_ON, HAND_ON.clone().add(new THREE.Vector3(0, .03, -.12)), e);
     if (u >= 1) { smk.st = 'exhale'; smk.t0 = t; puff(new THREE.Vector3(0, -.03, -.35), 10, .25, .05, .08, 3); puff(new THREE.Vector3(0, -.03, -.25), 8, .4, .04, .1, 3.4); }
   } else if (smk.st === 'exhale') {
     const u = clamp((t - smk.t0) / 1.0, 0, 1);
@@ -1391,7 +1391,7 @@ function updateSmoke1(dt) {   // phase 'smoke'
     smk.st = 'swap'; smk.t0 = t; smk.dis = 0; smkAmb.intensity = 0;
     const f = $('fade'); f.style.transition = 'none'; f.style.opacity = 1; startWake(); f.style.transition = 'opacity 2.2s'; f.style.opacity = 0;   // 빈민가로
     phase = 'wake'; $('smokeP').classList.remove('on'); setRoundHud();
-    cig.position.copy(TIP).addScaledVector(CDIR, -CLEN).add(new THREE.Vector3(.01, -.05, .22)); hand.position.copy(HAND_ON).add(new THREE.Vector3(.12, -.04, -.04));
+    cig.position.copy(TIP).addScaledVector(CDIR, -CLEN).add(new THREE.Vector3(.01, -.05, .22)); hand.position.copy(HAND_ON).add(new THREE.Vector3(0, .03, -.12));
   }
 }
 function updateSmokeRig(dt) {  // 모든 phase 에서: 손이 연기로 사라진다
