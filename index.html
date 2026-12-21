@@ -66,7 +66,7 @@ body.cine .bar{height:10.5vh}
 #smokeP.on{opacity:1}
 #smokeP .ring{width:46px;height:46px;border-radius:50%;border:3px solid #e8c27a;display:flex;align-items:center;justify-content:center;font:700 22px sans-serif;color:#f6e7c8;background:rgba(0,0,0,.45);box-shadow:0 0 14px rgba(255,160,60,.5)}
 #smokeP .t{background:rgba(0,0,0,.55);border:1px solid rgba(232,194,122,.6);padding:5px 12px;font-size:15px;letter-spacing:.12em;color:#f6e7c8}
-#smokeP .bar{height:5px;margin-top:4px;background:rgba(255,255,255,.15)}#smokeP .bar i{display:block;height:100%;width:0;background:#e8a83a}
+#smokeP .bar{display:none;height:5px;margin-top:4px;background:rgba(255,255,255,.15)}#smokeP .bar i{display:block;height:100%;width:0;background:#e8a83a}
 </style>
 </head>
 <body>
@@ -401,11 +401,14 @@ function makeSoldier() {
   const hm = M(0x3a2818, .9); g.hat = new THREE.Group(); const brim = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .03, 12), hm), crown = new THREE.Mesh(new THREE.CylinderGeometry(.15, .18, .17, 12), hm); crown.position.y = .1; brim.castShadow = crown.castShadow = true; g.hat.add(brim, crown); g.add(g.hat);
   // 총상 / 피
   g.wound = new THREE.Mesh(new THREE.CircleGeometry(.1, 12), new THREE.MeshBasicMaterial({ color: 0x7a0a0a, side: THREE.DoubleSide })); g.wound.position.set(0, 1.3, .17); g.wound.visible = false; g.add(g.wound);
-  g.dead = false; g.woundT = 0;
+  g.dead = false; g.woundT = 0; g.deadT = 0; g.rootBase = root.position.y; g.rotation.order = 'YXZ';
+  const BN = {}; root.traverse(o => { if (o.isBone) for (const n of ['Spine', 'Spine1', 'Spine2', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftArm', 'LeftForeArm', 'RightForeArm']) if (o.name.endsWith(n) && !BN[n] && (n.length > 5 || /(^|[^A-Za-z])(Spine)$/.test(o.name) || o.name.endsWith('mixamorig' + n) || o.name.endsWith(':' + n))) BN[n] = o; });
+  const _R2 = new THREE.Quaternion(), _P2 = new THREE.Quaternion(), _G2 = new THREE.Quaternion(), _T2 = new THREE.Quaternion(), _A2 = new THREE.Vector3();
+  const rot = (b, x, y, z, ang) => { if (!b) return; g.getWorldQuaternion(_G2); _R2.setFromAxisAngle(_A2.set(x, y, z), ang).premultiply(_G2).multiply(_T2.copy(_G2).invert()); b.parent.getWorldQuaternion(_P2); b.quaternion.premultiply(_P2).premultiply(_R2).premultiply(_T2.copy(_P2).invert()).normalize(); b.updateMatrixWorld(true); };
   const _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0);
   g.soldierUpdate = function (dt) {
-    g.mixer.update(g.dead ? 0 : dt);
-    root.updateMatrixWorld(true);
+    if (!g.dead) { g.mixer.update(dt); root.updateMatrixWorld(true); if (!g.bAll) { g.bAll = []; root.traverse(o => { if (o.isBone) g.bAll.push(o); }); } g.poseBase = g.bAll.map(b => b.quaternion.clone()); }
+    else if (g.poseBase) { g.bAll.forEach((b, i) => b.quaternion.copy(g.poseBase[i])); root.updateMatrixWorld(true); }
     const raise = clamp((.06 - g.gunArm.rotation.x) / 1.56, 0, 1);
     if (B.RightArm && raise > .001) {                // 월드 기준 "앞으로 들기": q' = P⁻¹ · R · P · q
       g.getWorldQuaternion(_q3); _q.setFromAxisAngle(_ax, -raise * 1.45); _q.premultiply(_q3); _q.multiply(_q2.copy(_q3).invert());
@@ -413,11 +416,19 @@ function makeSoldier() {
       B.RightArm.quaternion.premultiply(_q2).premultiply(_q.clone()).premultiply(pinv).normalize();
       root.updateMatrixWorld(true);
     }
+    if (g.dead) {              // 총을 맞고 무너지는 연기: 반동 → 무릎 꺾임 → 쓰러짐
+      g.deadT += dt; const t = g.deadT, pulse = Math.exp(-t * 4.5), kb = ease(clamp((t - .12) / .8, 0, 1));
+      rot(BN.Spine, 1, 0, 0, -(pulse * .22 + kb * .12)); rot(BN.Spine1, 1, 0, 0, -(pulse * .2 + kb * .1)); rot(BN.Spine2, 1, 0, 0, -(pulse * .18 + kb * .1));
+      rot(B.Head, 1, 0, 0, -pulse * .45 + kb * .3);
+      rot(BN.LeftUpLeg, 1, 0, 0, -kb * 1.05); rot(BN.RightUpLeg, 1, 0, 0, -kb * .8); rot(BN.LeftLeg, 1, 0, 0, kb * 1.5); rot(BN.RightLeg, 1, 0, 0, kb * 1.2);
+      rot(B.RightArm, 1, 0, 0, pulse * 1.0); rot(BN.LeftArm, 1, 0, 0, pulse * 1.0); rot(B.RightArm, 0, 0, 1, -kb * .55); rot(BN.LeftArm, 0, 0, 1, kb * .55);
+      root.position.y = g.rootBase - kb * .42; root.updateMatrixWorld(true);
+    }
     if (B.RightHand) { B.RightHand.getWorldPosition(_w); g.worldToLocal(_w); g.gunMount.position.copy(_w).add(new THREE.Vector3(0, .02, .06)); }
     if (B.Head) { B.Head.getWorldPosition(_w); g.worldToLocal(_w); g.hat.position.copy(_w).add(new THREE.Vector3(0, .17, .02)); }
-    if (g.wound.visible) { g.woundT += dt; g.wound.scale.setScalar(Math.min(2.6, 1 + g.woundT * 1.1)); }
+    if (g.wound.visible) { g.woundT += dt; g.wound.scale.setScalar(Math.min(1.7, 1 + g.woundT * .6)); }
   };
-  g.reset = function () { g.dead = false; g.woundT = 0; g.wound.visible = false; g.idle && (g.idle.paused = false); };
+  g.reset = function () { g.dead = false; g.woundT = 0; g.deadT = 0; root.position.y = g.rootBase; g.rotation.set(0, ENY, 0); g.wound.visible = false; g.idle && (g.idle.paused = false); };
   return g;
 }
 function buildActorsLate() { buildActors(); }
@@ -430,7 +441,7 @@ function buildActors() {
 const BL = [], bloodMat = new THREE.MeshBasicMaterial({ color: 0x8a0a0a });
 for (let i = 0; i < 110; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.04, .04, .04), bloodMat); m.visible = false; duel.add(m); BL.push({ m, v: new THREE.Vector3(), life: 0, landed: false }); }
 const bloodPool = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshBasicMaterial({ color: 0x4e0606, transparent: true, opacity: .92, depthWrite: false })); bloodPool.rotation.x = -Math.PI / 2; bloodPool.visible = false; duel.add(bloodPool);
-let poolT = -1, bleedT = 0;
+let poolT = -1, bleedT = 0, dropGun = null;
 function bloodBurst(p, dir, n) {
   let c = 0; for (const b of BL) { if (c >= n) break; if (b.m.visible) continue; c++;
     b.m.visible = true; b.landed = false; b.m.position.copy(p).add(new THREE.Vector3(rnd(-.06, .06), rnd(-.06, .06), rnd(-.04, .04))); b.m.scale.setScalar(rnd(.6, 1.5));
@@ -440,11 +451,12 @@ function updateBlood(dt) {
   for (const b of BL) { if (!b.m.visible) continue;
     if (!b.landed) { b.v.y -= 9.8 * dt; b.m.position.addScaledVector(b.v, dt); if (b.m.position.y <= .02) { b.m.position.y = .02; b.landed = true; b.m.scale.y = .25; b.m.scale.x *= 1.6; b.m.scale.z *= 1.6; } }
     else { b.life -= dt; if (b.life < 0) b.m.visible = false; } }
+  if (dropGun && enemy.gun.parent === duel) { dropGun.v.y -= 9.8 * dt; enemy.gun.position.addScaledVector(dropGun.v, dt); enemy.gun.rotation.x += dropGun.w.x * dt; enemy.gun.rotation.y += dropGun.w.y * dt; enemy.gun.rotation.z += dropGun.w.z * dt; if (enemy.gun.position.y < .06) { enemy.gun.position.y = .06; dropGun = null; } }
   if (poolT >= 0) { poolT += dt; const r = Math.min(.95, poolT * .28); bloodPool.scale.setScalar(Math.max(.01, r)); }
 }
-function clearBlood() { for (const b of BL) b.m.visible = false; bloodPool.visible = false; poolT = -1; bleedT = 0; }
+function clearBlood() { dropGun = null; for (const b of BL) b.m.visible = false; bloodPool.visible = false; poolT = -1; bleedT = 0; }
 function enemyHitFx() {
-  enemy.dead = true; enemy.idle && (enemy.idle.paused = true); enemy.wound.visible = true; enemy.woundT = 0;
+  enemy.dead = true; if (enemy.gun.parent !== enemy.holster) { duel.attach(enemy.gun); dropGun = { v: new THREE.Vector3(rnd(-1, 1), 1.5, rnd(.5, 1.6)), w: new THREE.Vector3(rnd(-6, 6), rnd(-3, 3), rnd(-6, 6)) }; } enemy.idle && (enemy.idle.paused = true); enemy.wound.visible = true; enemy.woundT = 0;
   const p = enemy.localToWorld(new THREE.Vector3(0, 1.3, .15)); bloodBurst(p, new THREE.Vector3(0, .2, 1), 34);
   bloodBurst(enemy.localToWorld(new THREE.Vector3(0, 1.3, -.2)), new THREE.Vector3(0, .1, -1), 22);
   const bp = enemy.position.clone(); bp.z -= .8; bloodPool.position.set(bp.x, .018, bp.z); bloodPool.scale.setScalar(.01); bloodPool.visible = true; poolT = -.7; bleedT = 0;
@@ -632,6 +644,7 @@ let sway = { x: 0, y: 0 }, breathT = 0, breathB = 1, inZone = false;
 let enemyAt = 5, enemyFired = false, trackingStarted = 0, aimClock = 0, nextHeart = 0, enemyDown = 0, fallT = 0, shotAt = -1;
 let shotIdx = 0, shotT = 0, shotList = [], quickMode = false;
 let lookTarget = 0, lookT = 0;
+const ENY = Math.atan2(PL.x - EN.x, PL.z - EN.z);
 let perk = null, perkUsed = false, calm = false, reArmAt = 0;
 const camBase = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3();
 
@@ -754,8 +767,8 @@ function end(kind) {
   const wasTut = !tutorialDone; finalWin = kind === 'win' && !wasTut && round >= MAX_ROUND; let gain = 0;
   if (kind === 'win') { gain = 10 + round * 5 + (cycle - 1) * 5; addCoins(gain); if (wasTut) tutorialDone = true; }
   setTimeout(() => {
-    $('endT').textContent = kind === 'win' ? (wasTut ? '연습 통과' : '쓰러졌다') : (wasTut ? '쓰러졌다 — 연습이니 다시' : '당신은 쓰러졌다');
-    $('endP').textContent = kind === 'win' ? `+${gain} 코인  ·  ` + (wasTut ? '클릭 — 진짜 결투 시작 (죽으면 빈민가로 실려 간다)' : '클릭') : '';
+    $('endT').textContent = '';
+    $('endP').textContent = kind === 'win' ? `+${gain} 코인` + (wasTut ? '  ·  클릭 — 진짜 결투 시작 (죽으면 빈민가로 실려 간다)' : '') : '';
     $('end').classList.add('on');
   }, kind === 'win' ? 1600 : 1400);
   if (kind === 'dead') {
@@ -1335,7 +1348,7 @@ const flame = new THREE.Group(); hand.add(flame); flame.position.set(0, -.01, 0)
 const fl1 = new THREE.Mesh(new THREE.ConeGeometry(.009, .036, 8), new THREE.MeshBasicMaterial({ color: 0xffa83a, transparent: true, opacity: .95 })), fl2 = new THREE.Mesh(new THREE.ConeGeometry(.0045, .022, 8), new THREE.MeshBasicMaterial({ color: 0xfff0b8 }));
 fl1.position.y = .018; fl2.position.y = .012; flame.add(fl1, fl2);
 const flameL = new THREE.PointLight(0xffa04a, 0, 3, 1.6); flame.add(flameL);
-const HAND_ON = new THREE.Vector3(TIP.x - .004, TIP.y - .012, TIP.z), HAND_OFF = new THREE.Vector3(0, -.03, -2.4);
+const HAND_ON = new THREE.Vector3(TIP.x - .004, TIP.y - .012, TIP.z), HAND_OFF = new THREE.Vector3(0, -.01, -1.0), HAND_HOVER = HAND_ON.clone().add(new THREE.Vector3(0, .035, -.2));
 hand.position.copy(HAND_OFF);
 const handMats = [], cigMats = [];
 function setupSmokeAssets(gc, gh) {      // 직접 만든 담배 / 악마의 손 모델
@@ -1366,15 +1379,14 @@ function updateSmoke1(dt) {   // phase 'smoke'
   setCam(new THREE.Vector3(0, 1.6, 0), new THREE.Vector3(0, 1.6 + Math.sin(T * .6) * .01, -1), 60);
   if (t > .6 && smk.st === 'dark' && $('fade').style.opacity !== '0') { $('fade').style.transition = 'opacity 1.4s'; $('fade').style.opacity = 0; }
   // 손이 어둠 속에서 다가온다
-  const ha = 1 - Math.pow(1 - clamp((t - 1.6) / 1.1, 0, 1), 3);   // 불쑥
-  if (t > 1.6 && !flame.visible) { flame.visible = true; sfxLight(); }
-  if (smk.st !== 'swap' && smk.st !== 'fade') hand.position.lerpVectors(HAND_OFF, HAND_ON, ha);
+  const ha = ease(clamp((t - 1.4) / 4.4, 0, 1));   // 천천히 다가온다
+  if (t > 1.4 && !flame.visible) { flame.visible = true; sfxCock(); }
+  if (smk.st === 'dark' || smk.st === 'offer') hand.position.lerpVectors(HAND_OFF, HAND_HOVER, ha);
+  else if (smk.st === 'igniting') hand.position.lerpVectors(HAND_HOVER, HAND_ON, ease(clamp((t - smk.t0) / .9, 0, 1)));
+  if (t > 5.8 && smk.st === 'dark') { smk.st = 'offer'; $('smkTxt').textContent = '불을 받는다'; $('smokeP').classList.add('on'); }
+  if (smk.st === 'igniting') { smk.lit = clamp((t - smk.t0 - .6) / 1.4, 0, 1); if (smk.lit >= 1) { smk.st = 'ready'; $('smkTxt').textContent = '한 모금'; $('smokeP').classList.add('on'); } }
   flameL.intensity = flame.visible ? (.2 + Math.sin(T * 17) * .03 + Math.sin(T * 29) * .02) * (smk.st === 'inhale' ? .5 : 1) : 0;
   fl1.scale.set(1 + Math.sin(T * 21) * .12, 1 + Math.sin(T * 14) * .18, 1); fl2.scale.y = 1 + Math.sin(T * 19) * .15; flame.visible && (flame.rotation.z = Math.sin(T * 9) * .06);
-  // 불이 붙는다
-  if (t > 3.6 && smk.st === 'dark') { smk.st = 'light'; $('smokeP').classList.add('on'); }
-  if (smk.st === 'light') { smk.lit = clamp((t - 3.6) / 2.6, 0, 1); $('smkBar').style.width = (smk.lit * 100) + '%'; $('smkTxt').textContent = smk.lit < 1 ? `불 붙이는 중…  ${Math.round(smk.lit * 100)}%` : '한 모금 마신다';
-    if (smk.lit >= 1) smk.st = 'ready'; }
   if (smk.lit > 0 && smk.st !== 'swap' && smk.st !== 'fade') { ember.material.opacity = 0; cigMats.forEach(m => m.emissiveIntensity = smk.lit * m.userData.ei * (1 + (smk.st === 'inhale' ? 1.2 : 0) + Math.sin(T * 5) * .08)); emberL.intensity = smk.lit * .006; }
   if (smk.lit > .15 && Math.random() < dt * 6 && smk.st !== 'fade') puff(new THREE.Vector3(TIP.x, TIP.y + .01, TIP.z), 1, .035, .12, .004, 2.4);
   if (smk.st === 'inhale') {
@@ -1406,7 +1418,9 @@ function updateSmokeRig(dt) {  // 모든 phase 에서: 손이 연기로 사라�
     if (smk.dis > 4.9) { rig.visible = false; smk.st = 'off'; for (const q of puffs) q.s.visible = false; }
   }
 }
-function inhale() { if (phase === 'smoke' && smk.st === 'ready') { smk.st = 'inhale'; smk.t0 = smk.t; $('smokeP').classList.remove('on'); if (AC) { noiseBurst(AC.currentTime, 1.1, 300, 2200, .22); } } }
+function inhale() {
+  if (phase === 'smoke' && smk.st === 'offer') { smk.st = 'igniting'; smk.t0 = smk.t; $('smokeP').classList.remove('on'); sfxLight(); return; }
+  if (phase === 'smoke' && smk.st === 'ready') { smk.st = 'inhale'; smk.t0 = smk.t; $('smokeP').classList.remove('on'); if (AC) { noiseBurst(AC.currentTime, 1.1, 300, 2200, .22); } } }
 
 /* ---- loop ---- */
 let last = performance.now();
@@ -1435,12 +1449,14 @@ function tick(now) {
   } else if (phase === 'win') {
     pt += dt; fallT += dt;
     const k = ease(clamp((fallT - .25) / .9, 0, 1));
-    enemy.rotation.x = -k * Math.PI / 2 * .98 + (fallT < .25 ? -fallT * .5 : 0); enemy.position.y = 0; enemy.position.z = EN.z - k * .55;
+    { const kf = clamp((fallT - .5) / .85, 0, 1), kk = kf * kf, bo = fallT > 1.35 ? .07 * Math.sin((fallT - 1.35) * 10) * Math.exp(-(fallT - 1.35) * 4) : 0;
+      enemy.rotation.set(-kk * Math.PI / 2 * .98 + bo, ENY + kk * .55, kk * .14); enemy.position.y = 0; enemy.position.z = EN.z - kk * .4; }
     if (fallT > .9 && poolT < 0) poolT = 0; bleedT -= dt; if (bleedT <= 0 && fallT < 3.5) { bleedT = .07; bloodBurst(enemy.localToWorld(new THREE.Vector3(0, 1.1, .2)), new THREE.Vector3(0, .1, .6), 2); }
     enemy.gunArm.rotation.x = lerp(enemy.gunArm.rotation.x, .5, dt * 3);
     const chest = enemy.localToWorld(new THREE.Vector3(0, .6, 0));
     setCam(camBase, tmp.copy(camLook).lerp(chest, .02), cam.fov);
     cam.fov = lerp(cam.fov, 20, dt * 1.5); cam.updateProjectionMatrix();
+    if (window.__side) { setCam(new THREE.Vector3(EN.x + 5, 1.3, EN.z - .3), new THREE.Vector3(EN.x, .7, EN.z - .3), 38); }
     flash(0, 0);
   } else if (phase === 'smoke') { updateSmoke1(dt);
   } else if (phase === 'cart') { updateCart(dt);
@@ -1490,7 +1506,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && phase === 'aim' && canFire) fire(aim.x, aim.y); }
   if (e.key === 'm' || e.key === 'M') { mouseMode = !mouseMode; $('camStat').textContent = mouseMode ? '마우스 모드' : ''; if (mouseMode) $('camBox').classList.remove('on'); else if (camReady && phase === 'aim') $('camBox').classList.add('on'); }
 });
-window.__dbg = { get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, feed: processLandmarks, get tut() { return tut; }, get flick() { return [flickMeter, straightMax]; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed, calm]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, get breath() { return [breathB, inZone, trackingStarted, aimClock, enemyAt]; }, startAim, fire, skip() { shotIdx = shotList.length - 1; shotT = 0; }, set mouse(v) { mouseMode = v; } };
+window.__dbg = { get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, feed: processLandmarks, get tut() { return tut; }, get flick() { return [flickMeter, straightMax]; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed, calm]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, get breath() { return [breathB, inZone, trackingStarted, aimClock, enemyAt]; }, startAim, fire, skip() { shotIdx = shotList.length - 1; shotT = 0; }, set mouse(v) { mouseMode = v; } };
 </script>
 </body>
 </html>
