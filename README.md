@@ -39,3 +39,6 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 연기·불꽃 그림: C++ `tools/fxgen.cpp`가 구워낸 `fx/*.png`
 - 총소리/라이터 소리: 사용자 제공 mp3 (`sfx/`)
 - 빈민가·주점·짐마차·NPC·바텐더는 코드로 직접 생성, 형사·리볼버·비석은 직접 제작한 모델
+
+## 추가 에셋 출처
+- 주민/손님 모델: MakeHuman 커뮤니티 기본 몸 메쉬 (CC0) → `tools/make_civilian.py` 로 뼈대·스키닝·부위별 재질 처리
