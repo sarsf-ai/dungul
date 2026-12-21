@@ -1,1 +1,35 @@
-# dungul
+# 덩쿨 (Dungul)
+웹캠 핸드트래킹으로 조준·발사하는 서부극 결투 게임. three.js + MediaPipe, Electron으로 exe 패키징.
+
+## 실행
+```bash
+python3 -m http.server 8000      # 브라우저 개발: http://localhost:8000  (웹캠은 localhost/https 에서만)
+npm install && npm start         # Electron 창으로 실행
+npm run dist                     # Windows exe(portable) 빌드 → dist/   (Windows 에서 실행 권장)
+npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpacked/덩쿨.exe
+```
+
+## 조작
+- **조준**: 손을 총 모양으로 — 검지를 곧게 펴고 카메라 앞에서 움직인다 (마우스 모드: `M` 키 / 웹캠 없을 때 자동)
+- **발사**: 하단 호흡 게이지가 초록 구간(숨 멈춤)일 때 손을 위로 번쩍 든다 (마우스: 클릭 / Space)
+- **빈민가**: WASD 이동, 마우스 시점(클릭으로 고정), Shift 달리기, 검은 비석 앞에서 `E` = 재도전
+- `F11` 전체화면 (Electron)
+
+## 흐름
+인트로 없이 대치 컷(와이드 → 눈 → 내 손 → 적 손 → 종소리 → 총 뽑기) → 조준 → 승리 시 다음 라운드(5라운드 엔딩)
+사망 시 짐마차에 실려 빈민가에서 깨어남 → 비석에서 다시 결투
+
+## 에셋 파이프라인 (Blender / bpy)
+| 파일 | 설명 |
+|---|---|
+| `models/detective.glb` | 원본(T자세, 스킨 없음) |
+| `models/detective_rigged.glb` | `tools/rig_detective.py` 로 리깅 (Body / UpperArm / LowerArm, 어깨 부드러운 가중치) |
+| `models/slum_collision.json` | `tools/bake_slum_collision.py` 로 구운 2D 충돌 그리드 |
+| `models/revolver.glb`, `monolith.glb`, `slum.glb` | Meshy 원본 (최적화 없음) |
+
+```bash
+pip install bpy numpy pillow
+python tools/rig_detective.py models/detective.glb models/detective_rigged.glb
+python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
+```
+리볼버 방향/크기는 `index.html` 의 `REVOLVER`, 손에 쥐는 위치는 `GUN_MOUNT` 로 조정.

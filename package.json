@@ -1,0 +1,21 @@
+{
+  "name": "dungul",
+  "productName": "덩쿨",
+  "version": "0.1.0",
+  "description": "덩쿨 — 웹캠 핸드트래킹 서부극 결투 게임",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "serve": "python3 -m http.server 8000",
+    "dist": "electron-builder --win portable",
+    "dist:dir": "electron-builder --win dir"
+  },
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "com.dungul.game",
+    "productName": "덩쿨",
+    "files": ["index.html", "main.js", "vendor/**", "models/**", "!models/*_preview.png"],
+    "win": { "target": ["portable"] },
+    "directories": { "output": "dist" }
+  }
+}

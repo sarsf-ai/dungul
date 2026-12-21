@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>덩쿨</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#f3e3c3;font-family:'Noto Serif KR','Nanum Myeongjo','Apple SD Gothic Neo','Malgun Gothic',serif;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.bar{position:fixed;left:0;right:0;height:0;background:#000;transition:height .6s;z-index:5}
+#bt{top:0}#bb{bottom:0}
+body.cine .bar{height:10.5vh}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 52%,rgba(20,8,0,.6) 100%)}
+#grain{position:fixed;inset:-50%;pointer-events:none;z-index:3;opacity:.09;mix-blend-mode:overlay;
+ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+ animation:gr .4s steps(4) infinite}
+@keyframes gr{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}100%{transform:translate(3%,3%)}}
+#start{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9vh;cursor:pointer;
+ background:linear-gradient(to top,rgba(10,4,0,.75),transparent 55%)}
+#start h1{margin:0;font-size:min(13vw,150px);font-weight:900;letter-spacing:.3em;padding-left:.3em;color:#f1dcb0;text-shadow:0 0 40px rgba(255,170,70,.55),0 4px 0 #3b1d08}
+#start p{margin:1.2em 0 0;font-size:15px;letter-spacing:.25em;color:#d9bf92;animation:bl 1.8s ease-in-out infinite}
+#start small{margin-top:.8em;font-size:12px;color:#a58c66;letter-spacing:.08em}
+@keyframes bl{50%{opacity:.25}}
+#sub{position:fixed;left:0;right:0;bottom:19vh;text-align:center;z-index:8;font-size:clamp(18px,2.3vw,30px);letter-spacing:.12em;color:#fff3d6;text-shadow:0 2px 12px #000,0 0 3px #000;opacity:0;transition:opacity .5s;pointer-events:none}
+#sub.on{opacity:1}
+#gaugeWrap{position:fixed;left:50%;bottom:3.2vh;transform:translateX(-50%);z-index:9;opacity:0;transition:opacity .6s;pointer-events:none;text-align:center}
+#gaugeWrap.on{opacity:1}
+#gauge{width:min(560px,86vw);height:auto;display:block}
+#steady{font-size:13px;letter-spacing:.4em;margin-top:2px;color:#c9b48a;transition:color .15s,text-shadow .15s}
+#steady.ok{color:#b6ff8a;text-shadow:0 0 12px #7fe04a}
+#xh{position:fixed;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;z-index:7;pointer-events:none;opacity:0;will-change:transform}
+#xh.on{opacity:1}
+#xh svg{width:100%;height:100%}
+#camBox{position:fixed;right:16px;bottom:16px;z-index:9;opacity:0;transition:opacity .5s;pointer-events:none;text-align:right}
+#camBox.on{opacity:.95}
+#cam{width:200px;height:150px;border:1px solid rgba(243,227,195,.4);background:#000;border-radius:4px;display:block}
+#hstat{font-size:12px;margin-top:4px;letter-spacing:.08em;color:#d9bf92;text-shadow:0 1px 4px #000}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;z-index:10;pointer-events:none}
+#dead{position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(120,0,0,.2),rgba(60,0,0,.95));opacity:0;z-index:11;pointer-events:none;transition:opacity 1.4s}
+#end{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 1s}
+#end.on{opacity:1;pointer-events:auto;cursor:pointer}
+#end h2{font-size:min(8vw,80px);margin:0;letter-spacing:.3em;padding-left:.3em;text-shadow:0 0 30px rgba(0,0,0,.8)}
+#end p{margin:1em 0 0;font-size:15px;letter-spacing:.25em;color:#d9bf92;animation:bl 1.8s ease-in-out infinite}
+#hint{position:fixed;left:16px;top:14px;z-index:9;font-size:12px;color:#d9bf92;opacity:0;transition:opacity .5s;letter-spacing:.06em;text-shadow:0 1px 4px #000;line-height:1.7}
+#hint.on{opacity:.9}
+#roundHud{position:fixed;right:18px;top:14px;z-index:9;font-size:13px;letter-spacing:.3em;color:#d9bf92;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .6s;pointer-events:none}
+#roundHud.on{opacity:.9}
+#fade{position:fixed;inset:0;background:#000;opacity:0;z-index:13;pointer-events:none;transition:opacity 1s}
+#prompt{position:fixed;left:0;right:0;bottom:14vh;text-align:center;z-index:9;font-size:clamp(16px,1.8vw,24px);letter-spacing:.14em;color:#ffe9c4;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .4s;pointer-events:none}
+#prompt.on{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div><div id="grain"></div>
+<div class="bar" id="bt"></div><div class="bar" id="bb"></div>
+<div id="sub"></div>
+<svg id="xh" viewBox="0 0 64 64"><g fill="none" stroke="#fff3d6" stroke-width="1.6" opacity=".95"><circle cx="32" cy="32" r="18"/><path d="M32 4v18M32 42v18M4 32h18M42 32h18"/></g><circle cx="32" cy="32" r="1.6" fill="#ff5a3a"/></svg>
+<div id="gaugeWrap"><canvas id="gauge" width="1120" height="150"></canvas><div id="steady">호 흡</div></div>
+<div id="camBox"><canvas id="cam" width="200" height="150"></canvas><div id="hstat"></div></div>
+<div id="hint">손을 총 모양으로 — 검지를 곧게 펴서 조준<br>숨이 가라앉는 순간, 손을 위로 번쩍 들어 발사<br><span style="opacity:.7">(마우스 모드: 마우스로 조준 · 클릭/스페이스 발사)</span></div>
+<div id="flash"></div><div id="dead"></div><div id="roundHud"></div><div id="fade"></div><div id="prompt"></div>
+<div id="end"><h2 id="endT"></h2><p id="endP">클릭하여 다시 대결</p></div>
+<div id="start"><h1>덩쿨</h1><p id="loadmsg">불 러 오 는 중 …</p><small>웹캠 사용 허용 · 소리 켜기 권장</small></div>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+/* ================= renderer / scene ================= */
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xe6b676, 30, 230);
+const duel = new THREE.Group(); scene.add(duel);
+const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 900);
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+/* ---------- textures ---------- */
+function canvasTex(w, h, draw, rep = [1, 1]) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+const dirtTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#a97a4a'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 14000; i++) {
+    g.fillStyle = `hsla(${rnd(20, 34)},${rnd(30, 55)}%,${rnd(22, 62)}%,${rnd(.15, .6)})`;
+    const s = rnd(1, 4); g.fillRect(rnd(0, w), rnd(0, h), s, s);
+  }
+  for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(30,15,5,.25)'; g.beginPath(); g.arc(rnd(0, w), rnd(0, h), rnd(1, 3), 0, 7); g.fill(); }
+}, [60, 80]);
+function woodTex(base) {
+  return canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 16) {
+      g.fillStyle = `rgba(${rnd(0, 40)},${rnd(0, 25)},0,${rnd(.1, .35)})`; g.fillRect(x, 0, 2, h);
+      g.fillStyle = `rgba(255,220,170,${rnd(0, .08)})`; g.fillRect(x + 3, 0, rnd(4, 10), h);
+    }
+    for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(30,15,5,${rnd(.05, .25)})`; g.fillRect(rnd(0, w), rnd(0, h), 1, rnd(2, 12)); }
+  }, [3, 2]);
+}
+const woods = ['#7a5a3a', '#6b4d33', '#8a6a46', '#5e4630', '#7d6444'].map(woodTex);
+
+/* ---------- sky ---------- */
+const SUN = new THREE.Vector3(-0.3, 0.1, -1).normalize();
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(700, 32, 16),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { sunDir: { value: SUN } },
+    vertexShader: 'varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec3 vD;uniform vec3 sunDir;
+      void main(){float h=clamp(vD.y,0.,1.);
+      vec3 hor=vec3(1.,.78,.5);vec3 zen=vec3(.28,.46,.72);
+      vec3 col=mix(hor,zen,pow(h,.5));
+      float s=max(dot(normalize(vD),sunDir),0.);
+      col+=vec3(1.,.72,.38)*pow(s,5.)*.8+vec3(1.,.93,.75)*pow(s,60.)*1.4+vec3(1.)*pow(s,900.)*6.;
+      gl_FragColor=vec4(col,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }`
+  })
+);
+sky.renderOrder = -10; duel.add(sky);
+
+function glowTex() {
+  return canvasTex(256, 256, (g, w, h) => {
+    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.15, 'rgba(255,240,200,.8)');
+    r.addColorStop(.5, 'rgba(255,190,110,.2)'); r.addColorStop(1, 'rgba(255,170,90,0)');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+  });
+}
+const sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: .4 }));
+sunSprite.scale.set(360, 360, 1); sunSprite.position.copy(SUN).multiplyScalar(560); duel.add(sunSprite);
+
+function cloudTex() {
+  return canvasTex(256, 128, (g, w, h) => {
+    for (let i = 0; i < 40; i++) {
+      const x = rnd(40, 216), y = rnd(40, 90), r = rnd(14, 40);
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(255,240,215,.35)'); gr.addColorStop(1, 'rgba(255,240,215,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }
+  });
+}
+const ct = cloudTex();
+for (let i = 0; i < 9; i++) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ct, fog: false, transparent: true, depthWrite: false, opacity: rnd(.5, .9) }));
+  const a = rnd(-1.1, 1.1) - 0.3, el = rnd(.25, .55);
+  s.position.set(Math.sin(a) * 500, 500 * el, -Math.cos(a) * 500);
+  s.scale.set(rnd(250, 420), rnd(90, 160), 1); duel.add(s);
+}
+
+/* ---------- lights ---------- */
+const sunLight = new THREE.DirectionalLight(0xffd29a, 5.2);
+sunLight.position.copy(SUN).multiplyScalar(120).add(new THREE.Vector3(0, 0, -14));
+sunLight.target.position.set(0, 0, -14);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(4096, 4096);
+const sc = sunLight.shadow.camera; sc.left = -38; sc.right = 38; sc.top = 24; sc.bottom = -24; sc.near = 1; sc.far = 300;
+sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 0.03;
+scene.add(sunLight, sunLight.target);
+const hemi = new THREE.HemisphereLight(0xffe6c0, 0x9a6a3a, 1.5); scene.add(hemi);
+const fill = new THREE.PointLight(0xffd8a8, 0, 8, 1.6); scene.add(fill);
+const muzzleLight = new THREE.PointLight(0xffb060, 0, 14, 1.4); scene.add(muzzleLight);
+
+/* ================= world ================= */
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 420), new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -150); ground.receiveShadow = true; duel.add(ground);
+
+function M(c, r = .9, m = 0) { return new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); }
+function box(w, h, d, mat, x, y, z, parent) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+}
+
+function building(side, z, len, h) {
+  const g = new THREE.Group();
+  const wood = woods[Math.floor(Math.random() * woods.length)];
+  const mat = new THREE.MeshStandardMaterial({ map: wood, roughness: .95 });
+  const FX = 11.2, D = 9;
+  box(D, h, len, mat, side * (FX + D / 2), h / 2, 0, g);
+  // false front
+  box(.3, 1.6, len, mat, side * (FX - .12), h + .6, 0, g);
+  // porch
+  const pm = new THREE.MeshStandardMaterial({ map: wood, roughness: 1, color: 0xc0a080 });
+  box(3.4, .35, len, pm, side * (FX - 1.7), .18, 0, g);
+  box(3.6, .16, len + .2, pm, side * (FX - 1.8), 3.5, 0, g);
+  const posts = Math.max(2, Math.round(len / 3));
+  for (let i = 0; i < posts; i++) {
+    const pz = -len / 2 + .3 + i * ((len - .6) / (posts - 1));
+    box(.2, 3.3, .2, pm, side * (FX - 3.3), 1.85, pz, g);
+  }
+  // doors/windows
+  const dark = M(0x150d07, 1);
+  box(.12, 2.2, 1.1, dark, side * (FX - .02), 1.5, -len * .25, g);
+  box(.12, 1.3, 1.2, dark, side * (FX - .02), 1.9, len * .22, g);
+  g.position.z = z; duel.add(g);
+}
+for (const side of [-1, 1]) {
+  let z = 12 + (side > 0 ? 0 : -2);
+  while (z > -190) {
+    const len = rnd(7, 12), h = rnd(4.2, 5.6);
+    building(side, z - len / 2, len, h);
+    z -= len + (Math.random() < .35 ? rnd(4, 12) : rnd(.3, 1.2));
+  }
+}
+// props: barrels / rail
+for (let i = 0; i < 6; i++) {
+  const s = Math.random() < .5 ? -1 : 1;
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(.34, .3, .8, 12), M(0x5a3a22));
+  b.position.set(s * rnd(8.2, 9.6), .55, rnd(-45, 4)); b.castShadow = b.receiveShadow = true; duel.add(b);
+}
+for (const s of [-1, 1]) for (let z = 3; z > -40; z -= 12) {
+  const g = new THREE.Group();
+  box(.14, 1.3, .14, M(0x3d2a1b), 0, .65, 0, g); box(.14, 1.3, .14, M(0x3d2a1b), 0, .65, 3, g); box(.1, .1, 3.2, M(0x3d2a1b), 0, 1.15, 1.5, g);
+  g.position.set(s * 8.2, 0, z); duel.add(g);
+}
+
+// windmill
+const windmill = new THREE.Group();
+{
+  const dm = M(0x4a3c32, .8, .3);
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(.25, 1.1, 12.5, 4), dm); tower.position.y = 6.25; tower.rotation.y = Math.PI / 4; tower.castShadow = true; windmill.add(tower);
+  const head = box(.7, .7, 1.6, dm, 0, 12.7, 0, windmill);
+  const wheel = new THREE.Group(); wheel.position.set(0, 12.7, .95);
+  for (let i = 0; i < 18; i++) {
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(.5, 2.6, .05), M(0xcfc2b0, .7, .2)); bl.castShadow = true;
+    const a = i / 18 * Math.PI * 2; bl.position.set(Math.sin(a) * 1.7, Math.cos(a) * 1.7, 0); bl.rotation.z = -a; wheel.add(bl);
+  }
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3, .06, 6, 32), dm); wheel.add(ring);
+  windmill.add(wheel); windmill.userData.wheel = wheel;
+  box(.05, 1.4, 3, M(0xcfc2b0), 0, 12.7, -2.2, windmill);
+}
+windmill.position.set(9, 0, -60); duel.add(windmill);
+
+// mesa / hills
+for (const [x, z, s, c] of [[120, -520, 1.5, 0xb08560], [-160, -560, 1.9, 0xa07a58], [380, -560, 2.4, 0xb58c64]]) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(30 * s, 46 * s, 20 * s, 7), new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
+  m.scale.x = 2.2; m.scale.y = .55; m.position.set(x, 5 * s, z); duel.add(m);
+}
+// lone tree
+{
+  
+}
+
+// dust
+const DN = 700;
+const dpos = new Float32Array(DN * 3);
+for (let i = 0; i < DN; i++) { dpos[i * 3] = rnd(-12, 12); dpos[i * 3 + 1] = rnd(.1, 5); dpos[i * 3 + 2] = rnd(-50, 6); }
+const dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
+const dust = new THREE.Points(dgeo, new THREE.PointsMaterial({ color: 0xffe0b0, size: .09, transparent: true, opacity: .55, depthWrite: false }));
+duel.add(dust);
+
+/* ================= characters (남자 형사 GLB · 적/플레이어 공용) ================= */
+function makeGun() {
+  const g = new THREE.Group(); const steel = M(0x2b2b2e, .35, .8), wood = M(0x4a2c18, .8);
+  box(.035, .16, .06, wood, 0, -.06, -.03, g).rotation.x = -.3;
+  box(.05, .07, .12, steel, 0, .02, .03, g);
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(.034, .034, .08, 10), steel); cyl.rotation.x = Math.PI / 2; cyl.position.set(0, .02, .1); cyl.castShadow = true; g.add(cyl);
+  box(.026, .026, .24, steel, 0, .03, .26, g);
+  const proc = new THREE.Group(); [...g.children].forEach(c => proc.add(c)); g.add(proc); g.proc = proc;
+  const tip = new THREE.Object3D(); tip.position.set(0, .03, .4); g.add(tip); g.tip = tip;
+  return g;
+}
+
+const PL = new THREE.Vector3(3.3, 0, 0), EN = new THREE.Vector3(0, 0, -26);
+let player = null, enemy = null, detTpl = null, revolverTpl = null;
+// Blender(tools/rig_detective.py)로 리깅한 GLB: 뼈 Body / UpperArm_R·L / LowerArm_R·L
+const SY = .95, BONE_NAMES = ['Body', 'UpperArm_R', 'LowerArm_R', 'UpperArm_L', 'LowerArm_L'];
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion();
+function prepDetective(gltf) {
+  const restW = {}; gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse(o => { if (BONE_NAMES.includes(o.name)) restW[o.name] = o.getWorldQuaternion(new THREE.Quaternion()); });
+  detTpl = { scene: gltf.scene, restW };
+}
+function makeMan() {
+  const g = new THREE.Group();
+  const rig = skClone(detTpl.scene); rig.position.y = SY; g.add(rig);
+  g.bones = {};
+  rig.traverse(o => {
+    if (o.isSkinnedMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; }
+    if (BONE_NAMES.includes(o.name)) g.bones[o.name] = o;
+  });
+  g.arms = {};
+  for (const sd of [-1, 1]) {            // -1: 캐릭터의 오른팔(-x). 피벗은 게임 로직용(회전값 → 뼈에 복사)
+    const piv = new THREE.Group(); piv.position.set(sd * .21, SY + .56, 0);
+    piv.rotation.set(.06, 0, -sd * 1.42); piv.hand = { fingers: [] };
+    g.add(piv); g.arms[sd] = piv;
+  }
+  g.gunArm = g.arms[-1]; g.eyes = [];
+  g.head = new THREE.Group(); g.head.position.set(0, SY + .78, 0); g.add(g.head);
+  g.holster = new THREE.Group(); g.holster.position.set(-.25, 1.0, .1); g.add(g.holster);
+  box(.05, .2, .07, M(0x1c1109, .8), 0, -.08, -.02, g.holster);
+  g.gun = makeGun(); g.gun.rotation.x = 1.3; g.gun.position.set(0, .02, 0); g.holster.add(g.gun);
+  g.flash = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd080, fog: false })); g.flash.visible = false; g.gun.tip.add(g.flash);
+  return g;
+}
+// 피벗 회전(R, 모델 공간) → 어깨 뼈 / 팔꿈치 뼈의 로컬 회전
+function updateRig(m) {
+  if (!m || !m.bones) return; const rw = detTpl.restW;
+  for (const [sd, sf] of [[-1, 'R'], [1, 'L']]) {
+    const R = m.arms[sd].quaternion, up = m.bones['UpperArm_' + sf], lo = m.bones['LowerArm_' + sf];
+    const upW = _qa.copy(R).multiply(rw['UpperArm_' + sf]);
+    up.quaternion.copy(_qb.copy(rw.Body).invert()).multiply(upW);
+    lo.quaternion.copy(_qc.copy(upW).invert()).multiply(_qb.copy(R).multiply(rw['LowerArm_' + sf]));
+  }
+}
+/* ---- custom revolver model (models/revolver.glb) ---- */
+const REVOLVER = { length: .42, rotX: 0, rotY: 0, rotZ: 0, offset: [0, -.02, .2] };
+function applyRevolver(man) {
+  if (!revolverTpl) return;
+  const g = man.gun; g.proc.visible = false;
+  if (g.custom) g.custom.removeFromParent();
+  const c = revolverTpl.clone(true); g.custom = c; g.add(c);
+  g.tip.position.set(0, .05, .27);
+  c.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+}
+function setupRevolver(gltf) {
+  const root = gltf.scene, holder = new THREE.Group(); holder.add(root);
+  holder.rotation.set(REVOLVER.rotX, REVOLVER.rotY, REVOLVER.rotZ);
+  const wrap = new THREE.Group(); wrap.add(holder);
+  let bb = new THREE.Box3().setFromObject(wrap); const sz = bb.getSize(new THREE.Vector3());
+  if (sz.x >= sz.y && sz.x >= sz.z) holder.rotation.y += Math.PI / 2; else if (sz.y >= sz.x && sz.y >= sz.z) holder.rotation.x += Math.PI / 2;
+  bb = new THREE.Box3().setFromObject(wrap); const s2 = bb.getSize(new THREE.Vector3()), ctr = bb.getCenter(new THREE.Vector3());
+  const k = REVOLVER.length / Math.max(s2.x, s2.y, s2.z);
+  holder.position.sub(ctr); wrap.scale.setScalar(k); wrap.position.set(...REVOLVER.offset);
+  revolverTpl = wrap;
+}
+// 총: 총구 → 팔 방향(-x), 총의 위 → 팔 로컬 +z (팔을 앞으로 들었을 때 위쪽)
+const _gm = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0));
+const GUN_MOUNT = [-.37, 0, 0];
+function drawGun(man) {            // move gun to hand
+  const arm = man.gunArm; man.gun.removeFromParent();
+  man.gun.position.set(...GUN_MOUNT); man.gun.quaternion.setFromRotationMatrix(_gm); arm.add(man.gun);
+}
+function buildActors() {
+  player = makeMan(); player.position.copy(PL); player.rotation.y = Math.atan2(EN.x - PL.x, EN.z - PL.z);
+  enemy = makeMan(); enemy.position.copy(EN); enemy.rotation.y = Math.atan2(PL.x - EN.x, PL.z - EN.z);
+  duel.add(player, enemy); applyRevolver(player); applyRevolver(enemy);
+}
+
+/* ================= audio ================= */
+let AC = null, master, fx, musicGain, windGain;
+function audioInit() {
+  if (AC) return;
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = .85; master.connect(AC.destination);
+  musicGain = AC.createGain(); musicGain.gain.value = 1; musicGain.connect(master);
+  const d = AC.createDelay(1); d.delayTime.value = .36;
+  const fb = AC.createGain(); fb.gain.value = .42;
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+  fx = AC.createGain(); fx.connect(musicGain); fx.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(musicGain);
+  // wind
+  const nb = AC.createBuffer(1, AC.sampleRate * 3, AC.sampleRate), nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const ns = AC.createBufferSource(); ns.buffer = nb; ns.loop = true;
+  const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = .6;
+  windGain = AC.createGain(); windGain.gain.value = .12;
+  const lfo = AC.createOscillator(); lfo.frequency.value = .11; const lg = AC.createGain(); lg.gain.value = .07; lfo.connect(lg); lg.connect(windGain.gain); lfo.start();
+  ns.connect(bp); bp.connect(windGain); windGain.connect(master); ns.start();
+  // drone
+  const dr = AC.createOscillator(); dr.type = 'sawtooth'; dr.frequency.value = 55;
+  const df = AC.createBiquadFilter(); df.type = 'lowpass'; df.frequency.value = 160; const dg = AC.createGain(); dg.gain.value = .07;
+  dr.connect(df); df.connect(dg); dg.connect(musicGain); dr.start();
+  nextT = AC.currentTime + .2; setInterval(sched, 90);
+}
+function pluck(f, t, dur = 1.4, vol = .2) {
+  const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), flt = AC.createBiquadFilter(), g2 = AC.createGain();
+  o.type = 'sawtooth'; o2.type = 'square';
+  o.frequency.setValueAtTime(f * 1.03, t); o.frequency.exponentialRampToValueAtTime(f, t + .05); o2.frequency.value = f * 2; g2.gain.value = .25;
+  flt.type = 'lowpass'; flt.Q.value = 3; flt.frequency.setValueAtTime(3400, t); flt.frequency.exponentialRampToValueAtTime(420, t + dur * .7);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0006, t + dur);
+  o.connect(flt); o2.connect(g2); g2.connect(flt); flt.connect(g); g.connect(fx);
+  o.start(t); o2.start(t); o.stop(t + dur + .1); o2.stop(t + dur + .1);
+}
+function bass(f, t, dur = 1.6) {
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + dur + .1);
+}
+function whistle(f, t, dur) {
+  const o = AC.createOscillator(), g = AC.createGain(), l = AC.createOscillator(), lg = AC.createGain();
+  o.type = 'sine'; o.frequency.value = f; l.frequency.value = 5.6; lg.gain.value = f * .014; l.connect(lg); lg.connect(o.frequency);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .08); g.gain.setValueAtTime(.09, t + dur - .15); g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(g); g.connect(fx); o.start(t); l.start(t); o.stop(t + dur + .1); l.stop(t + dur + .1);
+}
+const MEL = [0, null, 7, null, 12, null, 10, 7, 8, null, 7, null, 3, null, 5, 7, 0, null, 7, null, 12, null, 14, 12, 10, null, 8, 7, 5, null, 3, null];
+const WH = [[0, 659, 1.4], [8, 587, .5], [10, 659, .5], [12, 523, 1.6]];
+let step = 0, nextT = 0; const SPE = 60 / 64 / 2;
+function sched() {
+  if (!AC) return;
+  while (nextT < AC.currentTime + .4) {
+    const s = step % 32, n = MEL[s];
+    if (n !== null) pluck(220 * Math.pow(2, n / 12), nextT, 1.5);
+    if (s % 8 === 0) bass(s % 16 === 0 ? 55 : 82.4, nextT, 1.8);
+    if (s % 8 === 4) pluck(110 * Math.pow(2, (s < 16 ? 7 : 3) / 12), nextT, .5, .08);
+    if ((step % 64) === 32) for (const [off, f, d] of WH) whistle(f, nextT + off * SPE, d);
+    step++; nextT += SPE;
+  }
+}
+function noiseBurst(t, dur, f0, f1, vol) {
+  const nb = AC.createBuffer(1, AC.sampleRate * dur, AC.sampleRate), nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nd.length, 2);
+  const s = AC.createBufferSource(); s.buffer = nb; const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = AC.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(master); g.connect(fx); s.start(t);
+}
+function sfxShot() {
+  if (!AC) return; const t = AC.currentTime;
+  noiseBurst(t, .7, 5000, 150, 1.1);
+  const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(35, t + .3);
+  g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .35); o.connect(g); g.connect(master); o.start(t); o.stop(t + .4);
+}
+function sfxBell() {
+  if (!AC) return; const t = AC.currentTime;
+  [[196, .5], [196 * 2.4, .3], [196 * 3.1, .22], [196 * 4.2, .12], [196 * .5, .4]].forEach(([f, v]) => {
+    const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * .5, t + .005); g.gain.exponentialRampToValueAtTime(.0005, t + 5);
+    o.connect(g); g.connect(master); g.connect(fx); o.start(t); o.stop(t + 5.1);
+  });
+}
+function sfxCock() { if (!AC) return; const t = AC.currentTime; for (let i = 0; i < 2; i++) noiseBurst(t + i * .09, .05, 7000, 2500, .35); }
+function sfxLeather() { if (!AC) return; noiseBurst(AC.currentTime, .18, 2200, 500, .3); }
+function sfxHeart(vol) {
+  if (!AC) return; const t = AC.currentTime;
+  [0, .22].forEach((o, i) => {
+    const os = AC.createOscillator(), g = AC.createGain(); os.frequency.setValueAtTime(70, t + o); os.frequency.exponentialRampToValueAtTime(38, t + o + .15);
+    g.gain.setValueAtTime(vol * (i ? .7 : 1), t + o); g.gain.exponentialRampToValueAtTime(.001, t + o + .2); os.connect(g); g.connect(master); os.start(t + o); os.stop(t + o + .25);
+  });
+}
+
+/* ================= UI helpers ================= */
+let subTimer = 0;
+function say(txt, ms = 2600) { const s = $('sub'); s.textContent = txt; s.classList.add('on'); clearTimeout(subTimer); if (ms) subTimer = setTimeout(() => s.classList.remove('on'), ms); }
+function cine(on) { document.body.classList.toggle('cine', on); }
+function flash(a = 1, d = 120) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = a; requestAnimationFrame(() => { f.style.transition = `opacity ${d}ms`; f.style.opacity = 0; }); }
+
+/* ================= hand tracking ================= */
+const video = document.createElement('video'); video.playsInline = true; video.muted = true;
+let hl = null, camReady = false, camFail = false, handN = null, straight = 0, lastVT = -1, handSeenAt = 0;
+const hist = [];
+const camCv = $('cam'), camCtx = camCv.getContext('2d');
+async function initCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
+    video.srcObject = stream; await video.play();
+    $('hstat').textContent = '손 인식 모델 로딩…';
+    const vision = await import('./vendor/mp/vision_bundle.mjs');
+    const fs = await vision.FilesetResolver.forVisionTasks('./vendor/mp/wasm');
+    const opts = d => ({ baseOptions: { modelAssetPath: './models/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: .5, minTrackingConfidence: .5 });
+    try { hl = await vision.HandLandmarker.createFromOptions(fs, opts('GPU')); }
+    catch (e) { hl = await vision.HandLandmarker.createFromOptions(fs, opts('CPU')); }
+    camReady = true; $('hstat').textContent = '손을 보여주세요';
+  } catch (e) {
+    console.warn('camera unavailable', e); camFail = true; mouseMode = true; $('camBox').classList.remove('on');
+  }
+}
+function drawPreview(L) {
+  camCtx.save(); camCtx.clearRect(0, 0, 200, 150); camCtx.scale(-1, 1); camCtx.drawImage(video, -200, 0, 200, 150); camCtx.restore();
+  if (!L) return;
+  camCtx.strokeStyle = straight > .88 ? '#9dff6a' : '#ffb04a'; camCtx.lineWidth = 2;
+  camCtx.beginPath(); [5, 6, 7, 8].forEach((i, k) => { const x = (1 - L[i].x) * 200, y = L[i].y * 150; k ? camCtx.lineTo(x, y) : camCtx.moveTo(x, y); }); camCtx.stroke();
+  camCtx.fillStyle = '#fff'; for (const p of L) { camCtx.fillRect((1 - p.x) * 200 - 1, p.y * 150 - 1, 3, 3); }
+}
+function trackHands(now) {
+  if (!hl || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  let r; try { r = hl.detectForVideo(video, now); } catch (e) { return; }
+  const L = r.landmarks && r.landmarks[0];
+  if (!L) { drawPreview(null); handN = null; if (now - handSeenAt > 400) $('hstat').textContent = '손이 보이지 않음'; return; }
+  handSeenAt = now;
+  const d = (a, b) => Math.hypot(L[a].x - L[b].x, L[a].y - L[b].y);
+  const s = d(5, 8) / (d(5, 6) + d(6, 7) + d(7, 8) + 1e-6);
+  straight += (s - straight) * .5;
+  drawPreview(L);
+  $('hstat').textContent = straight > .88 ? '검지 일직선 ✓' : '검지를 곧게 펴세요';
+  const nx = 1 - L[8].x, ny = L[8].y;
+  handN = { x: nx, y: ny };
+  hist.push({ t: now, x: nx, y: ny }); while (hist.length && now - hist[0].t > 500) hist.shift();
+  if (phase === 'aim' && canFire && straight > .86) {
+    const old = hist.find(h => now - h.t <= 360);
+    if (old && now - old.t > 140 && (old.y - ny) > .085 && Math.abs(old.x - nx) < .12) fire(mapX(old.x), mapY(old.y));
+  }
+}
+const mapX = x => clamp((x - .5) * 1.6 + .5, 0, 1) * innerWidth;
+const mapY = y => clamp((y - .5) * 1.6 + .5, 0, 1) * innerHeight;
+
+/* ================= game state ================= */
+let phase = 'title', mouseMode = false, round = 1, canFire = false;
+let T = 0, pt = 0;           // global time / phase time
+const mouse = { x: innerWidth / 2, y: innerHeight / 2 };
+addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+const aim = { x: innerWidth / 2, y: innerHeight / 2 };
+let sway = { x: 0, y: 0 }, breathT = 0, breathB = 1, inZone = false;
+let enemyAt = 5, enemyFired = false, trackingStarted = 0, aimClock = 0, nextHeart = 0, enemyDown = 0, fallT = 0, shotAt = -1;
+let shotIdx = 0, shotT = 0, shotList = [], quickMode = false;
+let lookTarget = 0, lookT = 0;
+const camBase = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3();
+
+function setCam(pos, look, fov) { camBase.copy(pos); camLook.copy(look); cam.fov = fov; cam.updateProjectionMatrix(); }
+const W = v => v.clone();
+
+function resetWorld() {
+  enemy.rotation.x = 0; enemy.position.copy(EN); enemy.visible = player.visible = true;
+  for (const m of [enemy, player]) {
+    if (m.gun.parent !== m.holster) { m.gun.removeFromParent(); m.holster.add(m.gun); m.gun.position.set(0, .02, 0); m.gun.rotation.set(1.3, 0, 0); }
+    m.gunArm.rotation.x = .06; m.flash.visible = false;
+  }
+  muzzleLight.intensity = 0; enemyDown = 0; fallT = 0; enemyFired = false; canFire = false; shotAt = -1;
+}
+
+/* ---- cinematic shots ---- */
+function shotWide(t, d) {
+  const k = t / d;
+  setCam(new THREE.Vector3(2.5, 1.72, lerp(3.0, 1.9, k)), new THREE.Vector3(-.2 - k * .2, 1.5, -26), 33);
+  fill.intensity = 0;
+}
+function shotEyes(t, d) {
+  if (t > lookT) { lookT = t + rnd(.35, .7); lookTarget = rnd(-1, 1); }
+  for (const e of enemy.eyes) e.position.x += ((Math.sign(e.position.x) * .047 + lookTarget * .013) - e.position.x) * .25;
+  const k = t / d; const p = enemy.localToWorld(new THREE.Vector3(.04, 1.76, lerp(1.45, 1.0, k)));
+  setCam(p, enemy.localToWorld(new THREE.Vector3(0, 1.74, 0)), 15);
+  fill.position.copy(enemy.localToWorld(new THREE.Vector3(.5, 2.0, 1.4))); fill.intensity = 14;
+}
+function shotPlayerHand(t, d) {
+  const k = t / d;
+  for (const f of player.gunArm.hand.fingers) f.rotation.x = Math.sin(T * 11 + f.position.x * 40) * .09 + .15;
+  setCam(player.localToWorld(new THREE.Vector3(lerp(-1.1, -.8, k), 1.15, .8)), player.localToWorld(new THREE.Vector3(-.28, .98, .05)), 26);
+  fill.position.copy(player.localToWorld(new THREE.Vector3(-1.2, 1.8, 1.2))); fill.intensity = 10;
+}
+function shotEnemyHand(t, d) {
+  const k = t / d;
+  for (const f of enemy.gunArm.hand.fingers) f.rotation.x = Math.sin(T * 9 + f.position.x * 50) * .1 + .18;
+  setCam(enemy.localToWorld(new THREE.Vector3(lerp(-1.1, -.8, k), 1.15, 1.0)), enemy.localToWorld(new THREE.Vector3(-.28, .98, .04)), 26);
+  fill.position.copy(enemy.localToWorld(new THREE.Vector3(-1.2, 1.8, 1.8))); fill.intensity = 12;
+}
+function shotDraw(t, d) {
+  // t: 0 → d : player grabs the gun and raises it
+  const hand = player.gunArm.hand;
+  if (t < .35) { player.gunArm.rotation.x = lerp(.06, .25, t / .35); for (const f of hand.fingers) f.rotation.x = lerp(.15, 1.2, t / .35); }
+  else {
+    if (player.gun.parent === player.holster) { drawGun(player); sfxLeather(); }
+    const k = ease(clamp((t - .35) / .55, 0, 1)); player.gunArm.rotation.x = lerp(.25, -1.5, k);
+    for (const f of hand.fingers) f.rotation.x = 1.2;
+  }
+  if (t > .75 && !shotDraw.cocked) { shotDraw.cocked = true; sfxCock(); }
+  const k = t / d;
+  setCam(player.localToWorld(new THREE.Vector3(lerp(-1.2, -1.0, k), lerp(1.1, 1.5, k), .9)), player.localToWorld(new THREE.Vector3(-.4, lerp(.98, 1.45, k), .3)), 30);
+  fill.position.copy(player.localToWorld(new THREE.Vector3(-1.4, 1.8, 1.4))); fill.intensity = 10;
+}
+
+const SHOTS_FULL = () => [
+  { d: 5.2, fn: shotWide, on() { say('', 0); } },
+  { d: 2.8, fn: shotEyes },
+  { d: 2.3, fn: shotPlayerHand },
+  { d: 2.3, fn: shotEnemyHand },
+  { d: 2.6, fn: shotWide, on() { sfxBell(); } },
+  { d: 1.6, fn: shotDraw, on() { shotDraw.cocked = false; say('총을 뽑아라.', 1600); } },
+];
+const SHOTS_QUICK = () => [
+  { d: 2.6, fn: shotWide },
+  { d: 1.8, fn: shotEnemyHand },
+  { d: 2.0, fn: shotWide, on() { sfxBell(); } },
+  { d: 1.6, fn: shotDraw, on() { shotDraw.cocked = false; say('총을 뽑아라.', 1600); } },
+];
+
+function startStandoff() {
+  phase = 'standoff'; setWorld('duel'); restorePlayer(); resetWorld(); cine(true); setRoundHud();
+  document.exitPointerLock && document.exitPointerLock(); $('prompt').classList.remove('on'); $('hint').innerHTML = HINT_AIM;
+  $('fade').style.transition = 'opacity 1s'; $('fade').style.opacity = 0; renderer.toneMappingExposure = 1.0;
+  $('end').classList.remove('on'); $('dead').style.opacity = 0; $('xh').classList.remove('on'); $('gaugeWrap').classList.remove('on'); $('hint').classList.remove('on');
+  shotList = quickMode ? SHOTS_QUICK() : SHOTS_FULL(); shotIdx = 0; shotT = 0; shotList[0].on && shotList[0].on();
+  if (musicGain && AC) musicGain.gain.setTargetAtTime(1, AC.currentTime, .5);
+}
+const MAX_ROUND = 5; let finalWin = false;
+function setRoundHud() { const h = $('roundHud'); h.textContent = `ROUND  ${round} / ${MAX_ROUND}`; h.classList.add('on'); }
+function startAim() {
+  phase = 'aim'; pt = 0; cine(false); fill.intensity = 0;
+  player.visible = false; canFire = true; shotAt = -1;
+  aim.x = innerWidth / 2; aim.y = innerHeight / 2; hist.length = 0;
+  trackingStarted = 0; aimClock = 0; nextHeart = 0;
+  $('xh').classList.add('on'); $('gaugeWrap').classList.add('on'); $('hint').classList.add('on'); if (!camFail && !mouseMode) $('camBox').classList.add('on');
+  breathT = 0; say('', 0);
+  if (musicGain && AC) musicGain.gain.setTargetAtTime(.45, AC.currentTime, 1);
+}
+function aimReady() { return mouseMode || camFail || (camReady && handSeenAt > 0); }
+function scheduleEnemy() { enemyAt = clamp(5.4 - round * .45 + rnd(0, 1.4), 2.2, 7); }
+
+/* ---- aim phase ---- */
+function chestScreen() {
+  const v = enemy.localToWorld(new THREE.Vector3(0, 1.25, 0)); cam.updateMatrixWorld(); v.project(cam);
+  const v2 = enemy.localToWorld(new THREE.Vector3(.5, 1.25, 0)); v2.project(cam);
+  const x = (v.x * .5 + .5) * innerWidth, y = (-v.y * .5 + .5) * innerHeight, x2 = (v2.x * .5 + .5) * innerWidth;
+  return { x, y, r: Math.max(18, Math.abs(x2 - x) * 1.05) };
+}
+function fire(px, py) {
+  if (phase !== 'aim' || !canFire) return;
+  canFire = false; shotAt = pt; sfxShot(); flash(.85, 160);
+  const fx_ = px + sway.x, fy_ = py + sway.y;
+  const c = chestScreen();
+  const hit = Math.hypot(fx_ - c.x, fy_ - c.y) < c.r;
+  aim.x = fx_; aim.y = fy_;
+  cam.fov = 13; cam.updateProjectionMatrix();     // recoil kick
+  if (hit && !enemyFired) { enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; end('win'); }
+  else { say(hit ? '' : '빗나갔다…', 1400); enemyAt = Math.min(enemyAt, pt + .55); }
+}
+function end(kind) {
+  if (phase === 'win' || phase === 'dead') return;
+  const e = kind === 'win' ? 'win' : 'dead'; phase = e; pt = 0;
+  $('xh').classList.remove('on'); $('gaugeWrap').classList.remove('on'); $('hint').classList.remove('on');
+  finalWin = kind === 'win' && round >= MAX_ROUND;
+  setTimeout(() => {
+    $('endT').textContent = finalWin ? '정오의 결투는 끝났다' : kind === 'win' ? '쓰러졌다' : '당신은 쓰러졌다';
+    $('endP').textContent = finalWin ? '덩쿨 — 클릭하여 처음부터' : kind === 'win' ? '클릭 — 다음 결투 (라운드 ' + (round + 1) + ')' : '';
+    $('end').classList.add('on');
+  }, kind === 'win' ? 1600 : 1400);
+  if (kind === 'dead') { $('dead').style.opacity = 1; setTimeout(() => { $('end').classList.remove('on'); startCart(); }, 4300); }
+}
+function enemyShoots() {
+  enemyFired = true; sfxShot(); flash(.6, 220); enemy.flash.visible = true; muzzleLight.position.copy(enemy.gun.tip.getWorldPosition(new THREE.Vector3())); muzzleLight.intensity = 60;
+  setTimeout(() => { enemy.flash.visible = false; muzzleLight.intensity = 0; }, 90);
+  if (canFire || shotAt >= 0 && phase === 'aim') { canFire = false; end('dead'); }
+}
+
+function updateAim(dt, now) {
+  pt += dt;
+  // zoom in
+  const zk = ease(clamp(pt / 1.4, 0, 1));
+  const eye = player.localToWorld(new THREE.Vector3(-.05, 1.75, .25));
+  const chest = enemy.localToWorld(new THREE.Vector3(0, 1.22, 0));
+  setCam(eye, chest, lerp(30, 13.5, zk));
+  if (shotAt < 0) { cam.fov = camBase && lerp(30, 13.5, zk); cam.updateProjectionMatrix(); }
+
+  // enemy idle: breathing / hand twitch, draw
+  enemy.position.y = Math.sin(T * 1.6) * .006;
+  if (!trackingStarted) { if (aimReady() && pt > 1.2) { trackingStarted = pt; aimClock = 0; scheduleEnemy(); say('', 0); } else if (pt > 1.2) { say(camReady ? '손을 카메라에 보여주세요' : '웹캠 준비 중…  (마우스로도 조준 가능)', 0); } }
+  else { aimClock += dt; $('sub').classList.remove('on'); }
+  const drawStart = enemyAt - .5;
+  if (trackingStarted && !enemyFired && aimClock > drawStart && shotAt < 0 || (trackingStarted && shotAt >= 0 && !enemyFired && aimClock > drawStart)) {
+    const k = clamp((aimClock - drawStart) / .5, 0, 1);
+    if (enemy.gun.parent === enemy.holster) { drawGun(enemy); }
+    enemy.gunArm.rotation.x = lerp(.06, -1.5, ease(k));
+  }
+  if (trackingStarted && !enemyFired && aimClock >= enemyAt && phase === 'aim') enemyShoots();
+
+  // breath
+  const period = Math.max(3.0, 4.6 - round * .2);
+  breathT += dt; const ph = breathT / period * Math.PI * 2;
+  breathB = .5 + .5 * Math.sin(ph); inZone = breathB < .2;
+  // sway
+  const amp = 8 + 120 * Math.pow(breathB, 1.3);
+  sway.x = (Math.sin(T * 1.7) + Math.sin(T * 3.9 + 1) * .5) * amp * .35;
+  sway.y = (Math.cos(T * 1.3) + Math.cos(T * 4.3 + 2) * .5) * amp * .35 + (breathB - .5) * 18;
+  // aim target
+  const tgt = (mouseMode || camFail || !handN) && (mouseMode || camFail) ? mouse : handN ? { x: mapX(handN.x), y: mapY(handN.y) } : { x: aim.x, y: aim.y };
+  if (shotAt < 0) { aim.x += (tgt.x - aim.x) * clamp(dt * 14, 0, 1); aim.y += (tgt.y - aim.y) * clamp(dt * 14, 0, 1); }
+  const xh = $('xh'); xh.style.transform = `translate(${aim.x + sway.x}px,${aim.y + sway.y}px) scale(${shotAt < 0 ? 1 : 1.5})`;
+  xh.querySelector('g').style.opacity = inZone ? 1 : .6; xh.querySelector('g').setAttribute('stroke', inZone ? '#b6ff8a' : '#fff3d6');
+  $('steady').classList.toggle('ok', inZone && shotAt < 0);
+  $('steady').textContent = inZone ? '숨 을  멈 춰 라' : '호 흡';
+  drawGauge(ph);
+  // heartbeat
+  if (trackingStarted && AC && aimClock > nextHeart) { const tension = clamp(aimClock / enemyAt, 0, 1); sfxHeart(.25 + tension * .5); nextHeart = aimClock + lerp(1.0, .5, tension); }
+}
+
+function drawGauge(ph) {
+  const cv = $('gauge'), g = cv.getContext('2d'), w = cv.width, h = cv.height;
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = 'rgba(20,10,4,.55)'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(243,227,195,.35)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
+  const pad = 20, ph0 = h - pad, ph1 = pad;               // y range
+  const zoneY = ph1 + (ph0 - ph1) * .8;
+  g.fillStyle = 'rgba(150,215,110,.22)'; g.fillRect(2, zoneY, w - 4, ph0 - zoneY + 2);
+  g.strokeStyle = 'rgba(160,230,120,.5)'; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(2, zoneY); g.lineTo(w - 2, zoneY); g.stroke(); g.setLineDash([]);
+  const span = Math.PI * 2 * 1.3;
+  g.lineWidth = 3.5; g.strokeStyle = '#f3e3c3'; g.shadowColor = 'rgba(255,200,120,.6)'; g.shadowBlur = 10; g.beginPath();
+  for (let x = 0; x <= w; x += 4) {
+    const p = ph + (x - w / 2) / w * span, b = .5 + .5 * Math.sin(p), y = ph0 - (ph0 - ph1) * b;
+    x ? g.lineTo(x, y) : g.moveTo(x, y);
+  }
+  g.stroke(); g.shadowBlur = 0;
+  g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(w / 2, 4); g.lineTo(w / 2, h - 4); g.stroke();
+  const y = ph0 - (ph0 - ph1) * breathB;
+  g.fillStyle = inZone ? '#b6ff8a' : '#ff9b4a'; g.beginPath(); g.arc(w / 2, y, 10, 0, 7); g.fill();
+}
+
+/* ================= 빈민가 (사망 → 짐마차 → 비석에서 재도전) ================= */
+const slum = new THREE.Group(); slum.visible = false; scene.add(slum);
+const SLUM_S = 25;
+const MONO_P = new THREE.Vector3(.3, 0, -.6), CART_A = new THREE.Vector3(-22, 0, -3), CART_B = new THREE.Vector3(-6.5, 0, -2.2);
+slum.add(new THREE.HemisphereLight(0x9aa4c0, 0x3b2c22, 1.3));
+const slumSun = new THREE.DirectionalLight(0xffc89a, 1.7); slumSun.position.set(-30, 18, 20); slum.add(slumSun);
+const monoLight = new THREE.PointLight(0xff3a22, 30, 22, 1.2); slum.add(monoLight);
+const lantern = new THREE.PointLight(0xffb070, 7, 16, 1.4); slum.add(lantern);
+const cartLamp = new THREE.PointLight(0xffa050, 10, 12, 1.5); slum.add(cartLamp);
+const fogDuel = scene.fog, fogSlum = new THREE.Fog(0x2d2a33, 8, 80), bgSlum = new THREE.Color(0x17151c);
+function setWorld(w) {
+  const d = w === 'duel'; duel.visible = d; slum.visible = !d;
+  sunLight.visible = hemi.visible = d; if (!d) fill.intensity = 0;
+  scene.fog = d ? fogDuel : fogSlum; scene.background = d ? null : bgSlum;
+}
+let monolith = null, cart = null, lying = null;
+const cartLamp2 = new THREE.PointLight(0xffc890, 14, 16, 1.4); slum.add(cartLamp2);
+function makeCart() {
+  const g = new THREE.Group(), wood = M(0x5a3d24, .95), dark = M(0x2e2016, 1), hay = M(0xb89a50, 1);
+  box(3.0, .12, 1.6, wood, 0, .75, 0, g);
+  for (const z of [-.78, .78]) box(3.0, .5, .08, wood, 0, 1.05, z, g);
+  box(.08, .5, 1.6, wood, -1.46, 1.05, 0, g);
+  for (let i = 0; i < 26; i++) { const h = box(rnd(.3, .7), .06, .08, hay, rnd(-1.3, 1.3), .85 + rnd(0, .18), rnd(-.65, .65), g); h.rotation.y = rnd(0, 3); h.rotation.z = rnd(-.3, .3); }
+  g.wheels = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const w = new THREE.Group(); w.position.set(sx * 1.0, .62, sz * .92);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.58, .05, 6, 24), dark); rim.castShadow = true; w.add(rim);
+    for (let i = 0; i < 8; i++) { const sp = box(.06, 1.1, .05, wood, 0, 0, 0, w); sp.rotation.z = i / 8 * Math.PI; }
+    g.add(w); g.wheels.push(w);
+  }
+  box(2.2, .08, .08, dark, 2.4, .8, -.45, g); box(2.2, .08, .08, dark, 2.4, .8, .45, g);
+  cartLamp.position.set(1.3, 1.6, 0);
+  g.add(cartLamp); return g;
+}
+function makeHorse() {
+  const g = new THREE.Group(), coat = M(0x3a2618, .95), dark = M(0x1d130b, 1);
+  box(1.5, .75, .55, coat, 0, 1.45, 0, g);
+  const neck = box(.35, .85, .32, coat, .85, 1.95, 0, g); neck.rotation.z = -.5;
+  const head = box(.7, .28, .26, coat, 1.45, 2.3, 0, g); head.rotation.z = -.35;
+  box(.12, .25, .1, dark, 1.05, 2.45, .1, g); box(.12, .25, .1, dark, 1.05, 2.45, -.1, g);
+  box(.15, .8, .08, dark, 1.0, 2.05, 0, g).rotation.z = -.45;
+  const tail = box(.1, .8, .12, dark, -.85, 1.2, 0, g); tail.rotation.z = .25;
+  g.legs = [];
+  for (const [lx, lz] of [[.55, .2], [.55, -.2], [-.55, .2], [-.55, -.2]]) {
+    const pv = new THREE.Group(); pv.position.set(lx, 1.1, lz); box(.14, 1.1, .14, coat, 0, -.55, 0, pv); box(.16, .12, .16, dark, 0, -1.08, 0, pv); g.add(pv); g.legs.push(pv);
+  }
+  return g;
+}
+function setupSlum(gSlum, gMono) {
+  const m = gSlum.scene; m.scale.setScalar(SLUM_S); slum.add(m); m.updateMatrixWorld(true);
+  let mesh; m.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+  let gy = slumGrid ? slumGrid.ground : null;               // 열린 바닥을 y=0 으로 (사전 계산값 → 없으면 레이캐스트)
+  if (gy === null) { const hit = new THREE.Raycaster(new THREE.Vector3(MONO_P.x, 50, MONO_P.z), new THREE.Vector3(0, -1, 0), 0, 200).intersectObject(mesh, false)[0]; gy = hit ? hit.point.y : -1.4; }
+  m.position.y -= gy;
+  const mo = gMono.scene, bb = new THREE.Box3().setFromObject(mo), k = 1.8;
+  mo.scale.setScalar(k); mo.position.set(MONO_P.x, -bb.min.y * k, MONO_P.z); slum.add(mo); monolith = mo;
+  monoLight.position.set(MONO_P.x, 2.4, MONO_P.z + 1.2);
+  cart = makeCart(); cart.position.copy(CART_B); slum.add(cart);
+  cart.horse = makeHorse(); cart.horse.position.set(4.0, 0, 0); cart.add(cart.horse);
+  lying = new THREE.Group(); lying.rotation.y = Math.PI / 2; lying.position.set(.95, .94, 0); cart.add(lying); lying.visible = false;
+}
+let slumGrid = null;
+function blockedAt(x, z) {
+  if (!slumGrid) return false; const g = slumGrid, i = Math.floor((x + g.half) / g.cell), j = Math.floor((z + g.half) / g.cell);
+  if (i < 0 || j < 0 || i >= g.n || j >= g.n) return true; const k = j * g.n + i; return (g.bits[k >> 3] >> (7 - (k & 7))) & 1;
+}
+const fadeTo = (a, ms) => { const f = $('fade'); f.style.transition = `opacity ${ms}ms`; f.style.opacity = a; };
+const HINT_AIM = $('hint').innerHTML, HINT_ROAM = 'WASD 이동 · 마우스 시점(클릭하면 고정) · Shift 달리기<br>검은 비석 가까이에서 E — 다시 결투';
+const roam = { x: 0, z: 0, yaw: -Math.PI / 2, pitch: 0, bob: 0 }, keys = {};
+let cartT = 0, wakeT = 0, monoT = 0, creakT = 0; const RIDE = 9;
+function lookDir(yaw, pitch) { return new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)); }
+function restorePlayer() {
+  if (!player) return; duel.add(player); player.position.copy(PL); player.rotation.set(0, Math.atan2(EN.x - PL.x, EN.z - PL.z), 0); lying.visible = false;
+}
+function startCart() {
+  phase = 'cart'; cartT = 0; setWorld('slum'); cine(true); $('dead').style.opacity = 0; $('xh').classList.remove('on');
+  lying.add(player); player.position.set(0, 0, 0); player.rotation.set(-Math.PI / 2, 0, 0); player.visible = true; lying.visible = true;   // 시신을 짐마차에 싣는다
+  for (const sd of [-1, 1]) { player.arms[sd].rotation.set(.06, 0, -sd * 1.3); }
+  if (player.gun.parent !== player.holster) { player.gun.removeFromParent(); player.holster.add(player.gun); player.gun.position.set(0, .02, 0); player.gun.rotation.set(1.3, 0, 0); }
+  const f = $('fade'); f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; fadeTo(0, 1600);
+  cart.position.copy(CART_A); renderer.toneMappingExposure = 1.2; $('roundHud').classList.remove('on');
+  say('…짐마차에 실려 간다.', 4000);
+  if (AC) { musicGain.gain.setTargetAtTime(.25, AC.currentTime, 1); windGain.gain.setTargetAtTime(.2, AC.currentTime, 2); }
+}
+function updateCart(dt) {
+  cartT += dt; const u = clamp(cartT / RIDE, 0, 1), sm = u * u * (3 - 2 * u), px = cart.position.x;
+  cart.position.x = lerp(CART_A.x, CART_B.x, sm); cart.position.z = lerp(CART_A.z, CART_B.z, sm);
+  const bounce = Math.sin(T * 9) * .02 + Math.sin(T * 5.3) * .015;
+  cart.position.y = bounce * .5; const dx = cart.position.x - px;
+  for (const w of cart.wheels) w.rotation.z -= dx / .6;
+  creakT -= dt; if (creakT <= 0 && AC && Math.abs(dx) > .002) { creakT = .42; noiseBurst(AC.currentTime, .12, 900, 200, .25); noiseBurst(AC.currentTime + .2, .08, 400, 120, .2); }
+  cart.horse.legs.forEach((l, i) => { l.rotation.z = Math.sin(cart.position.x * 2.2 + (i % 2 ? 0 : Math.PI)) * .45 * (u > 0 && u < 1 ? 1 : 0); });
+  cartLamp2.position.set(cart.position.x + 1, 3.2, cart.position.z + 1);
+  const a = lerp(2.5, .8, sm), ctr = new THREE.Vector3(cart.position.x + 1.4, 1.3 + bounce, cart.position.z);
+  setCam(new THREE.Vector3(ctr.x + Math.cos(a) * 7.5, 2.3 + u * .8, ctr.z + Math.sin(a) * 7.5), ctr, 40);
+  if (cartT > RIDE - 1.4 && !updateCart.f) { updateCart.f = true; fadeTo(1, 1200); }
+  if (cartT >= RIDE) { updateCart.f = false; startWake(); }
+}
+function startWake() {
+  phase = 'wake'; wakeT = 0; cine(false); lying.visible = false; player.visible = false; $('roundHud').classList.add('on'); say('눈을 떴다. 낯선 빈민가 — 한가운데 검은 비석이 서 있다.', 5000);
+  roam.x = CART_B.x + .5; roam.z = CART_B.z + 2.4; roam.yaw = Math.atan2(-(MONO_P.x - roam.x), -(MONO_P.z - roam.z)); roam.pitch = 1.25;
+  fadeTo(0, 2200); $('hint').innerHTML = HINT_ROAM; $('hint').classList.add('on'); $('camBox').classList.remove('on');
+}
+function updateRoam(dt) {
+  if (phase === 'wake') { wakeT += dt; roam.pitch = lerp(1.25, 0, ease(clamp((wakeT - .6) / 2.8, 0, 1))); if (wakeT > 3.4) phase = 'slum'; }
+  else {
+    const sp = (keys.ShiftLeft || keys.ShiftRight ? 5.5 : 3.0) * dt;
+    const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    if (f || r) {
+      const fw = lookDir(roam.yaw, 0), rt = new THREE.Vector3(Math.cos(roam.yaw), 0, -Math.sin(roam.yaw));
+      const nx = roam.x + (fw.x * f + rt.x * r) * sp, nz = roam.z + (fw.z * f + rt.z * r) * sp;
+      if (!blockedAt(nx, roam.z)) roam.x = nx; if (!blockedAt(roam.x, nz)) roam.z = nz;        // 축별 슬라이딩 충돌
+      roam.bob += dt * (keys.ShiftLeft ? 11 : 7);
+    }
+    roam.x = clamp(roam.x, -22, 22); roam.z = clamp(roam.z, -22, 22);
+    for (const [c, rad] of [[MONO_P, 1.6], [cart.position, 1.9]]) {                // 비석/짐마차 밀어내기
+      const dx = roam.x - c.x, dz = roam.z - c.z, d = Math.hypot(dx, dz);
+      if (d < rad) { roam.x = c.x + dx / d * rad; roam.z = c.z + dz / d * rad; }
+    }
+    const near = Math.hypot(roam.x - MONO_P.x, roam.z - MONO_P.z) < 5;
+    $('prompt').textContent = near ? '[E]  검은 비석에 손을 얹는다 — 다시 도전' : ''; $('prompt').classList.toggle('on', near);
+  }
+  const eye = new THREE.Vector3(roam.x, 1.65 + Math.sin(roam.bob) * .035, roam.z);
+  setCam(eye, eye.clone().add(lookDir(roam.yaw, roam.pitch)), 70);
+  lantern.position.copy(eye).add(lookDir(roam.yaw, 0).multiplyScalar(.6));
+  monoLight.intensity = 30 + Math.sin(T * 2.1) * 9 + Math.sin(T * 5.3) * 4;
+}
+function startMono() {
+  phase = 'mono'; monoT = 0; $('prompt').classList.remove('on'); document.exitPointerLock && document.exitPointerLock();
+  flash(.9, 500); sfxBell(); say('비석이 속삭인다 — "다시."', 2600);
+}
+function updateMono(dt) {
+  monoT += dt; const u = clamp(monoT / 2.6, 0, 1);
+  monoLight.intensity = lerp(40, 420, u * u);
+  const eye = new THREE.Vector3(roam.x, 1.65, roam.z), tgt = new THREE.Vector3(MONO_P.x, lerp(1.7, 2.6, u), MONO_P.z);
+  setCam(eye, tgt, lerp(70, 42, ease(u)));
+  if (monoT > 2.2 && !updateMono.f) { updateMono.f = true; fadeTo(1, 900); }
+  if (monoT > 3.3) { updateMono.f = false; quickMode = true; startStandoff(); }
+}
+addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE' && phase === 'slum' && Math.hypot(roam.x - MONO_P.x, roam.z - MONO_P.z) < 5) startMono(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('mousemove', e => {
+  if (phase !== 'slum' && phase !== 'wake') return;
+  if (document.pointerLockElement === $('c') || (e.buttons & 1)) { roam.yaw -= e.movementX * .0024; roam.pitch = clamp(roam.pitch - e.movementY * .0024, -1.2, 1.2); }
+});
+$('c').addEventListener('click', () => { if (phase === 'slum' && $('c').requestPointerLock) $('c').requestPointerLock(); });
+
+/* ---- loop ---- */
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
+  trackHands(now);
+  windmill.userData.wheel.rotation.z -= dt * .9;
+  const dp = dgeo.attributes.position.array;
+  for (let i = 0; i < DN; i++) { dp[i * 3] += dt * (.5 + (i % 5) * .15); dp[i * 3 + 1] += Math.sin(T + i) * dt * .05; if (dp[i * 3] > 12) dp[i * 3] = -12; }
+  dgeo.attributes.position.needsUpdate = true;
+
+  if (phase === 'title') {
+    setCam(new THREE.Vector3(2.5, 1.72, 3.0 + Math.sin(T * .3) * .1), new THREE.Vector3(-.2, 1.5, -26), 33);
+  } else if (phase === 'standoff') {
+    shotT += dt; const s = shotList[shotIdx];
+    s.fn(shotT, s.d);
+    if (shotT >= s.d) {
+      shotIdx++; shotT = 0;
+      if (shotIdx >= shotList.length) { startAim(); }
+      else { const n = shotList[shotIdx]; n.on && n.on();  }
+    }
+  } else if (phase === 'aim') {
+    updateAim(dt, now);
+  } else if (phase === 'win') {
+    pt += dt; fallT += dt;
+    const k = ease(clamp((fallT - .25) / .9, 0, 1));
+    enemy.rotation.x = -k * Math.PI / 2 * .98; enemy.position.y = 0;
+    enemy.gunArm.rotation.x = lerp(enemy.gunArm.rotation.x, .5, dt * 3);
+    const chest = enemy.localToWorld(new THREE.Vector3(0, .6, 0));
+    setCam(camBase, tmp.copy(camLook).lerp(chest, .02), cam.fov);
+    cam.fov = lerp(cam.fov, 20, dt * 1.5); cam.updateProjectionMatrix();
+    flash(0, 0);
+  } else if (phase === 'cart') { updateCart(dt);
+  } else if (phase === 'wake' || phase === 'slum') { updateRoam(dt);
+  } else if (phase === 'mono') { updateMono(dt);
+  } else if (phase === 'dead') {
+    pt += dt; camBase.y = lerp(camBase.y, .5, dt * 1.2); camLook.y = lerp(camLook.y, 3, dt * .8); cam.fov = lerp(cam.fov, 35, dt * 2); cam.updateProjectionMatrix();
+  }
+  // camera apply + handheld
+  const hh = (phase === 'aim' || phase === 'slum' || phase === 'wake' || phase === 'mono') ? .0016 : .006;
+  cam.position.copy(camBase); cam.position.x += Math.sin(T * 1.1) * hh; cam.position.y += Math.cos(T * 1.7) * hh;
+  const lk = tmp.copy(camLook);
+  if (phase === 'aim') { lk.x += Math.sin(T * 1.9) * .01; }
+  cam.lookAt(lk);
+  if (shotAt >= 0 && phase !== 'dead') { cam.fov = lerp(cam.fov, 13.5, dt * 6); cam.updateProjectionMatrix(); }
+  sky.position.copy(cam.position);
+  updateRig(player); updateRig(enemy);
+  renderer.render(scene, cam);
+}
+requestAnimationFrame(tick);
+
+/* ================= input ================= */
+const glLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const prog = {}; const showProg = () => { const v = Object.values(prog); $('loadmsg').textContent = '불 러 오 는 중 … ' + Math.round(v.reduce((a, b) => a + b, 0) / 4 * 100) + '%'; };
+const loadGLB = (url, key) => new Promise((res, rej) => glLoader.load(url, g => { prog[key] = 1; showProg(); res(g); }, e => { if (e.total) { prog[key] = e.loaded / e.total; showProg(); } }, rej));
+let ready = false;
+(async () => {
+  try {
+    const gridP = fetch('./models/slum_collision.json').then(r => r.ok ? r.json() : null).catch(() => null);
+    const [det, rev, mono, sl] = await Promise.all([loadGLB('./models/detective_rigged.glb', 'd'), loadGLB('./models/revolver.glb', 'r').catch(() => null), loadGLB('./models/monolith.glb', 'm'), loadGLB('./models/slum.glb', 's')]);
+    const gj = await gridP; if (gj) slumGrid = { ...gj, ground: gj.ground, bits: Uint8Array.from(atob(gj.data), c => c.charCodeAt(0)) };
+    prepDetective(det); if (rev) setupRevolver(rev); buildActors(); setupSlum(sl, mono);
+    ready = true; $('loadmsg').textContent = '클 릭 하 여 시 작';
+  } catch (e) { console.error(e); $('loadmsg').textContent = '모델 로딩 실패: ' + e.message; }
+})();
+$('start').addEventListener('click', async () => {
+  if (!ready) return;
+  $('start').style.transition = 'opacity .6s'; $('start').style.opacity = 0; setTimeout(() => $('start').remove(), 700);
+  audioInit(); if (AC.state === 'suspended') AC.resume();
+  startStandoff(); initCamera();
+});
+$('end').addEventListener('click', () => {
+  if (!$('end').classList.contains('on') || phase !== 'win') return;
+  if (finalWin) { finalWin = false; round = 1; quickMode = false; } else { round++; quickMode = true; }
+  startStandoff();
+});
+addEventListener('mousedown', () => { if (phase === 'aim' && canFire && (mouseMode || camFail)) fire(mouse.x, mouse.y); });
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); if (phase === 'aim' && canFire) fire(aim.x, aim.y); }
+  if (e.key === 'm' || e.key === 'M') { mouseMode = !mouseMode; $('hstat').textContent = mouseMode ? '마우스 모드' : ''; }
+});
+window.__dbg = { get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, get breath() { return [breathB, inZone, trackingStarted, aimClock, enemyAt]; }, startAim, fire, skip() { shotIdx = shotList.length - 1; shotT = 0; }, set mouse(v) { mouseMode = v; } };
+</script>
+</body>
+</html>
