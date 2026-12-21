@@ -93,6 +93,11 @@ body.cine .bar{height:10.5vh}
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 
@@ -116,12 +121,39 @@ scene.fog = new THREE.Fog(0xe6b676, 30, 230);
 const duel = new THREE.Group(); scene.add(duel);
 const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 900);
 
+let composer = null, bloomPass = null, fxPass = null, rpMain = null, rpVm = null, fxOn = true;
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   cam.aspect = w / h; cam.updateProjectionMatrix();
+  if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
 }
 addEventListener('resize', resize); resize();
+const FXShader = {   // 비네팅 + 필름 입자 + 가장자리 색번짐 + 따뜻한 색보정
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, vig: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float time; uniform float vig;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time) * 43758.5453); }
+    void main(){
+      vec2 c = vUv - .5; float d = dot(c,c);
+      vec2 o = c * d * .0045;
+      vec3 col = vec3(texture2D(tDiffuse, vUv - o).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + o).b);
+      col = mix(col, col * vec3(1.05,1.0,.92), .55);                 // 따뜻한 톤
+      col = (col - .5) * 1.06 + .5; col = max(col, 0.0);             // 대비
+      col *= 1.0 - smoothstep(.12, .62, d) * .62 * vig;               // 비네팅
+      col += (h(vUv * 1000.0) - .5) * .045;                           // 필름 입자
+      gl_FragColor = vec4(col, 1.0);
+    }`
+};
+function initFx() {
+  const w = innerWidth, h = innerHeight, rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+  composer = new EffectComposer(renderer, rt); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
+  rpMain = new RenderPass(scene, cam); composer.addPass(rpMain);
+  rpVm = new RenderPass(vmScene, vmCam); rpVm.clear = false; rpVm.clearDepth = true; rpVm.enabled = false; composer.addPass(rpVm);
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), .32, .6, .95); composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+  fxPass = new ShaderPass(FXShader); composer.addPass(fxPass);
+}
 
 /* ---------- textures ---------- */
 function canvasTex(w, h, draw, rep = [1, 1]) {
@@ -732,17 +764,52 @@ function shotDraw(t, d) {
   fill.position.copy(player.localToWorld(new THREE.Vector3(-1.4, 1.8, 1.4))); fill.intensity = 10;
 }
 
+/* ---- 장전 장면: 총을 뽑아 탄을 한 발씩 넣고 닫는다 ---- */
+const loadRounds = []; const _lg = new THREE.Vector3();
+{ const brass = new THREE.MeshStandardMaterial({ color: 0xd8a64a, metalness: .9, roughness: .3 }), lead = new THREE.MeshStandardMaterial({ color: 0x8a8f94, metalness: .7, roughness: .4 });
+  for (let i = 0; i < 6; i++) { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, .04, 10), brass); const tip = new THREE.Mesh(new THREE.CylinderGeometry(.008, .011, .02, 10), lead); tip.position.y = .03; g.add(c, tip); g.visible = false; scene.add(g); loadRounds.push(g); } }
+function sfxClick(v = .3) { if (!AC) return; const t = AC.currentTime; noiseBurst(t, .03, 6000, 3000, v); noiseBurst(t + .035, .05, 2500, 900, v * .6); }
+function sfxSpin() { if (!AC) return; const t = AC.currentTime; for (let i = 0; i < 9; i++) noiseBurst(t + i * (.05 + i * .006), .02, 5000, 3500, .18); }
+function shotLoad(t, d) {
+  const hand = player.gunArm.hand;
+  if (t < .5) { player.gunArm.rotation.x = lerp(.06, .25, t / .5); for (const f of hand.fingers) f.rotation.x = lerp(.15, 1.2, t / .5); }
+  else {
+    if (player.gun.parent === player.holster) { drawGun(player); sfxLeather(); shotLoad.n = 0; shotLoad.state = 0; }
+    const k = ease(clamp((t - .5) / .6, 0, 1)); player.gunArm.rotation.x = lerp(.25, -1.0, k);
+    for (const f of hand.fingers) f.rotation.x = 1.2;
+  }
+  player.updateMatrixWorld(true); player.gun.getWorldPosition(_lg);
+  // 약실 열림(회전 + 딸깍), 탄 6발 삽입, 닫고 약실 돌리기
+  if (t > 1.1 && shotLoad.state === 0) { shotLoad.state = 1; sfxClick(.4); }
+  const per = .38;
+  for (let i = 0; i < 6; i++) {
+    const t0 = 1.35 + i * per, k = clamp((t - t0) / .3, 0, 1), r = loadRounds[i];
+    r.visible = k > 0 && t < 4.3;
+    if (r.visible) { const e = ease(k); player.gun.updateMatrixWorld(true); const dst = player.gun.localToWorld(new THREE.Vector3(.0, .06 + (i % 2) * .012, .2 + (i % 3) * .01)); const dir = camBase.clone().sub(dst).normalize(); r.position.copy(dst).addScaledVector(dir, .14 * (1 - e)); r.position.y += .12 * (1 - e); r.rotation.set((1 - e) * .6, 0, (1 - e) * .8); if (e > .98 && shotLoad.n <= i) { shotLoad.n = i + 1; sfxClick(.25); } }
+  }
+  if (t > 3.9 && shotLoad.state === 1) { shotLoad.state = 2; sfxClick(.5); setTimeout(sfxSpin, 120); }
+  if (t > 4.3) for (const r of loadRounds) r.visible = false;
+  if (t > 5.0 && shotLoad.state === 2) { shotLoad.state = 3; sfxCock(); }
+  player.gun.rotation.z = shotLoad.state === 2 ? Math.sin(t * 40) * .02 : 0;
+  const k = t / d;
+  setCam(_lg.clone().add(player.localToWorld(new THREE.Vector3(-.6, .18, .6)).sub(player.localToWorld(new THREE.Vector3(0, 0, 0)))), _lg.clone().add(new THREE.Vector3(0, .0, 0)), lerp(34, 28, k));
+  fill.position.copy(player.localToWorld(new THREE.Vector3(-1.0, 1.9, 1.0))); fill.intensity = 5;
+}
+function holsterPlayer() { const m = player; if (m.gun.parent !== m.holster) { m.gun.removeFromParent(); m.holster.add(m.gun); m.gun.position.set(0, .02, 0); m.gun.rotation.set(1.3, 0, 0); } m.gunArm.rotation.x = .06; for (const f of m.gunArm.hand.fingers) f.rotation.x = .15; for (const r of loadRounds) r.visible = false; }
+
 const SHOTS_FULL = () => [
   { d: 5.2, fn: shotWide, on() { say('', 0); } },
   { d: 2.8, fn: shotEyes },
   { d: 2.3, fn: shotPlayerHand },
   { d: 2.3, fn: shotEnemyHand },
+  { d: 5.6, fn: shotLoad, on() { shotLoad.n = 0; shotLoad.state = 0; }, off: holsterPlayer },
   { d: 2.6, fn: shotWide, on() { sfxBell(); } },
   { d: 1.6, fn: shotDraw, on() { shotDraw.cocked = false; say('총을 뽑아라.', 1600); } },
 ];
 const SHOTS_QUICK = () => [
   { d: 2.6, fn: shotWide },
   { d: 1.8, fn: shotEnemyHand },
+  { d: 5.6, fn: shotLoad, on() { shotLoad.n = 0; shotLoad.state = 0; }, off: holsterPlayer },
   { d: 2.0, fn: shotWide, on() { sfxBell(); } },
   { d: 1.6, fn: shotDraw, on() { shotDraw.cocked = false; say('총을 뽑아라.', 1600); } },
 ];
@@ -956,17 +1023,72 @@ function plankTex(base, dark, vertical = true, n = 6) {
     for (let i = 0; i < 90; i++) px(g, rnd(0, w), rnd(0, h), 1, 1, Math.random() < .5 ? 'rgba(255,230,190,.12)' : 'rgba(30,15,5,.2)');
   });
 }
-const T_WALL = plankTex('#7a5a3a', '#2c1b0e'), T_WALL2 = plankTex('#6a5038', '#27180c'), T_WALLG = plankTex('#85867a', '#33332c'); // 회색빛 바랜 판자
-const T_FLOOR = pixTex(64, 64, (g, w, h) => { px(g, 0, 0, w, h, '#8a6a46'); for (let i = 0; i < 4; i++) { px(g, 0, i * 16, w, 1, '#3a2412'); px(g, (i * 23) % w, i * 16, 1, 16, '#3a2412'); for (let k = 0; k < 30; k++) px(g, rnd(0, w), i * 16 + rnd(1, 15), rnd(2, 8), 1, `hsl(${rnd(26, 34)},30%,${rnd(30, 46)}%)`); } });
-const T_ROOF = pixTex(64, 64, (g, w, h) => { px(g, 0, 0, w, h, '#a4572f'); for (let i = 0; i < 16; i++) { px(g, i * 4, 0, 2, h, `hsl(${rnd(12, 26)},${rnd(45, 60)}%,${rnd(34, 46)}%)`); px(g, i * 4 + 2, 0, 1, h, 'rgba(40,15,5,.5)'); } for (let i = 0; i < 140; i++) px(g, rnd(0, w), rnd(0, h), rnd(1, 3), rnd(1, 4), Math.random() < .5 ? 'rgba(90,40,15,.55)' : 'rgba(190,120,70,.35)'); });
-const T_ROOFW = pixTex(64, 64, (g, w, h) => { px(g, 0, 0, w, h, '#5b4630'); for (let r = 0; r < 8; r++) { px(g, 0, r * 8, w, 1, '#2a1a0c'); for (let c = 0; c < 6; c++) px(g, (c * 11 + r * 5) % w, r * 8, 1, 8, '#2a1a0c'); } });
-const T_TENT = pixTex(64, 64, (g, w, h) => { px(g, 0, 0, w, h, '#cdbd96'); for (let i = 0; i < 260; i++) px(g, rnd(0, w), rnd(0, h), rnd(1, 3), rnd(1, 3), `hsla(${rnd(36, 46)},${rnd(20, 40)}%,${rnd(55, 78)}%,.5)`); for (let i = 0; i < 3; i++) { const x = rnd(6, 44), y = rnd(6, 44); px(g, x, y, 14, 12, '#a08a63'); px(g, x, y, 14, 1, '#6e5b3c'); px(g, x, y + 11, 14, 1, '#6e5b3c'); px(g, x, y, 1, 12, '#6e5b3c'); px(g, x + 13, y, 1, 12, '#6e5b3c'); } });
-const T_CLOTH = [['#c9bba0', '#8a7a62'], ['#8d6a5a', '#5a3d32'], ['#8a97a0', '#55606a']].map(([a, b]) => pixTex(16, 16, (g, w, h) => { px(g, 0, 0, w, h, a); for (let i = 0; i < 30; i++) px(g, rnd(0, w), rnd(0, h), 1, 1, b); px(g, 0, h - 2, w, 2, b); }));
-const T_GROUND = pixTex(128, 128, (g, w, h) => { px(g, 0, 0, w, h, '#8f6a43'); for (let i = 0; i < 1400; i++) px(g, rnd(0, w), rnd(0, h), rnd(1, 3), rnd(1, 3), `hsl(${rnd(22, 34)},${rnd(25, 45)}%,${rnd(26, 52)}%)`); for (let i = 0; i < 6; i++) { const x = rnd(10, 110), y = rnd(10, 110); px(g, x, y, rnd(10, 22), rnd(4, 8), '#5b4129'); px(g, x + 1, y + 1, 6, 2, '#7d6f64'); } });
-const T_PLASTER = pixTex(64, 64, (g, w, h) => { px(g, 0, 0, w, h, '#b9ad8a'); for (let i = 0; i < 400; i++) px(g, rnd(0, w), rnd(0, h), rnd(1, 4), rnd(1, 4), `hsla(${rnd(36, 48)},${rnd(15, 30)}%,${rnd(48, 70)}%,.5)`); });
-const T_BAR = plankTex('#6a4528', '#25150a', false, 4);
-const lit = (map, color = 0xffffff, rough = 1) => new THREE.MeshStandardMaterial({ map, color, roughness: rough });
-const mWall = lit(T_WALL), mWall2 = lit(T_WALL2), mWallG = lit(T_WALLG), mRoof = lit(T_ROOF, 0xffffff, .8), mRoofW = lit(T_ROOFW), mTent = lit(T_TENT), mFloor = lit(T_FLOOR), mPlaster = lit(T_PLASTER), mBar = lit(T_BAR);
+/* ---------- 고해상도 절차적 텍스처 (널빤지·지붕·땅·천) : 선형 필터 + 밉맵 + 범프 ---------- */
+function hiTex(S, draw, o = {}) {
+  const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); draw(g, S);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.userData.bump = o.bump !== false; return t;
+}
+function wrapped(g, S, r, x, y, fn) { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { const X = x + ox, Y = y + oy; if (X > -r && X < S + r && Y > -r && Y < S + r) fn(X, Y); } }
+function drawPlanks(g, S, o) {
+  const n = o.n || 6, bw = S / n, hue = o.hue ?? 28, sat = o.sat ?? 32, lig = o.lig ?? 38, gray = o.gray || 0, horiz = !!o.horiz;
+  if (horiz) { g.save(); g.translate(0, S); g.rotate(-Math.PI / 2); }
+  for (let i = 0; i < n; i++) {
+    const x0 = i * bw, hh = hue + rnd(-4, 4), ss = Math.max(4, sat * (1 - gray) + rnd(-8, 8)), ll = lig + rnd(-7, 7);
+    g.fillStyle = `hsl(${hh},${ss}%,${ll}%)`; g.fillRect(x0, 0, bw, S);
+    const gv = g.createLinearGradient(x0, 0, x0 + bw, 0); gv.addColorStop(0, 'rgba(0,0,0,.22)'); gv.addColorStop(.12, 'rgba(0,0,0,0)'); gv.addColorStop(.88, 'rgba(255,230,190,.05)'); gv.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = gv; g.fillRect(x0, 0, bw, S);
+    for (let k = 0; k < 46; k++) {                                   // 나뭇결
+      const gx = x0 + rnd(2, bw - 2), amp = rnd(.4, 2.2), ph = rnd(0, 6), fr = rnd(.01, .035);
+      g.strokeStyle = Math.random() < .7 ? `rgba(30,16,6,${rnd(.05, .2)})` : `rgba(255,225,170,${rnd(.03, .1)})`; g.lineWidth = rnd(.5, 1.8); g.beginPath();
+      for (let y = 0; y <= S; y += 16) { const xx = gx + Math.sin(y * fr + ph) * amp; y ? g.lineTo(xx, y) : g.moveTo(xx, y); } g.stroke();
+    }
+    for (let k = 0; k < (o.knots ?? 1.2); k++) if (Math.random() < .55) {                // 옹이
+      const kx = x0 + rnd(bw * .25, bw * .75), ky = rnd(0, S), kr = rnd(3, 8);
+      for (let r = kr; r > 1; r -= 1.6) { g.strokeStyle = `rgba(35,18,8,${.55 - r / kr * .3})`; g.lineWidth = 1; g.beginPath(); g.ellipse(kx, ky, r * .7, r * 1.5, 0, 0, 7); g.stroke(); }
+      g.fillStyle = 'rgba(25,12,5,.6)'; g.beginPath(); g.ellipse(kx, ky, 1.6, 3, 0, 0, 7); g.fill();
+    }
+    const joints = [rnd(0, S), rnd(0, S)]; for (const jy of joints) if (Math.random() < .6) { g.fillStyle = 'rgba(15,7,2,.7)'; g.fillRect(x0, jy, bw, 1.6); g.fillStyle = 'rgba(255,225,170,.12)'; g.fillRect(x0, jy + 1.6, bw, 1); for (const nx of [x0 + 4, x0 + bw - 4]) { g.fillStyle = 'rgba(20,10,4,.8)'; g.fillRect(nx, jy + 6, 1.8, 1.8); g.fillRect(nx, jy - 7, 1.8, 1.8); } }
+    g.fillStyle = 'rgba(8,4,1,.85)'; g.fillRect(x0, 0, 1.8, S);                                     // 판자 틈
+  }
+  for (let i = 0; i < 26; i++) { const x = rnd(0, S), y = rnd(0, S), r = rnd(20, 70), rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, Math.random() < .6 ? 'rgba(20,10,4,.13)' : 'rgba(255,235,200,.07)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  if (o.paint) { g.fillStyle = o.paint; g.globalAlpha = .55; g.fillRect(0, 0, S, S); g.globalAlpha = 1; for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(${o.chip || '210,190,150'},${rnd(.2, .6)})`; g.fillRect(rnd(0, S), rnd(0, S), rnd(2, 10), rnd(1, 4)); } }
+  if (horiz) g.restore();
+}
+const T_WALL = hiTex(512, (g, S) => drawPlanks(g, S, { hue: 27, sat: 34, lig: 36, n: 6, horiz: true }));
+const T_WALL2 = hiTex(512, (g, S) => drawPlanks(g, S, { hue: 24, sat: 30, lig: 30, n: 7, horiz: true }));
+const T_WALLG = hiTex(512, (g, S) => drawPlanks(g, S, { hue: 34, sat: 22, lig: 46, n: 6, gray: .55, horiz: true, knots: .8 }));
+const T_WALLP = hiTex(512, (g, S) => drawPlanks(g, S, { hue: 20, sat: 40, lig: 34, n: 6, horiz: true, paint: 'rgb(140,52,38)', chip: '200,170,130' }));     // 바랜 붉은 페인트
+const T_WALLB = hiTex(512, (g, S) => drawPlanks(g, S, { hue: 30, sat: 30, lig: 40, n: 6, horiz: true, paint: 'rgb(70,100,104)', chip: '210,200,170' }));   // 바랜 청록 페인트
+const T_FLOOR = hiTex(512, (g, S) => drawPlanks(g, S, { hue: 30, sat: 38, lig: 40, n: 5, horiz: true, knots: 1.6 }));
+const T_BAR = hiTex(512, (g, S) => { drawPlanks(g, S, { hue: 22, sat: 38, lig: 24, n: 4, horiz: true, knots: .5 }); const gl = g.createLinearGradient(0, 0, S, S); gl.addColorStop(0, 'rgba(255,200,140,.12)'); gl.addColorStop(.5, 'rgba(0,0,0,0)'); gl.addColorStop(1, 'rgba(255,200,140,.1)'); g.fillStyle = gl; g.fillRect(0, 0, S, S); });
+const T_ROOF = hiTex(512, (g, S) => {                      // 녹슨 골함석
+  const n = 16, w = S / n; for (let i = 0; i < n; i++) {
+    const hu = rnd(12, 24), sa = rnd(35, 55), li = rnd(30, 40); const gr = g.createLinearGradient(i * w, 0, (i + 1) * w, 0); gr.addColorStop(0, `hsl(${hu},${sa}%,${li - 12}%)`); gr.addColorStop(.35, `hsl(${hu},${sa}%,${li + 12}%)`); gr.addColorStop(.7, `hsl(${hu},${sa}%,${li}%)`); gr.addColorStop(1, `hsl(${hu},${sa}%,${li - 14}%)`); g.fillStyle = gr; g.fillRect(i * w, 0, w, S);
+  }
+  for (let i = 0; i < 90; i++) { const x = rnd(0, S), y = rnd(0, S), r = rnd(6, 40); const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, Math.random() < .6 ? 'rgba(80,30,8,.38)' : 'rgba(170,100,55,.25)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < 30; i++) { const x = rnd(0, S), y = rnd(0, S * .8); const sg = g.createLinearGradient(0, y, 0, y + rnd(40, 160)); sg.addColorStop(0, 'rgba(60,22,6,.35)'); sg.addColorStop(1, 'rgba(60,22,6,0)'); g.fillStyle = sg; g.fillRect(x, y, rnd(2, 6), 200); }
+});
+const T_ROOFW = hiTex(512, (g, S) => {                      // 나무 지붕널
+  const rows = 12, rh = S / rows; for (let r = 0; r < rows; r++) { const off = (r % 2) * S / 16; for (let c = -1; c < 9; c++) { const x = c * S / 8 + off + rnd(-2, 2), w = S / 8; g.fillStyle = `hsl(${rnd(24, 34)},${rnd(18, 30)}%,${rnd(20, 32)}%)`; g.fillRect(x, r * rh, w, rh + 3); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, r * rh, 1.6, rh + 3); g.fillRect(x, r * rh + rh - 2, w, 2.4); for (let k = 0; k < 8; k++) { g.strokeStyle = `rgba(10,5,2,${rnd(.08, .22)})`; g.beginPath(); g.moveTo(x + rnd(2, w - 2), r * rh); g.lineTo(x + rnd(2, w - 2), r * rh + rh); g.stroke(); } } }
+});
+const T_TENT = hiTex(512, (g, S) => {                       // 때 탄 천막
+  g.fillStyle = '#cdbd96'; g.fillRect(0, 0, S, S); for (let y = 0; y < S; y += 3) { g.fillStyle = `rgba(${rnd(0, 255) < 128 ? '90,70,40' : '255,245,215'},${rnd(.03, .08)})`; g.fillRect(0, y, S, 1); } for (let x = 0; x < S; x += 3) { g.fillStyle = `rgba(90,70,40,${rnd(.02, .06)})`; g.fillRect(x, 0, 1, S); }
+  for (let i = 0; i < 60; i++) { const x = rnd(0, S), y = rnd(0, S), r = rnd(20, 80), rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, 'rgba(95,70,35,.16)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < 4; i++) { const x = rnd(30, S - 150), y = rnd(30, S - 130), w = rnd(70, 120), h = rnd(60, 100); g.fillStyle = `hsl(${rnd(25, 40)},${rnd(20, 35)}%,${rnd(40, 58)}%)`; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(60,40,20,.8)'; g.setLineDash([6, 4]); g.lineWidth = 2; g.strokeRect(x + 4, y + 4, w - 8, h - 8); g.setLineDash([]); }
+});
+const T_CLOTH = [['#c9bba0', '#8a7a62'], ['#8d6a5a', '#5a3d32'], ['#8a97a0', '#55606a']].map(([a, b]) => hiTex(64, (g, S) => { g.fillStyle = a; g.fillRect(0, 0, S, S); for (let i = 0; i < 300; i++) { g.fillStyle = b; g.globalAlpha = rnd(.05, .25); g.fillRect(rnd(0, S), rnd(0, S), 1, rnd(2, 8)); } g.globalAlpha = 1; g.fillStyle = b; g.fillRect(0, S - 5, S, 5); }, { bump: false }));
+function dirtDraw(g, S, base = [30, 34, 44]) {
+  g.fillStyle = `hsl(${base[0]},${base[1]}%,${base[2]}%)`; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 160; i++) { const x = rnd(0, S), y = rnd(0, S), r = rnd(30, 140); wrapped(g, S, r, x, y, (X, Y) => { const rg = g.createRadialGradient(X, Y, 0, X, Y, r); rg.addColorStop(0, `hsla(${rnd(20, 36)},${rnd(25, 50)}%,${rnd(26, 58)}%,.22)`); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(X - r, Y - r, r * 2, r * 2); }); }
+  for (let i = 0; i < 5200; i++) { const x = rnd(0, S), y = rnd(0, S), r = rnd(.6, 2.6); wrapped(g, S, 4, x, y, (X, Y) => { g.fillStyle = `hsla(${rnd(18, 38)},${rnd(20, 50)}%,${rnd(20, 66)}%,${rnd(.2, .6)})`; g.beginPath(); g.arc(X, Y, r, 0, 7); g.fill(); }); }
+  for (let i = 0; i < 90; i++) { const x = rnd(0, S), y = rnd(0, S), r = rnd(1.5, 5); wrapped(g, S, 8, x, y, (X, Y) => { g.fillStyle = 'rgba(30,18,8,.35)'; g.beginPath(); g.ellipse(X + 1, Y + 1.5, r, r * .8, 0, 0, 7); g.fill(); g.fillStyle = `hsl(${rnd(22, 40)},${rnd(8, 22)}%,${rnd(46, 66)}%)`; g.beginPath(); g.ellipse(X, Y, r, r * .8, 0, 0, 7); g.fill(); }); }
+  for (let i = 0; i < 26; i++) { let x = rnd(0, S), y = rnd(0, S); g.strokeStyle = 'rgba(40,22,10,.4)'; g.lineWidth = rnd(.8, 1.8); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { x += rnd(-14, 14); y += rnd(-14, 14); g.lineTo(x, y); } g.stroke(); }
+  for (const yy of [S * .3, S * .38]) { const rg = g.createLinearGradient(0, yy - 14, 0, yy + 14); rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(.5, 'rgba(50,28,12,.25)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, yy - 14, S, 28); }   // 마차 바퀴 자국
+}
+const T_GROUND = hiTex(1024, (g, S) => dirtDraw(g, S), { bump: true });
+const T_PLASTER = hiTex(512, (g, S) => { g.fillStyle = '#b9ad8a'; g.fillRect(0, 0, S, S); for (let i = 0; i < 2600; i++) { g.fillStyle = `hsla(${rnd(36, 48)},${rnd(15, 30)}%,${rnd(40, 74)}%,${rnd(.08, .3)})`; g.beginPath(); g.arc(rnd(0, S), rnd(0, S), rnd(1, 6), 0, 7); g.fill(); } for (let i = 0; i < 30; i++) { const x = rnd(0, S), y = rnd(0, S), r = rnd(30, 90), rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, 'rgba(70,50,25,.16)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); } });
+const lit = (map, color = 0xffffff, rough = 1) => { const m = new THREE.MeshStandardMaterial({ map, color, roughness: rough }); if (map.userData.bump) { m.bumpMap = map; m.bumpScale = 1.4; } return m; };
+const mWallP = lit(T_WALLP), mWallB = lit(T_WALLB), mWall = lit(T_WALL), mWall2 = lit(T_WALL2), mWallG = lit(T_WALLG), mRoof = lit(T_ROOF, 0xffffff, .8), mRoofW = lit(T_ROOFW), mTent = lit(T_TENT), mFloor = lit(T_FLOOR), mPlaster = lit(T_PLASTER), mBar = lit(T_BAR);
 mRoof.metalness = .25; mTent.side = THREE.DoubleSide;
 const mDark = M(0x15100b, 1), mGlass = new THREE.MeshStandardMaterial({ color: 0x2a3338, roughness: .3, emissive: 0x070a0c });
 const mIron = M(0x3b3b3d, .6, .6), mRust = M(0x6a3d24, .8, .4);
@@ -1058,9 +1180,16 @@ function shack(parent, o) {
   // 문/창 — +z(앞) 면
   box(1.0, 2.1, .1, M(0x4a321e, .9), -w * .22, 1.05, d / 2 + .03, g); box(.12, .12, .12, mIron, -w * .22 + .35, 1.0, d / 2 + .1, g);
   for (let f = 0; f < floors; f++) for (const wx of [w * .18, w * .36]) { if (f === 0 && wx < w * .2 && false) continue; const wy = 1.65 + f * H; box(.8, .9, .1, mGlass, wx, wy, d / 2 + .02, g); box(.95, .06, .12, mWall2, wx, wy + .5, d / 2 + .04, g); box(.95, .06, .12, mWall2, wx, wy - .5, d / 2 + .04, g); box(.06, 1.0, .12, mWall2, wx - .45, wy, d / 2 + .04, g); box(.06, 1.0, .12, mWall2, wx + .45, wy, d / 2 + .04, g); }
-  // 지붕 (한쪽 경사 양철/판자)
-  const rf = new THREE.Mesh(new THREE.BoxGeometry(w + .9, .12, d + 1.4), roofMat); rf.position.set(0, th + .5, .2); rf.rotation.x = -.17 * flip; rf.castShadow = rf.receiveShadow = true; g.add(rf);
-  if (roofMat.map) { roofMat.map.repeat.set(Math.max(2, w / 1.6), 1); }
+  // 지붕: 박공(양면 경사) + 처마 + 삼각 박공벽
+  { const rise = 1.0 + Math.random() * .5, hw = w / 2 + .45, len = Math.hypot(hw, rise), ang = Math.atan2(rise, hw);
+    for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(len, .1, d + 1.2), roofMat); p.position.set(sx * hw / 2, th + rise / 2 + .1, .15); p.rotation.z = -sx * ang; p.castShadow = p.receiveShadow = true; g.add(p); }
+    box(.18, .16, d + 1.25, mWall2, 0, th + rise + .16, .15, g);
+    const tri = new THREE.Shape(); tri.moveTo(-w / 2, 0); tri.lineTo(w / 2, 0); tri.lineTo(0, rise); tri.closePath();
+    for (const sz of [-1, 1]) { const gm = new THREE.Mesh(new THREE.ShapeGeometry(tri), mat); gm.position.set(0, th, sz * (d / 2 + .01)); if (sz < 0) gm.rotation.y = Math.PI; g.add(gm); }
+    box(w + .1, .12, .14, mWall2, 0, th + .05, d / 2 + .08, g); }
+  // 덧창 + 간판
+  for (const sx of [w * .18, w * .36]) { box(.28, .9, .06, mWall2, sx - .62, 1.65, d / 2 + .06, g); box(.28, .9, .06, mWall2, sx + .62, 1.65, d / 2 + .06, g); }
+  box(.4, .5, .4, new THREE.MeshBasicMaterial({ color: 0xffc070 }), -w * .22 - .85, 2.3, d / 2 + .3, g);
   if (Math.random() < .8) chimney(g, rnd(-w / 3, w / 3), th + .5, -d / 4);
   if (floors > 1) { // 2층 발코니
     box(w * .9, .12, 1.4, mFloor, 0, H, d / 2 + .7, g);
@@ -1113,7 +1242,7 @@ function buildSlum() {
   colliders.length = 0;
   const g = slum;
   // 바닥
-  T_GROUND.repeat.set(30, 40);
+  T_GROUND.repeat.set(64, 85);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 320), new THREE.MeshStandardMaterial({ map: T_GROUND, color: 0xd9ccb8, roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, 0); ground.receiveShadow = true; g.add(ground);
   // 멀리 보이는 메사
   for (const [x, z, w, h, d] of [[-100, -30, 60, 26, 40], [105, -10, 70, 20, 50], [-80, 80, 50, 16, 40], [95, 90, 60, 22, 40], [0, -120, 120, 18, 30]]) mesa(g, x, z, w, h, d);
@@ -1359,6 +1488,8 @@ function updateMono(dt) {
 
 /* ---- 주점 ---- */
 let coins = 0, cycle = 1, tutorialDone = false; const perkQueue = [];
+try { const sv = JSON.parse(localStorage.getItem('hedera_save') || 'null'); if (sv) { coins = sv.coins | 0; cycle = Math.max(1, sv.cycle | 0); tutorialDone = !!sv.tut; } } catch (e) {}
+setInterval(() => { try { localStorage.setItem('hedera_save', JSON.stringify({ coins, cycle, tut: tutorialDone })); } catch (e) {} }, 2000);
 function addCoins(n) { coins += n; updateHud(); }
 function updateHud() {
   $('coinHud').textContent = '코인  ' + coins; $('coinHud').classList.add('on');
@@ -1556,7 +1687,7 @@ function tick(now) {
     shotT += dt; const s = shotList[shotIdx];
     s.fn(shotT, s.d);
     if (shotT >= s.d) {
-      shotIdx++; shotT = 0;
+      s.off && s.off(); shotIdx++; shotT = 0;
       if (shotIdx >= shotList.length) { startAim(); }
       else { const n = shotList[shotIdx]; n.on && n.on();  }
     }
@@ -1592,13 +1723,14 @@ function tick(now) {
   if (shotAt >= 0 && phase !== 'dead') { cam.fov = lerp(cam.fov, 13.5, dt * 6); cam.updateProjectionMatrix(); }
   sky.position.copy(cam.position); updateSmokeRig(dt); if (rig.visible) { rig.position.copy(cam.position); rig.quaternion.copy(cam.quaternion); }
   updateRig(player); updateRig(enemy);
-  renderer.render(scene, cam);
-  if (vm.on) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); renderer.autoClear = true; }
+  if (fxOn && composer) { rpVm.enabled = vm.on; fxPass.uniforms.time.value = (T % 10) + .01; composer.render(dt); }
+  else { renderer.render(scene, cam); if (vm.on) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); renderer.autoClear = true; } }
 }
 requestAnimationFrame(tick);
 
 /* ================= input ================= */
 const glLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+initFx();
 const prog = {}; const showProg = () => { const v = Object.values(prog); $('loadmsg').textContent = '불 러 오 는 중 … ' + Math.round(v.reduce((a, b) => a + b, 0) / 8 * 100) + '%'; };
 const loadGLB = (url, key) => new Promise((res, rej) => glLoader.load(url, g => { prog[key] = 1; showProg(); res(g); }, e => { if (e.total) { prog[key] = e.loaded / e.total; showProg(); } }, rej));
 let ready = false;
@@ -1622,9 +1754,10 @@ $('end').addEventListener('click', () => {
 });
 addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && phase === 'aim' && canFire) fire(aim.x, aim.y); }
+  if (e.key === 'g' || e.key === 'G') { fxOn = !fxOn; }
   if (e.key === 'm' || e.key === 'M') { mouseMode = !mouseMode; $('camStat').textContent = mouseMode ? '마우스 모드' : ''; if (mouseMode) $('camBox').classList.remove('on'); else if (camReady && phase === 'aim') $('camBox').classList.add('on'); }
 });
-window.__dbg = { get hp() { return [playerHp, enemyHp, enemyAt, aimClock]; }, hurtFoe() { enemyHp--; enemy.wounds = ew(); enemy.hurt = 1; }, hurtMe() { playerHp--; hitShock = 1; }, resetWorld, set cycle(v) { cycle = v; }, raise(r) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, r); }, tell(v) { enemy.tell = v; }, draw() { drawGun(player); player.gunArm.rotation.x = -1.5; }, get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, feed: processLandmarks, get tut() { return tut; }, get flick() { return [flickMeter, straightMax]; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed, calm]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, get breath() { return [breathB, inZone, trackingStarted, aimClock, enemyAt]; }, startAim, fire, skip() { shotIdx = shotList.length - 1; shotT = 0; }, set mouse(v) { mouseMode = v; } };
+window.__dbg = { gbox() { const b = new THREE.Box3(); player.gun.updateMatrixWorld(true); const inv = player.gun.matrixWorld.clone().invert(); player.gun.traverse(o => { if (o.geometry) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.union(bb); } }); return [b.min.toArray(), b.max.toArray()]; }, probe() { const V = v => v.toArray().map(x => +x.toFixed(2)); return { gun: V(player.gun.getWorldPosition(new THREE.Vector3())), arm: V(player.gunArm.getWorldPosition(new THREE.Vector3())), cam: V(cam.position), look: V(camLook), pl: V(player.position), rot: player.rotation.y }; }, get hp() { return [playerHp, enemyHp, enemyAt, aimClock]; }, hurtFoe() { enemyHp--; enemy.wounds = ew(); enemy.hurt = 1; }, hurtMe() { playerHp--; hitShock = 1; }, resetWorld, set cycle(v) { cycle = v; }, raise(r) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, r); }, tell(v) { enemy.tell = v; }, draw() { drawGun(player); player.gunArm.rotation.x = -1.5; }, get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, feed: processLandmarks, get tut() { return tut; }, get flick() { return [flickMeter, straightMax]; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed, calm]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, get breath() { return [breathB, inZone, trackingStarted, aimClock, enemyAt]; }, startAim, fire, skip() { shotIdx = shotList.length - 1; shotT = 0; }, set mouse(v) { mouseMode = v; } };
 </script>
 </body>
 </html>
