@@ -485,6 +485,17 @@ function makeEnemy(kind) {
       rot(bn('RightArm'), 1, 0, 0, pulse * 1.0); rot(bn('LeftArm'), 1, 0, 0, pulse * 1.0); rot(bn('RightArm'), 0, 0, 1, -kb * .55); rot(bn('LeftArm'), 0, 0, 1, kb * .55);
       root.position.y = g.rootBase - kn * .15; root.updateMatrixWorld(true);
     }
+    if (g.npc && !g.dead) {                      // 주민: 걷기 · 대화 동작
+      const n = g.npc; n.t += dt;
+      if (n.moving) { const ph = n.ph, sn = Math.sin(ph), cs = Math.cos(ph);
+        rot(bn('LeftUpLeg'), 1, 0, 0, -sn * .55); rot(bn('RightUpLeg'), 1, 0, 0, sn * .55); rot(bn('LeftLeg'), 1, 0, 0, Math.max(0, cs) * .65); rot(bn('RightLeg'), 1, 0, 0, Math.max(0, -cs) * .65);
+        rot(bn('LeftArm'), 1, 0, 0, sn * .5); rot(bn('RightArm'), 1, 0, 0, -sn * .5); rot(bn('LeftForeArm'), 1, 0, 0, -.2 - Math.max(0, -sn) * .25); rot(bn('RightForeArm'), 1, 0, 0, -.2 - Math.max(0, sn) * .25);
+        rot(bn('Hips'), 0, 1, 0, sn * .09); rot(bn('Spine1'), 0, 1, 0, -sn * .08); rot(bn('Spine1'), 1, 0, 0, .04); root.position.y = g.rootBase + Math.abs(cs) * .025; root.updateMatrixWorld(true); }
+      if (n.talk) { const spk = Math.sin(n.t * .45 + n.seed * 3) > -.15, g1 = Math.sin(n.t * 3.1 + n.seed) * .5 + .5, g2 = Math.sin(n.t * 2.3 + n.seed * 2) * .5 + .5;
+        if (spk) { armTo('Right', .2 + .22 * g1); rot(bn('RightForeArm'), 1, 0, 0, -.35 * g2); if (!n.sit) { armTo('Left', .08 + .12 * g2); } rot(bn('Head'), 1, 0, 0, Math.sin(n.t * 4.2) * .05); rot(bn('Spine2'), 0, 1, 0, Math.sin(n.t * 1.6) * .08); }
+        else { rot(bn('Head'), 1, 0, 0, Math.max(0, Math.sin(n.t * 1.4 + n.seed)) * .12); }
+        rot(bn('Head'), 0, 1, 0, n.look * .4); rot(bn('Spine2'), 0, 1, 0, n.look * .1); }
+    }
     if (g.sitting && !g.dead) { rot(bn('Hips'), 1, 0, 0, .06); rot(bn('LeftUpLeg'), 1, 0, 0, -1.5); rot(bn('RightUpLeg'), 1, 0, 0, -1.5); rot(bn('LeftLeg'), 1, 0, 0, 1.5); rot(bn('RightLeg'), 1, 0, 0, 1.5); rot(bn('LeftUpLeg'), 0, 1, 0, .08); rot(bn('RightUpLeg'), 0, 1, 0, -.08); root.position.y = g.rootBase - .43; root.updateMatrixWorld(true); }
     if (B.RightHand) { B.RightHand.getWorldPosition(_w); g.worldToLocal(_w); g.gunMount.position.copy(_w).add(_ea.set(0, cfg.gunY, cfg.gunZ)); }
     if (g.wound.visible) { g.woundT += dt; g.wound.scale.setScalar(Math.min(1.7, 1 + g.woundT * .6)); }
@@ -1216,19 +1227,28 @@ function makeNpcModel(o) {
     const crown = new THREE.Mesh(new THREE.CylinderGeometry(.085, .105, .09, 16), hm); crown.position.y = .05; crown.castShadow = true; hg.add(crown);
     const band = new THREE.Mesh(new THREE.CylinderGeometry(.106, .107, .02, 16), M(0x1a120c, .8)); band.position.y = .02; hg.add(band); }
   const sc = .95 + Math.random() * .1; g.children[0].scale.multiplyScalar(sc); g.rootBase = g.children[0].position.y;
-  g.npcSeed = Math.random() * 6; npcs.push(g); return g;
+  g.npc = { t: Math.random() * 20, seed: Math.random() * 6, ph: 0, moving: false, talk: !!o.talk, look: o.look || 0, sit: !!o.sit, path: o.path || null, wp: 1, pause: 0, speed: .9 + Math.random() * .4 };
+  if (g.npc.path) g.position.set(g.npc.path[0][0], 0, g.npc.path[0][1]);
+  npcs.push(g); return g;
 }
 function updateNpcs(dt) {
   npcTick++; const cp = cam.position;
   for (let i = npcTick & 1; i < npcs.length; i += 2) {
     const n = npcs[i]; let v = true, p = n; while (p) { if (!p.visible) { v = false; break; } p = p.parent; } if (!v) continue;
     n.getWorldPosition(_np); if (_np.distanceToSquared(cp) > 900) continue;
-    n.soldierUpdate(dt * 2);
+    const N = n.npc, dn = dt * 2;
+    if (N && N.path) {
+      if (N.pause > 0) { N.pause -= dn; N.moving = false; }
+      else { const tg = N.path[N.wp], dx = tg[0] - n.position.x, dz = tg[1] - n.position.z, dd = Math.hypot(dx, dz);
+        if (dd < .25) { N.wp = (N.wp + 1) % N.path.length; N.pause = 1.5 + Math.random() * 4; N.moving = false; }
+        else { let da = Math.atan2(dx, dz) - n.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); n.rotation.y += da * Math.min(1, dn * 4); const sp = N.speed * Math.max(.15, 1 - Math.abs(da) * .6) * dn; n.position.x += dx / dd * Math.min(sp, dd); n.position.z += dz / dd * Math.min(sp, dd); N.moving = true; N.ph += dn * N.speed * 6.2; } }
+    }
+    n.soldierUpdate(dn);
   }
 }
 
 /* ---- 주민/손님: 둥근 형태의 민간인 (적 모델과 확실히 구분) + 숨쉬기·고개·팔 동작 ---- */
-const civ = { skin: [0xd9a47e, 0xc58c63, 0x9a6a47, 0xe2b896], cloth: [0x6b4a3a, 0x4a5a48, 0x59606e, 0x7a5a3a, 0x8a3b30, 0x3a4a63, 0x6e6a58, 0xa08458], pants: [0x2c2a2c, 0x3b3226, 0x2f3b4a, 0x4a3d2e], hat: [0x2a2018, 0x4a3a28, 0x6a5238, 0x1c1c1e, 0x7a6a4a] };
+const civ = { skin: [0xd9a47e, 0xc58c63, 0x9a6a47, 0xe2b896], cloth: [0x8a3b30, 0x3a4a63, 0x4a5a48, 0xd8d0b8, 0x5a2d4a, 0x2e2e32, 0x2f5a5a, 0x7a2e2e], pants: [0x2c2a2c, 0x3b3226, 0x2f3b4a, 0x4a3d2e], hat: [0x2a2018, 0x4a3a28, 0x6a5238, 0x1c1c1e, 0x7a6a4a] };
 const pick = a => a[(Math.random() * a.length) | 0];
 function cap(r, len, mat, x, y, z, parent) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
 function makeCivilian(o) {
@@ -1414,10 +1434,16 @@ function buildSlum() {
   for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(.2 - i * .02, .6 + i * .1, 5), new THREE.MeshBasicMaterial({ color: [0xff5a18, 0xff8a22, 0xffb347, 0xffe08a][i], transparent: true, opacity: .9, fog: false })); f.position.set((i % 2 - .5) * .12, .3, (i > 1 ? .08 : -.08)); fire.add(f); flames.push(f); }
   fireLight.position.set(fx, 2.0, fz);
   const folks = [[fx - 1.2, fz + .3, 1.4, 0], [fx + 1.1, fz + .2, -1.5, 1], [fx, fz + 1.2, Math.PI, 0], [fx + .2, fz - 1.3, 0, 1]];
-  for (const [x, z, ry, s] of folks) { const n = makeNpc({ armsFwd: true, vest: s }); n.position.set(x, 0, z); n.rotation.y = Math.atan2(fx - x, fz - z); g.add(n); addRect(x - .3, z - .3, x + .3, z + .3); }
+  for (const [x, z, ry, s] of folks) { const n = makeNpc({ armsFwd: true, vest: s, talk: true, look: s ? 1 : -1 }); n.position.set(x, 0, z); n.rotation.y = Math.atan2(fx - x, fz - z); g.add(n); addRect(x - .3, z - .3, x + .3, z + .3); }
   // 포치에 앉은 사람 / 길가 사람
   const sitters = [[-9.6, 18.8, Math.PI / 2], [9.5, 8.4, -Math.PI / 2], [10.2, 21, -Math.PI / 2], [-10.4, -8, Math.PI / 2]];
-  for (const [x, z, ry] of sitters) { const n = makeNpc({ sit: true }); n.position.set(x, .2, z); n.rotation.y = ry; g.add(n); }
+  for (const [x, z, ry] of sitters) { const n = makeNpc({ sit: true, talk: true, look: Math.random() < .5 ? 1 : -1 }); n.position.set(x, .2, z); n.rotation.y = ry; g.add(n); }
+  // 걸어 다니는 주민 + 둘씩 서서 이야기하는 사람들
+  { const paths = [[[-5.5, -30], [-5.5, 26]], [[7, 28], [7.5, -22]], [[-6.5, 20], [-6.5, 2], [-3, -12], [-6.5, 2]], [[8, -8], [8, 30]], [[-4, 40], [5, 46], [-4, 52]]];
+    for (const p of paths) { const n = makeNpc({ path: p }); n.rotation.y = 0; g.add(n); }
+    for (const [x, z, a] of [[-6, 9, 0], [8.2, 15, Math.PI / 2], [-5.5, -17, 0.5], [6, -26, 1]]) { const c = Math.cos(a), sn = Math.sin(a);
+      const n1 = makeNpc({ talk: true, look: 0 }), n2 = makeNpc({ talk: true, look: 0 }); n1.position.set(x - sn * .8, 0, z - c * .8); n2.position.set(x + sn * .8, 0, z + c * .8);
+      n1.rotation.y = Math.atan2(sn * 1.6, c * 1.6); n2.rotation.y = n1.rotation.y + Math.PI; g.add(n1, n2); } }
   for (const [x, z] of [[-3.5, -24], [2.5, 28], [-4, 30]]) { const n = makeNpc({ hat: 0x3a2a1c }); n.position.set(x, 0, z); n.rotation.y = rnd(0, 6); g.add(n); addRect(x - .3, z - .3, x + .3, z + .3); }
   // 길 끝 막기용 건물(보이는 거리감)
   for (const sz of [-52]) shack(g, { x: 0, z: sz, w: 14, d: 6, floors: 2, mat: mWallG, rot: 0, porch: false });
@@ -1527,12 +1553,12 @@ function buildSaloon() {
   else { const brim = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .03, 10), M(0x1b1410, .9)); brim.position.set(0, 1.9, 0); bartender.add(brim); const cr = new THREE.Mesh(new THREE.SphereGeometry(.15, 8, 6, 0, 7, 0, 1.6), M(0x1b1410, .9)); cr.position.set(0, 1.9, 0); bartender.add(cr); bartender.glass = box(.08, .12, .08, M(0xcfe8f0, .1), .1, 1.4, .3, bartender); }
   // 의자, 탁자, 손님
   for (let i = 0; i < 5; i++) { const sx = x0 + 4.3, sz = -3.5 + i * 1.7; const st = new THREE.Mesh(new THREE.CylinderGeometry(.22, .2, .6, 8), mWall); st.position.set(sx, .3, sz); st.castShadow = true; g.add(st); }
-  { const n = makeNpc({ sit: true }); n.position.set(x0 + 4.3, .35, -1.8); n.rotation.y = -Math.PI / 2; g.add(n); const n2 = makeNpc({ sit: true }); n2.position.set(x0 + 4.3, .35, .9); n2.rotation.y = -Math.PI / 2; g.add(n2); }
+  { const n = makeNpc({ sit: true, talk: true, look: 1 }); n.position.set(x0 + 4.3, .35, -1.8); n.rotation.y = -Math.PI / 2; g.add(n); const n2 = makeNpc({ sit: true, talk: true, look: -1 }); n2.position.set(x0 + 4.3, .35, .9); n2.rotation.y = -Math.PI / 2; g.add(n2); }
   const tables = [[3.8, -2.6], [4.2, 2.8], [-1.2, -4.6], [-1.5, 3.6]];
   for (const [tx, tz] of tables) {
     const top = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, .08, 12), mWall); top.position.set(tx, .85, tz); top.castShadow = true; g.add(top);
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(.08, .12, .85, 6), mWall2); leg.position.set(tx, .42, tz); g.add(leg); A(tx - .95, tz - .95, tx + .95, tz + .95);
-    for (const a of [0, 1.6, 3.2, 4.8]) { const cx = tx + Math.sin(a) * 1.25, cz = tz + Math.cos(a) * 1.25; tbox(.5, .08, .5, mWall, cx, .5, cz, g, .8); tbox(.5, .55, .08, mWall, cx + Math.sin(a) * .22, .8, cz + Math.cos(a) * .22, g, .8).rotation.y = a; if (Math.random() < .75) { const n = makeNpc({ sit: true, hat: [0x4a3322, 0x2a2a2a, 0x6a4a2a][(Math.random() * 3) | 0] }); n.position.set(cx, .4, cz); n.rotation.y = a + Math.PI; g.add(n); } }
+    for (const a of [0, 1.6, 3.2, 4.8]) { const cx = tx + Math.sin(a) * 1.25, cz = tz + Math.cos(a) * 1.25; tbox(.5, .08, .5, mWall, cx, .5, cz, g, .8); tbox(.5, .55, .08, mWall, cx + Math.sin(a) * .22, .8, cz + Math.cos(a) * .22, g, .8).rotation.y = a; if (Math.random() < .75) { const n = makeNpc({ sit: true, talk: true, look: Math.random() < .5 ? 1 : -1, hat: [0x4a3322, 0x2a2a2a, 0x6a4a2a][(Math.random() * 3) | 0] }); n.position.set(cx, .4, cz); n.rotation.y = a + Math.PI; g.add(n); } }
     for (let i = 0; i < 3; i++) box(.18, .26, .01, M(0xf0ead8, 1), tx + rnd(-.3, .3), .9, tz + rnd(-.3, .3), g).rotation.x = -Math.PI / 2;
   }
   // 피아노
@@ -1965,7 +1991,7 @@ addEventListener('keydown', e => {
   if (e.key === 'm' || e.key === 'M') { mouseMode = !mouseMode; $('camStat').textContent = mouseMode ? '마우스 모드' : ''; if (mouseMode) $('camBox').classList.remove('on'); else if (camReady && phase === 'aim') $('camBox').classList.add('on'); }
 });
 window.__fire = (x, y) => fire(x, y);
-window.__dbg = { LOADCAM, DRUM, set shotT(v) { shotT = v; }, gbox() { const b = new THREE.Box3(); player.gun.updateMatrixWorld(true); const inv = player.gun.matrixWorld.clone().invert(); player.gun.traverse(o => { if (o.geometry) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.union(bb); } }); return [b.min.toArray(), b.max.toArray()]; }, probe() { const V = v => v.toArray().map(x => +x.toFixed(2)); return { gun: V(player.gun.getWorldPosition(new THREE.Vector3())), arm: V(player.gunArm.getWorldPosition(new THREE.Vector3())), cam: V(cam.position), look: V(camLook), pl: V(player.position), rot: player.rotation.y }; }, get hp() { return [playerHp, enemyHp, enemyAt, aimClock]; }, hurtFoe() { enemyHp--; enemy.wounds = ew(); enemy.hurt = 1; }, hurtMe() { playerHp--; hitShock = 1; }, resetWorld, set cycle(v) { cycle = v; }, raise(r) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, r); }, tell(v) { enemy.tell = v; }, draw() { drawGun(player); player.gunArm.rotation.x = -1.5; }, get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, feed: processLandmarks, get tut() { return tut; }, get flick() { return [flickMeter, straightMax]; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed, calm]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, get breath() { return [breathB, inZone, trackingStarted, aimClock, enemyAt]; }, startAim, fire, skip() { shotIdx = shotList.length - 1; shotT = 0; }, set mouse(v) { mouseMode = v; } };
+window.__dbg = { get npcs() { return npcs; }, LOADCAM, DRUM, set shotT(v) { shotT = v; }, gbox() { const b = new THREE.Box3(); player.gun.updateMatrixWorld(true); const inv = player.gun.matrixWorld.clone().invert(); player.gun.traverse(o => { if (o.geometry) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.union(bb); } }); return [b.min.toArray(), b.max.toArray()]; }, probe() { const V = v => v.toArray().map(x => +x.toFixed(2)); return { gun: V(player.gun.getWorldPosition(new THREE.Vector3())), arm: V(player.gunArm.getWorldPosition(new THREE.Vector3())), cam: V(cam.position), look: V(camLook), pl: V(player.position), rot: player.rotation.y }; }, get hp() { return [playerHp, enemyHp, enemyAt, aimClock]; }, hurtFoe() { enemyHp--; enemy.wounds = ew(); enemy.hurt = 1; }, hurtMe() { playerHp--; hitShock = 1; }, resetWorld, set cycle(v) { cycle = v; }, raise(r) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, r); }, tell(v) { enemy.tell = v; }, draw() { drawGun(player); player.gunArm.rotation.x = -1.5; }, get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, feed: processLandmarks, get tut() { return tut; }, get flick() { return [flickMeter, straightMax]; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed, calm]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, get breath() { return [breathB, inZone, trackingStarted, aimClock, enemyAt]; }, startAim, fire, skip() { shotIdx = shotList.length - 1; shotT = 0; }, set mouse(v) { mouseMode = v; } };
 </script>
 </body>
 </html>
