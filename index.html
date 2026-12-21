@@ -34,6 +34,7 @@ body.cine .bar{height:10.5vh}
 #camBox{position:fixed;right:16px;bottom:16px;z-index:9;opacity:0;transition:opacity .5s;pointer-events:none;text-align:right}
 #camBox.on{opacity:.95}
 #cam{width:280px;height:210px;border:1px solid rgba(243,227,195,.4);background:#000;border-radius:4px;display:block}
+#camBox.mini #cam{width:200px;height:150px}#camBox.mini #camStat{display:none}
 #camStat{font-size:14px;margin-top:4px;letter-spacing:.08em;color:#d9bf92;text-shadow:0 1px 4px #000}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;z-index:10;pointer-events:none}
 #dead{position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(120,0,0,.2),rgba(60,0,0,.95));opacity:0;z-index:11;pointer-events:none;transition:opacity 1.4s}
@@ -472,7 +473,7 @@ function sfxHeart(vol) {
 
 /* ================= UI helpers ================= */
 let subTimer = 0;
-function say(txt, ms = 2600) { const s = $('sub'); s.textContent = txt; s.classList.add('on'); clearTimeout(subTimer); if (ms) subTimer = setTimeout(() => s.classList.remove('on'), ms); }
+function say(txt, ms = 2600, force = false) { if (tutorialDone && txt && !force) return; const s = $('sub'); s.textContent = txt; s.classList.add('on'); clearTimeout(subTimer); if (ms) subTimer = setTimeout(() => s.classList.remove('on'), ms); }
 function cine(on) { document.body.classList.toggle('cine', on); }
 function flash(a = 1, d = 120) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = a; requestAnimationFrame(() => { f.style.transition = `opacity ${d}ms`; f.style.opacity = 0; }); }
 
@@ -660,8 +661,8 @@ function startAim() {
   aim.x = innerWidth / 2; aim.y = innerHeight / 2; hist.length = 0;
   trackingStarted = 0; aimClock = 0; nextHeart = 0; reArmAt = 0;
   perk = perkQueue.shift() || null; perkUsed = false; calm = perk === 'tequila'; updateHud();
-  if (perk) { const d = DRINKS.find(x => x.id === perk); $('perkHud').textContent = `${d.name} — ${d.perk}`; $('perkHud').classList.add('on'); say(`${d.name}을(를) 들이켰다 — ${d.perk}`, 2600); }
-  $('xh').classList.add('on'); $('gaugeWrap').classList.add('on'); $('hint').classList.add('on'); if (!camFail && !mouseMode) $('camBox').classList.add('on');
+  if (perk) { const d = DRINKS.find(x => x.id === perk); $('perkHud').textContent = `${d.name} — ${d.perk}`; $('perkHud').classList.add('on'); }
+  $('xh').classList.add('on'); $('gaugeWrap').classList.add('on'); $('hint').classList.toggle('on', !tutorialDone); $('camBox').classList.toggle('mini', tutorialDone); if (!camFail && !mouseMode) $('camBox').classList.add('on');
   breathT = 0; say('', 0);
   if (musicGain && AC) musicGain.gain.setTargetAtTime(.45, AC.currentTime, 1);
 }
@@ -696,8 +697,8 @@ function end(kind) {
   const wasTut = !tutorialDone; finalWin = kind === 'win' && !wasTut && round >= MAX_ROUND; let gain = 0;
   if (kind === 'win') { gain = 10 + round * 5 + (cycle - 1) * 5; addCoins(gain); if (wasTut) tutorialDone = true; }
   setTimeout(() => {
-    $('endT').textContent = kind === 'win' ? (wasTut ? '연습 통과' : finalWin ? '다섯 번의 결투를 이겼다' : '쓰러졌다') : (wasTut ? '쓰러졌다 — 연습이니 다시' : '당신은 쓰러졌다');
-    $('endP').textContent = kind === 'win' ? `+${gain} 코인  ·  ` + (wasTut ? '클릭 — 진짜 결투 시작 (죽으면 빈민가로 실려 간다)' : finalWin ? '클릭 — 주점으로' : '클릭 — 다음 결투 (라운드 ' + (round + 1) + ')') : '';
+    $('endT').textContent = kind === 'win' ? (wasTut ? '연습 통과' : '쓰러졌다') : (wasTut ? '쓰러졌다 — 연습이니 다시' : '당신은 쓰러졌다');
+    $('endP').textContent = kind === 'win' ? `+${gain} 코인  ·  ` + (wasTut ? '클릭 — 진짜 결투 시작 (죽으면 빈민가로 실려 간다)' : '클릭') : '';
     $('end').classList.add('on');
   }, kind === 'win' ? 1600 : 1400);
   if (kind === 'dead') {
@@ -707,7 +708,7 @@ function end(kind) {
   }
 }
 function survive(msg) {            // 코냑/하이볼로 총알을 넘김 → 한 번 더 기회
-  say(msg, 2600); flash(.5, 500); $('dead').style.opacity = .5; setTimeout(() => { if (phase === 'aim') $('dead').style.opacity = 0; }, 700);
+  say(msg, 2600, true); flash(.5, 500); $('dead').style.opacity = .5; setTimeout(() => { if (phase === 'aim') $('dead').style.opacity = 0; }, 700);
   enemyFired = false; enemyAt = aimClock + 1.9; shotAt = -1; canFire = true; reArmAt = 0; calm = false;
 }
 function enemyShoots() {
@@ -715,7 +716,7 @@ function enemyShoots() {
   setTimeout(() => { enemy.flash.visible = false; muzzleLight.intensity = 0; }, 90);
   if (!(canFire || shotAt >= 0 && phase === 'aim')) return;
   if (perk === 'cognac' && !perkUsed) { perkUsed = true; return survive('코냑 — 최후의 저항! 총알을 버텼다. 지금이다!'); }
-  if (perk === 'highball' && !perkUsed) { perkUsed = true; if (Math.random() < .5) return survive('하이볼 — 몸이 먼저 피했다! 지금이다!'); say('하이볼… 취해서 피하지 못했다.', 1500); }
+  if (perk === 'highball' && !perkUsed) { perkUsed = true; if (Math.random() < .5) return survive('하이볼 — 몸이 먼저 피했다! 지금이다!');  }
   canFire = false; end('dead');
 }
 
@@ -752,8 +753,9 @@ function updateAim(dt, now) {
   // aim target
   const tgt = (mouseMode || camFail || !handN) && (mouseMode || camFail) ? mouse : handN ? { x: mapX(handN.x), y: mapY(handN.y) } : { x: aim.x, y: aim.y };
   if (shotAt < 0) { aim.x += (tgt.x - aim.x) * clamp(dt * 14, 0, 1); aim.y += (tgt.y - aim.y) * clamp(dt * 14, 0, 1); }
-  const xh = $('xh'); xh.style.transform = `translate(${aim.x + sway.x}px,${aim.y + sway.y}px) scale(${shotAt < 0 ? 1 : 1.5})`;
-  xh.querySelector('g').style.opacity = inZone ? 1 : .6; xh.querySelector('g').setAttribute('stroke', inZone ? '#b6ff8a' : '#fff3d6');
+  const xh = $('xh'), fm = clamp(flickMeter, 0, 1), pointing = mouseMode || camFail || (handN && straightMax > .8);
+  xh.style.transform = `translate(${aim.x + sway.x}px,${aim.y + sway.y}px) scale(${shotAt < 0 ? 1 - .35 * fm : 1.5})`;   // 손을 올릴수록 조준점이 조여든다
+  xh.querySelector('g').style.opacity = !pointing ? .3 : inZone ? 1 : .65; xh.querySelector('g').setAttribute('stroke', fm > .55 ? '#ff6a3a' : !pointing ? '#ffb04a' : inZone ? '#b6ff8a' : '#fff3d6');
   $('steady').classList.toggle('ok', inZone && shotAt < 0);
   $('steady').textContent = calm ? '평 정 심' : inZone ? '숨 을  멈 춰 라' : '호 흡';
   drawGauge(ph);
@@ -1005,7 +1007,7 @@ function makeCart() {
   box(.1, .1, 1.0, wood, 4.1, .95, 0, g);
   // 마부석
   tbox(.7, .1, 1.1, mWall, 1.15, 1.75, 0, g); tbox(.1, .6, 1.1, mWall, .82, 2.05, 0, g);
-  g.horse = makeHorse(); g.horse.position.set(5.3, 0, 0); g.add(g.horse);
+  g.horse = makeHorse(); g.horse.position.set(4.5, 0, 0); g.add(g.horse);
   return g;
 }
 function makeHorse() {
@@ -1015,7 +1017,7 @@ function makeHorse() {
     const k = 2.25 / sz.y; const holder = new THREE.Group(); holder.add(m);
     m.position.sub(bb.getCenter(new THREE.Vector3())); m.position.y += sz.y / 2; holder.scale.setScalar(k);
     // 말은 ±z 방향을 보도록 만들어져 있으므로 +x(진행방향)으로 돌린다 (측정값에 따라)
-    const horiz = sz.x > sz.z ? 0 : -Math.PI / 2; holder.rotation.y = horiz;
+    const horiz = (sz.x > sz.z ? 0 : -Math.PI / 2) + Math.PI; holder.rotation.y = horiz;
     m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); o.material.color && o.material.color.multiplyScalar(.85); } } });
     g.add(holder);
     if (horseTpl.animations.length) { g.mixer = new THREE.AnimationMixer(m); g.action = g.mixer.clipAction(horseTpl.animations[0]); g.action.play(); g.action.paused = true; }
@@ -1156,7 +1158,7 @@ function updateCart(dt) {
 function startWake() {
   phase = 'wake'; wakeT = 0; setWorld('slum'); cine(false); lying.visible = false; player.visible = false; setRoundHud(); say('눈을 떴다. 낯선 빈민가 — 길 한가운데 검은 비석이 서 있다.', 5000);
   roam.x = WAKE_P.x; roam.z = WAKE_P.z; roam.yaw = Math.atan2(-(MONO_P.x - roam.x), -(MONO_P.z - roam.z)); roam.pitch = 1.25;
-  fadeTo(0, 2200); $('hint').innerHTML = HINT_ROAM; $('hint').classList.add('on'); $('camBox').classList.remove('on');
+  fadeTo(0, 2200); $('hint').classList.remove('on'); $('camBox').classList.remove('on');
   if (AC) musicGain.gain.setTargetAtTime(.5, AC.currentTime, 2);
 }
 function moveRoam(dt) {
@@ -1175,7 +1177,7 @@ function updateRoam(dt) {
     moveRoam(dt);
     roam.x = clamp(roam.x, -9.6, 9.6); roam.z = clamp(roam.z, -46, 60);
     const dx = roam.x - MONO_P.x, dz = roam.z - MONO_P.z, d = Math.hypot(dx, dz), near = d < 5;
-    $('prompt').textContent = near ? '[E]  검은 비석에 손을 얹는다 — 다시 도전' : ''; $('prompt').classList.toggle('on', near);
+    $('prompt').textContent = near ? 'E' : ''; $('prompt').classList.toggle('on', near);
   }
   const eye = new THREE.Vector3(roam.x, 1.65 + Math.sin(roam.bob) * .035, roam.z);
   setCam(eye, eye.clone().add(lookDir(roam.yaw, roam.pitch)), 70);
@@ -1206,7 +1208,7 @@ function updateHud() {
 function startSaloon() {
   phase = 'saloon'; setWorld('saloon'); cine(false); $('end').classList.remove('on'); $('xh').classList.remove('on'); $('gaugeWrap').classList.remove('on'); $('camBox').classList.remove('on'); $('tut').classList.remove('on'); $('dead').style.opacity = 0;
   roam.x = 0; roam.z = 5.2; roam.yaw = Math.atan2(-(BAR_P.x - roam.x), -(BAR_P.z - roam.z)) * .5; roam.pitch = 0;
-  fadeTo(0, 1800); $('hint').innerHTML = HINT_SAL; $('hint').classList.add('on'); $('roundHud').textContent = '주 점  ·  ' + cycle + '회차'; $('roundHud').classList.add('on'); updateHud();
+  fadeTo(0, 1800); $('hint').classList.remove('on'); $('roundHud').textContent = '주 점  ·  ' + cycle + '회차'; $('roundHud').classList.add('on'); updateHud();
   say('다섯 번의 결투를 이겼다. 주점의 문이 삐걱 열린다.', 5000); sfxBell();
   if (AC) musicGain.gain.setTargetAtTime(.7, AC.currentTime, 1.5);
 }
@@ -1215,7 +1217,7 @@ function updateSaloon(dt) {
   else {
     moveRoam(dt); roam.x = clamp(roam.x, -8.6, 8.6); roam.z = clamp(roam.z, -7.4, 7.3);
     const nearBar = roam.x < -3.0 && Math.abs(roam.z - BAR_P.z) < 3.4, nearDoor = roam.z > 5.8 && Math.abs(roam.x) < 2.2;
-    $('prompt').textContent = nearBar ? '[E]  바텐더에게 말을 건다' : nearDoor ? '[E]  결투장으로 나간다' : ''; $('prompt').classList.toggle('on', nearBar || nearDoor);
+    $('prompt').textContent = nearBar ? 'E  —  바텐더' : nearDoor ? 'E  —  나간다' : ''; $('prompt').classList.toggle('on', nearBar || nearDoor);
     saloon.userData.near = nearBar ? 'bar' : nearDoor ? 'door' : '';
   }
   const eye = new THREE.Vector3(roam.x, 1.65 + Math.sin(roam.bob) * .035, roam.z);
