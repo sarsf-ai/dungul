@@ -1,4 +1,4 @@
-# 덩쿨 (Dungul)
+# hedĕra
 웹캠 핸드트래킹으로 조준·발사하는 서부극 결투 게임. three.js + MediaPipe, Electron으로 exe 패키징.
 
 ## 실행
@@ -6,7 +6,7 @@
 python3 -m http.server 8000      # 브라우저 개발: http://localhost:8000  (웹캠은 localhost/https 에서만)
 npm install && npm start         # Electron 창으로 실행
 npm run dist                     # Windows exe(portable) 빌드 → dist/   (Windows 에서 실행 권장)
-npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpacked/덩쿨.exe
+npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpacked/hedĕra.exe
 ```
 
 ## 조작
@@ -33,3 +33,7 @@ python tools/rig_detective.py models/detective.glb models/detective_rigged.glb
 python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 ```
 리볼버 방향/크기는 `index.html` 의 `REVOLVER`, 손에 쥐는 위치는 `GUN_MOUNT` 로 조정.
+
+## 크레딧
+- 말(`models/horse.glb`): three.js 예제 Horse (mirada, CC BY 3.0)
+- 빈민가·주점·짐마차·NPC·바텐더는 코드로 직접 생성, 형사·리볼버·비석은 직접 제작한 모델
