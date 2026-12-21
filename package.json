@@ -22,6 +22,7 @@
       "main.js",
       "vendor/**",
       "models/**",
+      "sfx/**",
       "!models/*_preview.png",
       "!models/detective.glb"
     ],
