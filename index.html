@@ -23,9 +23,9 @@ body.cine .bar{height:10.5vh}
 @keyframes bl{50%{opacity:.25}}
 #sub{position:fixed;left:0;right:0;bottom:19vh;text-align:center;z-index:8;font-size:clamp(18px,2.3vw,30px);letter-spacing:.12em;color:#fff3d6;text-shadow:0 2px 12px #000,0 0 3px #000;opacity:0;transition:opacity .5s;pointer-events:none}
 #sub.on{opacity:1}
-#gaugeWrap{position:fixed;left:50%;bottom:3.2vh;transform:translateX(-50%);z-index:9;opacity:0;transition:opacity .6s;pointer-events:none;text-align:center}
+#gaugeWrap{position:fixed;left:2.2vw;bottom:3.2vh;z-index:9;opacity:0;transition:opacity .6s;pointer-events:none;text-align:center}
 #gaugeWrap.on{opacity:1}
-#gauge{width:min(560px,86vw);height:auto;display:block}
+#gauge{width:min(380px,40vw);height:auto;display:block}
 #steady{font-size:13px;letter-spacing:.4em;margin-top:2px;color:#c9b48a;transition:color .15s,text-shadow .15s}
 #steady.ok{color:#b6ff8a;text-shadow:0 0 12px #7fe04a}
 #xh{position:fixed;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;z-index:7;pointer-events:none;opacity:0;will-change:transform}
@@ -405,7 +405,7 @@ function makeEnemy(kind) {
   g.flash = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd080, fog: false })); g.flash.visible = false; g.gun.tip.add(g.flash);
   g.hat = new THREE.Group();
   g.wound = new THREE.Mesh(new THREE.CircleGeometry(.1, 12), new THREE.MeshBasicMaterial({ color: 0x7a0a0a, side: THREE.DoubleSide })); g.wound.position.set(0, 1.3, cfg.woundZ); g.wound.visible = false; g.add(g.wound);
-  g.dead = false; g.woundT = 0; g.deadT = 0; g.rootBase = root.position.y; g.rotation.order = 'YXZ'; g.tell = 0; g.kick = 0;
+  g.dead = false; g.woundT = 0; g.deadT = 0; g.rootBase = root.position.y; g.rotation.order = 'YXZ'; g.tell = 0; g.kick = 0; g.hurt = 0;
   const _R2 = new THREE.Quaternion(), _P2 = new THREE.Quaternion(), _G2 = new THREE.Quaternion(), _T2 = new THREE.Quaternion(), _A2 = new THREE.Vector3(), _w = new THREE.Vector3();
   const rotQ = (b, ql) => { g.getWorldQuaternion(_G2); _R2.copy(_G2).multiply(ql).multiply(_T2.copy(_G2).invert()); b.parent.getWorldQuaternion(_P2); b.quaternion.premultiply(_P2).premultiply(_R2).premultiply(_T2.copy(_P2).invert()).normalize(); b.updateMatrixWorld(true); };
   const rot = (b, x, y, z, ang) => { if (!b || !ang) return; rotQ(b, _eq.setFromAxisAngle(_A2.set(x, y, z), ang)); };
@@ -436,6 +436,7 @@ function makeEnemy(kind) {
       if (tl > .01 && raise < .01) { armTo('Right', tl * .16); rot(bn('RightArm'), 0, 0, 1, -tl * .1); rot(bn('RightHand'), 1, 0, 0, -tl * .5); }
       armTo('Right', raise);
       // 발사 반동: 팔이 위로 튀고 상체가 젖혀진다
+      const hu = g.hurt = Math.max(0, g.hurt - dt * 1.8); if (hu > 0) { const e = hu * hu; rot(bn('Spine'), 1, 0, 0, -e * .3); rot(bn('Spine1'), 1, 0, 0, -e * .3); rot(bn('Head'), 1, 0, 0, -e * .45); rot(bn('Hips'), 0, 1, 0, e * .25); rot(bn('LeftArm'), 0, 0, 1, e * .5); }
       if (kk > 0) { const e = kk * kk; rot(bn('RightArm'), 1, 0, 0, -e * .4); rot(bn('RightForeArm'), 1, 0, 0, -e * .25); rot(bn('Spine1'), 1, 0, 0, -e * .12); rot(bn('Head'), 1, 0, 0, -e * .1); }
     } else {
       armTo('Right', 0); armTo('Left', 0);
@@ -449,7 +450,7 @@ function makeEnemy(kind) {
     if (B.RightHand) { B.RightHand.getWorldPosition(_w); g.worldToLocal(_w); g.gunMount.position.copy(_w).add(_ea.set(0, cfg.gunY, cfg.gunZ)); }
     if (g.wound.visible) { g.woundT += dt; g.wound.scale.setScalar(Math.min(1.7, 1 + g.woundT * .6)); }
   };
-  g.reset = function () { g.dead = false; g.woundT = 0; g.deadT = 0; g.tell = 0; g.kick = 0; root.position.y = g.rootBase; g.rotation.set(0, ENY, 0); g.wound.visible = false; };
+  g.reset = function () { g.dead = false; g.woundT = 0; g.deadT = 0; g.tell = 0; g.kick = 0; g.hurt = 0; root.position.y = g.rootBase; g.rotation.set(0, ENY, 0); g.wound.visible = false; };
   return g;
 }
 function buildActorsLate() { buildActors(); }
@@ -605,7 +606,7 @@ async function initCamera() {
     $('camStat').textContent = '손 인식 모델 로딩…';
     const vision = await import('./vendor/mp/vision_bundle.mjs');
     const fs = await vision.FilesetResolver.forVisionTasks('./vendor/mp/wasm');
-    const opts = d => ({ baseOptions: { modelAssetPath: './models/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: .45, minHandPresenceConfidence: .45, minTrackingConfidence: .45 });
+    const opts = d => ({ baseOptions: { modelAssetPath: './models/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: .3, minHandPresenceConfidence: .3, minTrackingConfidence: .3 });
     try { hl = await vision.HandLandmarker.createFromOptions(fs, opts('GPU')); }
     catch (e) { hl = await vision.HandLandmarker.createFromOptions(fs, opts('CPU')); }
     camReady = true; $('camStat').textContent = '손을 화면에 보여주세요';
@@ -618,11 +619,12 @@ function drawPreview(L) {
   if (video.readyState >= 2) g.drawImage(video, -CW, 0, CW, CH); else { g.fillStyle = '#111'; g.fillRect(-CW, 0, CW, CH); }
   g.restore(); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, CW, CH);
   if (L) {
-    const ok = straightMax > .84, col = ok ? '#9dff6a' : '#ffb04a';
+    const ok = stable > 4, col = ok ? '#9dff6a' : '#ffb04a';
     g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.55)'; g.beginPath(); for (const [a, b] of CONN) { g.moveTo((1 - L[a].x) * CW, L[a].y * CH); g.lineTo((1 - L[b].x) * CW, L[b].y * CH); } g.stroke();
-    g.lineWidth = 4; g.strokeStyle = col; g.beginPath(); [5, 6, 7, 8].forEach((i, k) => { const x = (1 - L[i].x) * CW, y = L[i].y * CH; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+    g.lineWidth = 3; g.strokeStyle = col; g.beginPath(); [0, 5, 9, 13, 17, 0].forEach((i, k) => { const x = (1 - L[i].x) * CW, y = L[i].y * CH; k ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
     g.fillStyle = '#fff'; for (const p of L) g.fillRect((1 - p.x) * CW - 1.5, p.y * CH - 1.5, 3, 3);
-    g.fillStyle = col; g.beginPath(); g.arc((1 - L[8].x) * CW, L[8].y * CH, 7, 0, 7); g.fill();
+    let px = 0, py = 0; for (const i of [0, 5, 9, 13, 17]) { px += L[i].x; py += L[i].y; } px /= 5; py /= 5;
+    g.fillStyle = col; g.beginPath(); g.arc((1 - px) * CW, py * CH, 10, 0, 7); g.fill();
   }
   // 발사 동작 게이지
 }
@@ -632,9 +634,9 @@ function renderTut() {
   el.classList.toggle('on', on && !camFail && !mouseMode || (on && (camFail || mouseMode)));
   const row = (ok, t) => `<div class="${ok ? 'ok' : ''}"><b>${ok ? '✓' : '○'}</b> ${t}</div>`;
   if (camFail || mouseMode) el.innerHTML = '<h4>연습 — 마우스 모드</h4>' + row(false, '마우스로 조준점을 움직여 보세요') + row(false, '숨이 가라앉을 때(초록) 스페이스바로 발사') + '<small>죽어도 연습은 그대로 다시 합니다 · M 키로 카메라 모드 전환</small>';
-  else el.innerHTML = '<h4>연습 — 손 인식 확인</h4>' + row(tut.seen, '① 카메라에 손이 보인다') + row(tut.straight, '② 검지를 곧게 폈다 (초록 선)') + row(tut.moved, '③ 손을 움직이면 조준점이 따라온다') + row(tut.fired, '④ 스페이스바를 눌러 발사') + '<small>죽어도 연습은 그대로 다시 합니다</small>';
+  else el.innerHTML = '<h4>연습 — 손 인식 확인</h4>' + row(tut.seen, '① 카메라에 손이 보인다') + row(tut.straight, '② 손바닥이 안정적으로 잡힌다 (초록 점)') + row(tut.moved, '③ 손을 움직이면 조준점이 따라온다') + row(tut.fired, '④ 스페이스바를 눌러 발사') + '<small>죽어도 연습은 그대로 다시 합니다</small>';
   if (!camFail && !mouseMode) {
-    const now = performance.now(); box.textContent = !camReady ? box.textContent : (now - handSeenAt > 500) ? '손이 보이지 않음' : straightMax > .84 ? '검지 일직선 ✓ — 스페이스바로 발사' : '검지를 곧게 펴세요';
+    const now = performance.now(); box.textContent = !camReady ? box.textContent : (now - handSeenAt > 500) ? '손이 보이지 않음' : stable > 4 ? '손 인식 ✓ — 스페이스바로 발사' : '손바닥을 카메라에 보여주세요';
   }
 }
 function trackHands(now) {
@@ -644,22 +646,19 @@ function trackHands(now) {
   let r; try { r = hl.detectForVideo(video, now); } catch (e) { return; }
   processLandmarks(r.landmarks && r.landmarks[0], now);
 }
-function processLandmarks(L, now) {
-  if (!L) { handN = null; lastNx = null; flickMeter *= .9; drawPreview(null); return; }
-  handSeenAt = now; tut.seen = true;
-  const d = (a, b) => Math.hypot(L[a].x - L[b].x, L[a].y - L[b].y);
-  const s = d(5, 8) / (d(5, 6) + d(6, 7) + d(7, 8) + 1e-6);
-  straight += (s - straight) * .5;
-  const scale = d(0, 9) + 1e-6, nx = 1 - L[8].x, ny = L[8].y, rel = (L[8].y - L[5].y) / scale;     // rel < 0: 손끝이 뿌리보다 위
-  handN = { x: nx, y: ny };
-  hist.push({ t: now, x: nx, y: ny, rel, st: straight }); while (hist.length && now - hist[0].t > 700) hist.shift();
-  straightMax = 0; for (const h of hist) if (now - h.t < 600 && h.st > straightMax) straightMax = h.st;
-  if (straightMax > .84) tut.straight = true;
-  if (lastNx !== null) movedAcc += Math.abs(nx - lastNx); lastNx = nx; if (movedAcc > .4 && tut.straight) tut.moved = true;
+let stable = 0;
+function processLandmarks(L, now) {          // 손가락 마디가 아니라 손바닥 전체(손목+손가락 뿌리 5점의 중심)로 조준 → 인식이 훨씬 안정적
+  if (!L) { stable = 0; if (now - handSeenAt > 400) { handN = null; straightMax = 0; } lastNx = null; drawPreview(null); return; }
+  handSeenAt = now; tut.seen = true; stable++;
+  let cx = 0, cy = 0; for (const i of [0, 5, 9, 13, 17]) { cx += L[i].x; cy += L[i].y; } cx /= 5; cy /= 5;
+  const nx = 1 - cx, ny = cy;
+  if (handN) { handN.x += (nx - handN.x) * .55; handN.y += (ny - handN.y) * .55; } else handN = { x: nx, y: ny };
+  straightMax = stable > 4 ? 1 : 0; if (stable > 8) tut.straight = true;
+  if (lastNx !== null) movedAcc += Math.abs(nx - lastNx); lastNx = nx; if (movedAcc > .35 && tut.straight) tut.moved = true;
   drawPreview(L);
 }
-const mapX = x => clamp((x - .5) * 1.6 + .5, 0, 1) * innerWidth;
-const mapY = y => clamp((y - .5) * 1.6 + .5, 0, 1) * innerHeight;
+const mapX = x => clamp((x - .5) * 1.9 + .5, 0, 1) * innerWidth;
+const mapY = y => clamp((y - .5) * 1.9 + .5, 0, 1) * innerHeight;
 
 /* ================= game state ================= */
 let phase = 'title', mouseMode = false, round = 1, canFire = false;
@@ -765,7 +764,12 @@ function startAim() {
 }
 function aimReady() { return mouseMode || camFail || (camReady && handSeenAt > 0); }
 const diff = () => round + (cycle - 1) * 2;
-function scheduleEnemy() { enemyAt = tutorialDone ? clamp(5.4 - diff() * .45 + rnd(0, 1.4), 2.2, 7) : 9 + rnd(0, 3); }
+let enemyHp = 1, feintAt = -1;
+function scheduleEnemy() {      // 라운드가 오를수록 빠르고, 4라운드부터는 속임 동작, 보스는 두 번 맞아야 쓰러진다
+  const d = diff(); enemyAt = tutorialDone ? clamp(6.2 - d * .7 + rnd(0, 1.2), 1.8, 7.5) : 9 + rnd(0, 3);
+  enemyHp = (cycle >= 2 && round === 5) ? 2 : 1;
+  feintAt = (tutorialDone && d >= 4 && enemyAt > 3.6) ? enemyAt - 2.5 : -1;
+}
 
 /* ---- aim phase ---- */
 function chestScreen() {
@@ -781,9 +785,10 @@ function fire(px, py) {
   const wasCalm = calm; calm = false; tut.fired = true;
   const fx_ = px + sway.x, fy_ = py + sway.y;
   const c = chestScreen();
-  const hit = Math.hypot(fx_ - c.x, fy_ - c.y) < c.r;
+  const hit = Math.hypot(fx_ - c.x, fy_ - c.y) < c.r * Math.max(.5, 1 - diff() * .07);
   aim.x = fx_; aim.y = fy_;
   cam.fov = 13; cam.updateProjectionMatrix();     // recoil kick
+  if (hit && !enemyFired && enemyHp > 1) { enemyHp--; enemy.hurt = 1; enemy.kick = 1; bloodBurst(enemy.localToWorld(new THREE.Vector3(0, 1.3, .2)), new THREE.Vector3(0, .2, 1), 16); reArmAt = pt + .7; enemyAt = Math.min(enemyAt, aimClock + 1.5); say('', 0); return; }
   if (hit && !enemyFired) { enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); end('win'); }
   else if (!tutorialDone) { say(hit ? '' : '빗나갔다… (연습이라 다시 쏠 수 있다)', 1400); reArmAt = pt + .9; }
   else { say(hit ? '' : '빗나갔다…', 1400); enemyAt = Math.min(enemyAt, aimClock + .55); }
@@ -823,10 +828,10 @@ const vmScene = new THREE.Scene(), vmCam = new THREE.PerspectiveCamera(50, inner
 vmScene.add(new THREE.AmbientLight(0xffe8cc, 1.5)); { const dl = new THREE.DirectionalLight(0xfff0d8, 2.2); dl.position.set(-1, 2, 1); vmScene.add(dl); }
 const vm = { root: new THREE.Group(), gun: null, kick: 0, on: false, flash: null };
 vmScene.add(vm.root); vm.root.position.set(.2, -.2, -.5);
-{ const sleeve = new THREE.Mesh(new THREE.BoxGeometry(.075, .075, .5), new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: .9 })); sleeve.position.set(0, -.045, -.36); vm.root.add(sleeve);
+{ const sleeve = new THREE.Mesh(new THREE.BoxGeometry(.11, .1, .5), new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: .9 })); sleeve.position.set(0, -.045, -.36); vm.root.add(sleeve);
   const cuff = new THREE.Mesh(new THREE.BoxGeometry(.082, .082, .05), new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: .8 })); cuff.position.set(0, -.045, -.1); vm.root.add(cuff);
-  const hnd = new THREE.Mesh(new THREE.BoxGeometry(.07, .08, .09), new THREE.MeshStandardMaterial({ color: 0xc89a78, roughness: .8 })); hnd.position.set(0, -.03, -.03); vm.root.add(hnd); vm.hand = hnd; }
-function vmBuild() { if (vm.gun) return; const holder = { gun: makeGun() }; applyRevolver(holder); vm.gun = holder.gun; vm.gun.scale.setScalar(.5); vm.gun.position.set(0, .02, -.08); vm.root.add(vm.gun);
+  const hnd = new THREE.Mesh(new THREE.BoxGeometry(.09, .1, .12), new THREE.MeshStandardMaterial({ color: 0xc89a78, roughness: .8 })); hnd.position.set(0, -.045, -.06); vm.root.add(hnd); vm.hand = hnd; }
+function vmBuild() { if (vm.gun) return; const holder = { gun: makeGun() }; applyRevolver(holder); vm.gun = holder.gun; vm.gun.scale.setScalar(.72); vm.gun.position.set(0, .015, -.09); vm.root.add(vm.gun);
   vm.flash = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd080, fog: false })); vm.flash.visible = false; vm.gun.tip.add(vm.flash); }
 const _vt = new THREE.Vector3();
 function vmUpdate(dt) {
@@ -836,7 +841,7 @@ function vmUpdate(dt) {
   const nx = (aim.x + sway.x) / innerWidth * 2 - 1, ny = -((aim.y + sway.y) / innerHeight) * 2 + 1;
   _vt.set(nx, ny, .5).unproject(vmCam); vmCam.updateMatrixWorld(true);
   const dir = _vt.sub(vmCam.position).normalize().multiplyScalar(4).add(vmCam.position);   // 조준점이 가리키는 먼 한 점
-  vm.root.position.set(.24 + vm.kick * .01, -.25 - vm.kick * .01, -.55 + vm.kick * .06);
+  vm.root.position.set(vm.kick * .004, -.17 - vm.kick * .01, -.38 + vm.kick * .05);
   vm.root.lookAt(dir); vm.root.rotateX(vm.kick * .22);
   vm.flash.visible = vm.kick > .75;
 }
@@ -855,7 +860,10 @@ function updateAim(dt, now) {
   if (!trackingStarted) { if (aimReady() && pt > 1.2 && (tutorialDone || mouseMode || camFail || (tut.seen && tut.straight && tut.moved) || pt > 45)) { trackingStarted = pt; aimClock = 0; scheduleEnemy(); say('', 0); } else if (pt > 1.2 && tutorialDone) { say(camReady ? '손을 카메라에 보여주세요' : '웹캠 준비 중…  (마우스로도 조준 가능)', 0); } }
   else { aimClock += dt; $('sub').classList.remove('on'); }
   const drawStart = enemyAt - .5;
-  enemy.tell = (trackingStarted && !enemyFired && shotAt < 0) ? ease(clamp((aimClock - (drawStart - 1.2)) / .8, 0, 1)) : (enemyFired ? 0 : enemy.tell);
+  { let fn = 0; if (trackingStarted && feintAt >= 0 && aimClock > feintAt && aimClock < feintAt + 1.4 && !enemyFired) fn = Math.sin((aimClock - feintAt) / 1.4 * Math.PI);
+    const real = (trackingStarted && !enemyFired && shotAt < 0) ? ease(clamp((aimClock - (drawStart - 1.2)) / .8, 0, 1)) : 0;
+    enemy.tell = enemyFired ? 0 : Math.max(real, fn * .9);
+    if (fn > 0 || (feintAt >= 0 && aimClock >= feintAt + 1.4 && aimClock < drawStart)) { if (enemy.gun.parent === enemy.holster) enemy.gunArm.rotation.x = lerp(.06, -.55, fn); } }
   if (trackingStarted && !enemyFired && aimClock > drawStart && shotAt < 0 || (trackingStarted && shotAt >= 0 && !enemyFired && aimClock > drawStart)) {
     const k = clamp((aimClock - drawStart) / .5, 0, 1);
     if (enemy.gun.parent === enemy.holster) { drawGun(enemy); }
@@ -864,11 +872,11 @@ function updateAim(dt, now) {
   if (trackingStarted && !enemyFired && aimClock >= enemyAt && phase === 'aim') enemyShoots();
 
   // breath
-  const period = Math.max(3.0, 4.6 - diff() * .2);
+  const period = Math.max(2.0, 5.0 - diff() * .5);
   breathT += dt; const ph = breathT / period * Math.PI * 2;
   breathB = .5 + .5 * Math.sin(ph); if (calm) breathB = .02; inZone = breathB < .2;
   // sway
-  const amp = 8 + 120 * Math.pow(breathB, 1.3);
+  const amp = (8 + 120 * Math.pow(breathB, 1.3)) * (1 + diff() * .1);
   sway.x = (Math.sin(T * 1.7) + Math.sin(T * 3.9 + 1) * .5) * amp * .35;
   sway.y = (Math.cos(T * 1.3) + Math.cos(T * 4.3 + 2) * .5) * amp * .35 + (breathB - .5) * 18;
   // aim target
@@ -876,7 +884,7 @@ function updateAim(dt, now) {
   if (shotAt < 0) { aim.x += (tgt.x - aim.x) * clamp(dt * 14, 0, 1); aim.y += (tgt.y - aim.y) * clamp(dt * 14, 0, 1); }
   // 1인칭 총(뷰모델): 손(조준점)을 그대로 따라 움직인다
   vmUpdate(dt);
-  const xh = $('xh'), fm = 0, pointing = mouseMode || camFail || (handN && straightMax > .8);
+  const xh = $('xh'), fm = 0, pointing = mouseMode || camFail || (handN && stable > 3);
   xh.style.transform = `translate(${aim.x + sway.x}px,${aim.y + sway.y}px) scale(${shotAt < 0 ? 1 - .35 * fm : 1.5})`;   // 손을 올릴수록 조준점이 조여든다
   xh.querySelector('g').style.opacity = !pointing ? .3 : inZone ? 1 : .65; xh.querySelector('g').setAttribute('stroke', fm > .55 ? '#ff6a3a' : !pointing ? '#ffb04a' : inZone ? '#b6ff8a' : '#fff3d6');
   $('steady').classList.toggle('ok', inZone && shotAt < 0);
@@ -1417,7 +1425,7 @@ cig.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), CDIR); cig.positio
 // 손 (어둠 속에서 다가온다): 지포 라이터를 쥔 손
 const hand = new THREE.Group(); rig.add(hand);
 
-const flame = new THREE.Group(); hand.add(flame); flame.position.set(0, -.01, 0);
+const flame = new THREE.Group(); rig.add(flame); flame.position.set(TIP.x, TIP.y + .006, TIP.z + .035); flame.visible = false;
 const TL = new THREE.TextureLoader(), fxT = n => { const t = TL.load('./fx/' + n + '.png'); t.colorSpace = THREE.SRGBColorSpace; return t; };
 const flameTex = [0, 1, 2].map(i => fxT('flame' + i)), smokeTex = [0, 1, 2, 3].map(i => fxT('smoke' + i)), sparkTex = fxT('spark');
 const mkFlame = (h, w, op) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex[0], transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.center.set(.5, .06); s.scale.set(w, h, 1); return s; };
@@ -1450,7 +1458,7 @@ function puff(p, n, size, up, spread = .05, life = 2) { let c = 0; for (const q 
 function updatePuffs(dt) { for (const q of puffs) { if (!q.s.visible) continue; q.life -= dt; if (q.life <= 0) { q.s.visible = false; continue; } const k = 1 - q.life / q.max; q.s.position.addScaledVector(q.v, dt); q.v.x += Math.sin(T * 1.3 + q.size * 40) * dt * .02; q.s.material.rotation += q.rs * dt; q.s.scale.setScalar(q.size * (1 + k * 3.5)); q.s.material.opacity = Math.sin(Math.min(1, k * 1.4) * Math.PI) * .55; } }
 const smkAmb = new THREE.AmbientLight(0xff9a60, 0); scene.add(smkAmb);
 function startSmoke() {
-  phase = 'smoke'; smk.t = 0; smk.st = 'dark'; smk.dis = 0; smk.lit = 0; setWorld('dark'); cine(false);
+  phase = 'smoke'; smk.t = 0; smk.sparked = false; smk.st = 'dark'; smk.dis = 0; smk.lit = 0; setWorld('dark'); cine(false);
   $('end').classList.remove('on'); $('dead').style.opacity = 0; $('xh').classList.remove('on'); $('gaugeWrap').classList.remove('on'); $('hint').classList.remove('on'); $('tut').classList.remove('on'); $('camBox').classList.remove('on'); $('roundHud').classList.remove('on'); $('sub').classList.remove('on');
   const f = $('fade'); f.style.transition = 'none'; f.style.opacity = 1; void f.offsetWidth; $('perkHud').classList.remove('on');
   smkAmb.intensity = .3; rig.visible = true; hand.visible = true; cig.visible = true; hand.position.copy(HAND_OFF); flameL.intensity = 0; flame.visible = false; ember.material.opacity = 0; emberL.intensity = 0;
@@ -1464,14 +1472,16 @@ function updateSmoke1(dt) {   // phase 'smoke'
   if (t > .6 && smk.st === 'dark' && $('fade').style.opacity !== '0') { $('fade').style.transition = 'opacity 1.4s'; $('fade').style.opacity = 0; }
   // 손이 어둠 속에서 다가온다
   const ha = ease(clamp((t - 1.4) / 4.4, 0, 1));   // 천천히 다가온다
-  if (t > 1.4 && !flame.visible) { flame.visible = true; sfxCock(); }
   if (smk.st === 'dark' || smk.st === 'offer') hand.position.lerpVectors(HAND_OFF, HAND_HOVER, ha);
   else if (smk.st === 'igniting') hand.position.lerpVectors(HAND_HOVER, HAND_ON, ease(clamp((t - smk.t0) / .9, 0, 1)));
   if (t > 5.8 && smk.st === 'dark') { smk.st = 'offer'; $('smkTxt').textContent = '불을 받는다'; $('smokeP').classList.add('on'); }
-  if (smk.st === 'igniting') { smk.lit = clamp((t - smk.t0 - .6) / 1.4, 0, 1); if (smk.lit >= 1) { smk.st = 'ready'; $('smkTxt').textContent = '한 모금'; $('smokeP').classList.add('on'); } }
-  if (flame.visible) flameFx(dt, smk.st === 'inhale' ? .6 : 1);
-  flameL.intensity = flame.visible ? (.2 + Math.sin(T * 17) * .03 + Math.sin(T * 29) * .02) * (smk.st === 'inhale' ? .5 : 1) : 0;
-  flame.visible && (flame.rotation.z = Math.sin(T * 9) * .06);
+  if (smk.st === 'igniting') { smk.lit = clamp((t - smk.t0 - .85) / 1.5, 0, 1); if (smk.lit >= 1) { smk.st = 'ready'; $('smkTxt').textContent = '한 모금'; $('smokeP').classList.add('on'); } }
+  {  // 불은 손가락이 담배에 닿는 순간에만 담배 끝에서 피어올랐다가, 불이 붙으면 사그라든다
+    const ct = smk.st === 'igniting' ? t - smk.t0 - .85 : -1, fk = ct > 0 ? clamp(ct / .35, 0, 1) * (1 - clamp((smk.lit - .55) / .45, 0, 1)) : 0;
+    if (ct > 0 && !smk.sparked) { smk.sparked = true; sfxCock(); }
+    flame.visible = fk > .01; if (flame.visible) { flameFx(dt, fk); flame.rotation.z = Math.sin(T * 9) * .06; }
+    flameL.intensity = flame.visible ? (.2 + Math.sin(T * 17) * .03 + Math.sin(T * 29) * .02) * fk : 0;
+  }
   if (smk.lit > 0 && smk.st !== 'swap' && smk.st !== 'fade') { ember.material.opacity = 0; cigMats.forEach(m => m.emissiveIntensity = smk.lit * m.userData.ei * (1 + (smk.st === 'inhale' ? 1.2 : 0) + Math.sin(T * 5) * .08)); emberL.intensity = smk.lit * .006; }
   if (smk.lit > .15 && Math.random() < dt * 6 && smk.st !== 'fade') puff(new THREE.Vector3(TIP.x, TIP.y + .01, TIP.z), 1, .035, .12, .004, 2.4);
   if (smk.st === 'inhale') {
@@ -1481,14 +1491,14 @@ function updateSmoke1(dt) {   // phase 'smoke'
     hand.position.lerpVectors(HAND_ON, HAND_ON.clone().add(new THREE.Vector3(0, .03, -.12)), e);
     if (u >= 1) { smk.st = 'exhale'; smk.t0 = t; puff(new THREE.Vector3(0, -.03, -.35), 10, .25, .05, .08, 3); puff(new THREE.Vector3(0, -.03, -.25), 8, .4, .04, .1, 3.4); }
   } else if (smk.st === 'exhale') {
-    const u = clamp((t - smk.t0) / 1.0, 0, 1);
+    const u = clamp((t - smk.t0) / 1.0, 0, 1), op = 1 - clamp(u / .55, 0, 1); handMats.concat(cigMats).forEach(m => m.opacity = op); if (op <= 0) { hand.visible = false; cig.visible = false; }
     if (Math.random() < dt * 30) puff(new THREE.Vector3(rnd(-.08, .08), rnd(-.06, .04), -.3), 1, rnd(.25, .5), .04, .1, 3);
     if (u >= 1) { smk.st = 'fade'; smk.t0 = t; $('fade').style.transition = 'opacity .5s'; $('fade').style.opacity = 1; }
   } else if (smk.st === 'fade' && t - smk.t0 > .6) {
     smk.st = 'swap'; smk.t0 = t; smk.dis = 0; smkAmb.intensity = 0;
     const f = $('fade'); f.style.transition = 'none'; f.style.opacity = 1; startWake(); f.style.transition = 'opacity 2.2s'; f.style.opacity = 0;   // 빈민가로
     phase = 'wake'; $('smokeP').classList.remove('on'); setRoundHud();
-    cig.position.copy(TIP).addScaledVector(CDIR, -CLEN).add(new THREE.Vector3(.01, -.05, .22)); hand.position.copy(HAND_ON).add(new THREE.Vector3(0, .03, -.12));
+    hand.visible = false; cig.visible = false; cig.position.copy(TIP).addScaledVector(CDIR, -CLEN).add(new THREE.Vector3(.01, -.05, .22)); hand.position.copy(HAND_ON).add(new THREE.Vector3(0, .03, -.12));
   }
 }
 function updateSmokeRig(dt) {  // 모든 phase 에서: 손이 연기로 사라진다
@@ -1497,7 +1507,7 @@ function updateSmokeRig(dt) {  // 모든 phase 에서: 손이 연기로 사라�
   if (smk.st === 'swap') {
     smk.dis += dt; const d = clamp(smk.dis / 2.4, 0, 1);
     for (const m of handMats) m.opacity = 1 - d;
-    hand.position.x += dt * .06; hand.position.y += dt * .05; flameL.intensity *= .9; flame.visible = d < .3;
+    hand.position.x += dt * .06; hand.position.y += dt * .05; flameL.intensity *= .9; flame.visible = false;
     if (d < 1 && Math.random() < dt * 40) puff(hand.position.clone().add(new THREE.Vector3(rnd(-.05, .25), rnd(-.12, .02), rnd(-.05, .08))), 1, .12, .1, .03, 2);
     if (smk.dis > 3.6) { const co = clamp(1 - (smk.dis - 3.6) / 1.2, 0, 1); cigMats.forEach(m => m.opacity = co); ember.material.opacity = 0; emberL.intensity *= .9; }
     if (smk.dis > 4.9) { rig.visible = false; smk.st = 'off'; for (const q of puffs) q.s.visible = false; }
