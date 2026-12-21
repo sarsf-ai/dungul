@@ -35,6 +35,7 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 리볼버 방향/크기는 `index.html` 의 `REVOLVER`, 손에 쥐는 위치는 `GUN_MOUNT` 로 조정.
 
 ## 크레딧
-- 적(`models/soldier.glb`): three.js 예제 Soldier (Mixamo Vanguard)
+- 적(`models/outlaw.glb`) · 2회차 보스(`models/gunslinger.glb`) · 바텐더 해골(`models/skull.glb`): 직접 가져온 모델. 뼈대는 `tools/rig_humanoid.py` + C++ `tools/skinweights.cpp`로 입혔고, 동작은 코드로 만든다
+- 연기·불꽃 그림: C++ `tools/fxgen.cpp`가 구워낸 `fx/*.png`
 - 총소리/라이터 소리: 사용자 제공 mp3 (`sfx/`)
 - 빈민가·주점·짐마차·NPC·바텐더는 코드로 직접 생성, 형사·리볼버·비석은 직접 제작한 모델
