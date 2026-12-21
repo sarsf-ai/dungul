@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>hedĕra</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#f3e3c3;font-family:'Noto Serif KR','Nanum Myeongjo','Apple SD Gothic Neo','Malgun Gothic',serif;user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -87,7 +87,7 @@ body.cine .bar{height:10.5vh}
 <div id="smokeP"><div class="ring">E</div><div class="t"><b id="smkTxt">불 붙이는 중</b><div class="bar"><i id="smkBar"></i></div></div></div>
 <div id="flash"></div><div id="dead"></div><div id="roundHud"></div><div id="fade"></div><div id="prompt"></div>
 <div id="end"><h2 id="endT"></h2><p id="endP">클릭하여 다시 대결</p></div>
-<div id="start"><h1>hedĕra</h1><p id="loadmsg">불 러 오 는 중 …</p><small>웹캠 사용 허용 · 소리 켜기 권장</small></div>
+<div id="start"><h1>hedĕra</h1><p id="loadmsg">불 러 오 는 중 …</p><small id="startSub">웹캠 사용 허용 · 소리 켜기 권장</small></div>
 
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
 <script type="module">
@@ -108,8 +108,9 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
 /* ================= renderer / scene ================= */
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const MOBILE = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900) || /[?&]mobile/.test(location.search);
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !MOBILE });
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -121,7 +122,7 @@ scene.fog = new THREE.Fog(0xe6b676, 30, 230);
 const duel = new THREE.Group(); scene.add(duel);
 const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 900);
 
-let composer = null, bloomPass = null, fxPass = null, rpMain = null, rpVm = null, fxOn = true;
+let composer = null, bloomPass = null, fxPass = null, rpMain = null, rpVm = null, fxOn = !MOBILE;
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
@@ -384,7 +385,7 @@ function splitDrum(root) {
     const dm = new THREE.Mesh(dg, m.material); dm.castShadow = dm.receiveShadow = true; dm.name = 'DrumMesh';
     const pivot = new THREE.Group(); pivot.name = 'DrumPivot'; pivot.position.set(DRUM.cx, DRUM.hingeY, 0);
     const spin = new THREE.Group(); spin.name = 'DrumSpin'; spin.position.set(0, DRUM.cy - DRUM.hingeY, 0); pivot.add(spin);
-    dm.position.set(-DRUM.cx, -DRUM.cy, 0); spin.add(dm);
+    dm.position.copy(m.position).add(new THREE.Vector3(-DRUM.cx, -DRUM.cy, 0)); dm.quaternion.copy(m.quaternion); dm.scale.copy(m.scale); spin.add(dm);
     const holeM = new THREE.MeshBasicMaterial({ color: 0x050505 }), brass = new THREE.MeshStandardMaterial({ color: 0xd8a64a, metalness: .9, roughness: .28 }), lead = new THREE.MeshStandardMaterial({ color: 0x9a9fa4, metalness: .7, roughness: .4 });
     for (let i = 0; i < 6; i++) {
       const an = Math.PI / 2 + i * Math.PI / 3, cy = Math.sin(an) * DRUM.hole, cz = Math.cos(an) * DRUM.hole;
@@ -671,7 +672,8 @@ function renderTut() {
   const on = (tutorialDone ? false : (phase === 'standoff' || phase === 'aim'));
   el.classList.toggle('on', on && !camFail && !mouseMode || (on && (camFail || mouseMode)));
   const row = (ok, t) => `<div class="${ok ? 'ok' : ''}"><b>${ok ? '✓' : '○'}</b> ${t}</div>`;
-  if (camFail || mouseMode) el.innerHTML = '<h4>연습 — 마우스 모드</h4>' + row(false, '마우스로 조준점을 움직여 보세요') + row(false, '숨이 가라앉을 때(초록) 스페이스바로 발사') + '<small>죽어도 연습은 그대로 다시 합니다 · M 키로 카메라 모드 전환</small>';
+  if (MOBILE) el.innerHTML = '<h4>연습 — 자이로 조준</h4>' + row(false, '폰을 총처럼 들고 기울여 조준점을 움직여 보세요') + row(false, '숨이 가라앉을 때(초록) 오른쪽 발사 버튼') + '<small>죽어도 연습은 그대로 다시 합니다</small>';
+  else if (camFail || mouseMode) el.innerHTML = '<h4>연습 — 마우스 모드</h4>' + row(false, '마우스로 조준점을 움직여 보세요') + row(false, '숨이 가라앉을 때(초록) 스페이스바로 발사') + '<small>죽어도 연습은 그대로 다시 합니다 · M 키로 카메라 모드 전환</small>';
   else el.innerHTML = '<h4>연습 — 손 인식 확인</h4>' + row(tut.seen, '① 카메라에 손이 보인다') + row(tut.straight, '② 손바닥이 안정적으로 잡힌다 (초록 점)') + row(tut.moved, '③ 손을 움직이면 조준점이 따라온다') + row(tut.fired, '④ 스페이스바를 눌러 발사') + '<small>죽어도 연습은 그대로 다시 합니다</small>';
   if (!camFail && !mouseMode) {
     const now = performance.now(); box.textContent = !camReady ? box.textContent : (now - handSeenAt > 500) ? '손이 보이지 않음' : stable > 4 ? '손 인식 ✓ — 스페이스바로 발사' : '손바닥을 카메라에 보여주세요';
@@ -699,7 +701,7 @@ const mapX = x => clamp((x - .5) * 1.9 + .5, 0, 1) * innerWidth;
 const mapY = y => clamp((y - .5) * 1.9 + .5, 0, 1) * innerHeight;
 
 /* ================= game state ================= */
-let phase = 'title', mouseMode = false, round = 1, canFire = false;
+let phase = 'title', mouseMode = MOBILE, round = 1, canFire = false;
 let T = 0, pt = 0, DT = .016;           // global time / phase time
 const mouse = { x: innerWidth / 2, y: innerHeight / 2 };
 addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
@@ -1886,14 +1888,71 @@ let ready = false;
   try {
     const [det, rev, mono, skl, horse, gcig, ghand] = await Promise.all([loadGLB('./models/detective_rigged.glb', 'd'), loadGLB('./models/revolver.glb', 'r').catch(() => null), loadGLB('./models/monolith.glb', 'm'), loadGLB('./models/skull.glb', 'k'), Promise.all([loadGLB('./models/outlaw.glb', 'h'), loadGLB('./models/gunslinger.glb', 'g'), loadGLB('./models/civilian.glb', 'v').catch(() => null)]), loadGLB('./models/cigarette.glb', 'c').catch(() => null), loadGLB('./models/demon_hand.glb', 'x').catch(() => null)]);
     prepDetective(det); if (rev) setupRevolver(rev); skullTpl = skl; enemyTpl.outlaw = horse[0]; enemyTpl.boss = horse[1]; if (horse[2]) enemyTpl.civ = horse[2]; buildActorsLate(); setupSlum(mono, null); setupSmokeAssets(gcig, ghand);
-    ready = true; $('loadmsg').textContent = '클 릭 하 여 시 작';
+    ready = true; $('loadmsg').textContent = MOBILE ? '터 치 하 여 시 작' : '클 릭 하 여 시 작'; if (MOBILE) $('startSub').textContent = '가로 모드 · 자이로(모션) 허용 · 소리 켜기 권장';
   } catch (e) { console.error(e); $('loadmsg').textContent = '모델 로딩 실패: ' + e.message; }
 })();
+
+/* ================= 모바일: 자이로 조준 + 터치 조작 ================= */
+let gyroOn = false, gyroRef = null; const _gq = new THREE.Quaternion(), _ge = new THREE.Euler(), _gq1 = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), _gz = new THREE.Vector3(0, 0, 1), _gf = new THREE.Vector3();
+function mobilePerm() {
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then(r => { if (r !== 'granted') say('자이로 권한이 꺼져 있어요 (손가락으로 끌어 조준)', 4000, true); }).catch(() => { }); } catch (e) { }
+  try { const el = document.documentElement; (el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen && el.webkitRequestFullscreen()); screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { }); } catch (e) { }
+}
+function gyroReset() { gyroRef = null; }
+function onGyro(e) {
+  if (e.beta == null) return; gyroOn = true;
+  const d = Math.PI / 180, ori = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * d;
+  _ge.set(e.beta * d, e.alpha * d, -e.gamma * d, 'YXZ'); _gq.setFromEuler(_ge).multiply(_gq1).multiply(new THREE.Quaternion().setFromAxisAngle(_gz, -ori));
+  _gf.set(0, 0, -1).applyQuaternion(_gq); const yaw = Math.atan2(-_gf.x, -_gf.z), pitch = Math.asin(clamp(_gf.y, -1, 1));
+  if (!gyroRef) gyroRef = { yaw, pitch };
+  if (phase !== 'aim') return; let dy = yaw - gyroRef.yaw; if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI;
+  const K = innerWidth / 1.0; mouse.x = clamp(innerWidth / 2 - dy * K, 0, innerWidth); mouse.y = clamp(innerHeight / 2 - (pitch - gyroRef.pitch) * K, 0, innerHeight);
+}
+function mobileInit() {
+  const st = document.createElement('style'); st.textContent = `
+  html,body{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+  .mb{position:fixed;z-index:30;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 clamp(14px,3.4vmin,22px) Georgia,serif;letter-spacing:.2em;color:#fff3d6;border:2px solid rgba(255,230,180,.6);background:rgba(60,20,10,.45);backdrop-filter:blur(3px);-webkit-tap-highlight-color:transparent}
+  .mb:active{background:rgba(190,50,20,.65)}
+  #mFire{right:max(3vw,env(safe-area-inset-right));bottom:max(6vh,env(safe-area-inset-bottom));width:24vmin;height:24vmin;font-size:clamp(16px,4vmin,26px)}
+  #mAct{right:calc(max(3vw,env(safe-area-inset-right)) + 27vmin);bottom:8vh;width:15vmin;height:15vmin;display:none}
+  #mRe{right:3vw;top:7vh;width:11vmin;height:11vmin;font-size:clamp(11px,2.6vmin,16px);letter-spacing:0}
+  #mStick{left:max(4vw,env(safe-area-inset-left));bottom:8vh;width:28vmin;height:28vmin;display:none}
+  #mKnob{position:absolute;left:50%;top:50%;width:12vmin;height:12vmin;margin:-6vmin;border-radius:50%;background:rgba(255,230,180,.45)}
+  #hint,#camBox{display:none!important}
+  #rot{position:fixed;inset:0;z-index:99;background:#0a0604;color:#e8d3a0;display:none;align-items:center;justify-content:center;text-align:center;font:600 5vmin Georgia,serif;letter-spacing:.2em}
+  @media (orientation:portrait){#rot{display:flex}}`; document.head.appendChild(st);
+  const mk = (id, txt) => { const d = document.createElement('div'); d.id = id; d.className = 'mb'; d.innerHTML = txt; document.body.appendChild(d); return d; };
+  const rot = document.createElement('div'); rot.id = 'rot'; rot.innerHTML = '폰을 가로로<br>돌려 주세요'; document.body.appendChild(rot);
+  const fire = mk('mFire', '발 사'), act = mk('mAct', 'E'), re = mk('mRe', '조준<br>초기화'), stick = mk('mStick', '<div id="mKnob"></div>'); stick.className = ''; stick.style.cssText += ';position:fixed;z-index:30;border-radius:50%;border:2px solid rgba(255,230,180,.35);background:rgba(60,20,10,.25)';
+  const on = (el, fn) => el.addEventListener('touchstart', e => { e.preventDefault(); fn(e); }, { passive: false });
+  on(fire, () => { if (phase === 'aim' && canFire) fire_(); else if ($('end').classList.contains('on')) $('end').click(); });
+  const fire_ = () => fire_fn(aim.x, aim.y); const fire_fn = (x, y) => window.__fire(x, y);
+  on(re, () => { gyroReset(); say('조준 초기화', 900, true); });
+  on(act, () => { keys.KeyE = true; dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); });
+  act.addEventListener('touchend', () => { keys.KeyE = false; dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' })); });
+  // 조이스틱 (걷기)
+  let sid = null, sx = 0, sy = 0; const knob = $('mKnob');
+  const setK = (dx, dy) => { const m = Math.hypot(dx, dy), R = stick.clientWidth / 2, k = m > R ? R / m : 1; knob.style.transform = `translate(${dx * k}px,${dy * k}px)`; keys.KeyW = dy < -R * .3; keys.KeyS = dy > R * .3; keys.KeyA = dx < -R * .3; keys.KeyD = dx > R * .3; };
+  stick.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; sid = t.identifier; const r = stick.getBoundingClientRect(); sx = r.left + r.width / 2; sy = r.top + r.height / 2; setK(t.clientX - sx, t.clientY - sy); }, { passive: false });
+  stick.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === sid) setK(t.clientX - sx, t.clientY - sy); }, { passive: false });
+  const sEnd = e => { for (const t of e.changedTouches) if (t.identifier === sid) { sid = null; setK(0, 0); keys.KeyW = keys.KeyS = keys.KeyA = keys.KeyD = false; } };
+  stick.addEventListener('touchend', sEnd); stick.addEventListener('touchcancel', sEnd);
+  // 화면 드래그: 걷는 중엔 시점 회전, 조준 중 자이로가 없으면 조준점 이동
+  let lx = 0, ly = 0, lid = null; const cv = $('c');
+  cv.addEventListener('touchstart', e => { const t = e.changedTouches[0]; lid = t.identifier; lx = t.clientX; ly = t.clientY; if ($('end').classList.contains('on')) $('end').click(); }, { passive: true });
+  cv.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === lid) { const dx = t.clientX - lx, dy = t.clientY - ly; lx = t.clientX; ly = t.clientY;
+    if (phase === 'slum' || phase === 'wake' || phase === 'saloon') { roam.yaw -= dx * .005; roam.pitch = clamp(roam.pitch - dy * .005, -1.2, 1.2); }
+    else if (phase === 'aim' && !gyroOn) { mouse.x = clamp(mouse.x + dx * 1.6, 0, innerWidth); mouse.y = clamp(mouse.y + dy * 1.6, 0, innerHeight); } } }, { passive: true });
+  addEventListener('deviceorientation', onGyro);
+  setInterval(() => { const walk = phase === 'slum' || phase === 'saloon' || phase === 'wake'; stick.style.display = walk ? 'block' : 'none'; act.style.display = (phase === 'slum' || phase === 'saloon' || phase === 'shop' || phase === 'smoke') ? 'flex' : 'none'; fire.style.display = (phase === 'aim' || phase === 'win' || phase === 'dead') ? 'flex' : 'none'; re.style.display = phase === 'aim' ? 'flex' : 'none'; if (phase === 'aim' && pt < .3) gyroReset(); }, 120);
+  const h = '폰을 총처럼 들고 겨눠요<br>숨이 가라앉는 순간 <b>발사 버튼</b>'; $('hint').innerHTML = h;
+}
 $('start').addEventListener('click', async () => {
   if (!ready) return;
+  if (MOBILE) mobilePerm();
   $('start').style.transition = 'opacity .6s'; $('start').style.opacity = 0; setTimeout(() => $('start').remove(), 700);
   audioInit(); if (AC.state === 'suspended') AC.resume();
-  startStandoff(); initCamera();
+  if (MOBILE) { mobileInit(); startStandoff(); } else { startStandoff(); initCamera(); }
 });
 $('end').addEventListener('click', () => {
   if (!$('end').classList.contains('on') || phase !== 'win') return;
@@ -1905,6 +1964,7 @@ addEventListener('keydown', e => {
   if (e.key === 'g' || e.key === 'G') { fxOn = !fxOn; }
   if (e.key === 'm' || e.key === 'M') { mouseMode = !mouseMode; $('camStat').textContent = mouseMode ? '마우스 모드' : ''; if (mouseMode) $('camBox').classList.remove('on'); else if (camReady && phase === 'aim') $('camBox').classList.add('on'); }
 });
+window.__fire = (x, y) => fire(x, y);
 window.__dbg = { LOADCAM, DRUM, set shotT(v) { shotT = v; }, gbox() { const b = new THREE.Box3(); player.gun.updateMatrixWorld(true); const inv = player.gun.matrixWorld.clone().invert(); player.gun.traverse(o => { if (o.geometry) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.union(bb); } }); return [b.min.toArray(), b.max.toArray()]; }, probe() { const V = v => v.toArray().map(x => +x.toFixed(2)); return { gun: V(player.gun.getWorldPosition(new THREE.Vector3())), arm: V(player.gunArm.getWorldPosition(new THREE.Vector3())), cam: V(cam.position), look: V(camLook), pl: V(player.position), rot: player.rotation.y }; }, get hp() { return [playerHp, enemyHp, enemyAt, aimClock]; }, hurtFoe() { enemyHp--; enemy.wounds = ew(); enemy.hurt = 1; }, hurtMe() { playerHp--; hitShock = 1; }, resetWorld, set cycle(v) { cycle = v; }, raise(r) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, r); }, tell(v) { enemy.tell = v; }, draw() { drawGun(player); player.gunArm.rotation.x = -1.5; }, get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, feed: processLandmarks, get tut() { return tut; }, get flick() { return [flickMeter, straightMax]; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed, calm]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, get breath() { return [breathB, inZone, trackingStarted, aimClock, enemyAt]; }, startAim, fire, skip() { shotIdx = shotList.length - 1; shotT = 0; }, set mouse(v) { mouseMode = v; } };
 </script>
 </body>
