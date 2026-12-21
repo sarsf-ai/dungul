@@ -46,11 +46,12 @@ for bi, k in enumerate(names):
         for wv in np.unique(np.round(w[sel, j], 2)):
             m = sel[np.round(w[sel, j], 2) == wv]; vg.add(m.tolist(), float(wv), 'ADD')
 # 부위별 재질: 가장 영향이 큰 뼈 기준
-dom = [names[idx[i, int(np.argmax(w[i]))]] for i in range(n)]; hz = co[:, 2]
+dom = [names[idx[i, int(np.argmax(w[i]))]] for i in range(n)]; hz = co[:, 2]; ZN = pt(0, 5.75, 0)[2]   # 목 아래부터만 셔츠
 def region(i):
     d = dom[i]
-    if d in ('Spine', 'Spine1', 'Spine2', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm'): return 'shirt'
-    if d in ('Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'): return 'pants' if hz[i] > .3 or d == 'Hips' or 'Leg' in d else 'boots'
+    if d in ('Spine', 'Spine1', 'Spine2', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm'): return 'shirt' if hz[i] < ZN else 'skin'
+    if d in ('LeftLeg', 'RightLeg') and hz[i] < .42: return 'boots'
+    if d in ('Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'): return 'pants'
     if d in ('LeftFoot', 'RightFoot'): return 'boots'
     return 'skin'
 MATS = ['skin', 'shirt', 'pants', 'boots', 'hair', 'eye']
@@ -62,6 +63,19 @@ for p, (g, f) in zip(me.polygons, faces):
     elif g.startswith('helper-') : p.material_index = 5
     else:
         r = [region(remap[i]) for i in f]; p.material_index = MATS.index(max(set(r), key=r.count))
+# 옷: 셔츠/바지/부츠 면을 법선 방향으로 살짝 부풀린 겉껍질로 복제 → 맨몸 위에 옷을 입은 것처럼 보인다 (아래 몸은 피부색)
+import bmesh
+bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table(); bm.normal_update()
+OFF = {1: .016, 2: .013, 3: .022}
+cloth = [f for f in bm.faces if f.material_index in OFF]
+vmat = {}
+for f in cloth:
+    for v in f.verts: vmat.setdefault(v.index, f.material_index)
+res = bmesh.ops.duplicate(bm, geom=cloth); vm = res['vert_map']
+for v, nv in vm.items():
+    if isinstance(v, bmesh.types.BMVert) and v.index in vmat: nv.co = v.co + v.normal * OFF[vmat[v.index]]
+for f in cloth: f.material_index = 0
+bm.to_mesh(me); bm.free(); me.update()
 obj.parent = rig; mod = obj.modifiers.new('Armature', 'ARMATURE'); mod.object = rig
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=dst, export_format='GLB', export_skins=True, export_animations=False, export_yup=True, export_image_format='AUTO', use_selection=False)

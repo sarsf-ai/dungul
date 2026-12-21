@@ -48,3 +48,5 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 폰: 가로 모드, 가로 화면 그대로 폰을 기울여(자이로) 조준, 오른쪽 아래 `발 사` 버튼, 왼쪽 조이스틱으로 걷기.
 
 - 술병 모델: Poly Haven "Wine Bottles 01" (CC0). 술은 조준 중 E키로 마십니다(하트 +1, 술 능력 발동).
+- 기사 모델: OpenGameArt "Knight (Rigged - Mid Poly)" (CC0, Pomile) — 어두운 재질로 바꾸고 왕좌에 앉은 자세로 만들어 사용. 왕좌의 방은 직접 제작.
+- 스토리 분기: 4라운드 → 사망 후 담배 선택지에서 30초 기다리면 "피지 않는다"(숨은 선택지) → 왕좌의 방에서 기사와 계약 → 2회차 보스 처치 후 주점에서 히든 보스(해골 바텐더) → 주점 주인 엔딩.

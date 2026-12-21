@@ -7,5 +7,5 @@ cp "$ROOT/index.html" "$OUT/"; cp -r "$ROOT/vendor" "$ROOT/fx" "$ROOT/sfx" "$OUT
 for f in demon_hand detective_rigged outlaw revolver skull monolith; do
   (cd "$GT" && npx gltf-transform resize "$ROOT/models/$f.glb" "/tmp/_$f.glb" --width 1024 --height 1024 && npx gltf-transform webp "/tmp/_$f.glb" "/tmp/_w$f.glb" --quality 80 && npx gltf-transform quantize "/tmp/_w$f.glb" "$OUT/models/$f.glb")
 done
-cp "$ROOT/models/gunslinger.glb" "$ROOT/models/civilian.glb" "$ROOT/models/cigarette.glb" "$ROOT/models/bottles.glb" "$ROOT/models/hand_landmarker.task" "$OUT/models/"
+cp "$ROOT/models/gunslinger.glb" "$ROOT/models/civilian.glb" "$ROOT/models/cigarette.glb" "$ROOT/models/bottles.glb" "$ROOT/models/knight.glb" "$ROOT/models/hand_landmarker.task" "$OUT/models/"
 du -sh "$OUT"
