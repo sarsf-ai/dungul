@@ -749,20 +749,28 @@ function shotEnemyHand(t, d) {
   setCam(enemy.localToWorld(new THREE.Vector3(lerp(-1.1, -.8, k), 1.15, 1.0)), enemy.localToWorld(new THREE.Vector3(-.28, .98, .04)), 26);
   fill.position.copy(enemy.localToWorld(new THREE.Vector3(-1.2, 1.8, 1.8))); fill.intensity = 12;
 }
+const _qd = new THREE.Quaternion(), _qx = new THREE.Quaternion(), _qF = new THREE.Quaternion(); let drawQ = null;
 function shotDraw(t, d) {
-  // t: 0 → d : player grabs the gun and raises it
-  const hand = player.gunArm.hand;
-  if (t < .35) { player.gunArm.rotation.x = lerp(.06, .25, t / .35); for (const f of hand.fingers) f.rotation.x = lerp(.15, 1.2, t / .35); }
+  // 1) 손이 허리춤 홀스터로 내려가 손가락이 감긴다 → 2) 총을 뽑아 올리며(총구 아래→위) → 3) 앞으로 뻗어 겨눈다 → 4) 공이치기 당김
+  const hand = player.gunArm.hand, arm = player.gunArm;
+  if (t < .45) { const k = ease(t / .45); arm.rotation.x = lerp(.06, .3, k); for (const f of hand.fingers) f.rotation.x = lerp(.15, 1.25, k); player.rotation.x = 0; }
   else {
-    if (player.gun.parent === player.holster) { drawGun(player); sfxLeather(); }
-    const k = ease(clamp((t - .35) / .55, 0, 1)); player.gunArm.rotation.x = lerp(.25, -1.5, k);
-    for (const f of hand.fingers) f.rotation.x = 1.2;
+    if (player.gun.parent === player.holster) { drawGun(player); sfxLeather(); drawQ = player.gun.quaternion.clone(); shotDraw.p0 = player.gun.position.clone(); }
+    const k1 = ease(clamp((t - .45) / .3, 0, 1)), k2 = ease(clamp((t - .7) / .55, 0, 1)), k3 = clamp((t - 1.25) / .25, 0, 1);
+    arm.rotation.x = k2 < 1 ? lerp(.3, -1.5, k2) - Math.sin(k2 * Math.PI) * .12 + k1 * -.18 * (1 - k2) : -1.5 + Math.sin(k3 * Math.PI) * .03;
+    // 뽑는 동안 총구는 아래/뒤를 향하다가 점점 앞으로 (팔 기준 x축 회전)
+    const tilt = lerp(1.15, 0, ease(clamp((t - .6) / .6, 0, 1)));
+    _qx.setFromAxisAngle(_ax1, tilt); player.gun.quaternion.copy(_qF.copy(_qx).multiply(drawQ)); player.gun.position.copy(shotDraw.p0).add(_ax2.set(0, -.05 * (1 - k1) , 0));
+    for (const f of hand.fingers) f.rotation.x = 1.25 - k2 * .05;
+    // 몸이 살짝 뒤로 젖혔다가 돌아온다
+    player.rotation.x = Math.sin(clamp((t - .45) / 1.0, 0, 1) * Math.PI) * -.03;
   }
-  if (t > .75 && !shotDraw.cocked) { shotDraw.cocked = true; sfxCock(); }
+  if (t > 1.3 && !shotDraw.cocked) { shotDraw.cocked = true; sfxCock(); }
   const k = t / d;
-  setCam(player.localToWorld(new THREE.Vector3(lerp(-1.2, -1.0, k), lerp(1.1, 1.5, k), .9)), player.localToWorld(new THREE.Vector3(-.4, lerp(.98, 1.45, k), .3)), 30);
+  setCam(player.localToWorld(new THREE.Vector3(lerp(-1.9, -1.6, k), lerp(1.15, 1.45, k), lerp(1.1, 1.5, k))), player.localToWorld(new THREE.Vector3(-.35, lerp(1.0, 1.4, k), .35)), 38);
   fill.position.copy(player.localToWorld(new THREE.Vector3(-1.4, 1.8, 1.4))); fill.intensity = 10;
 }
+const _ax1 = new THREE.Vector3(1, 0, 0), _ax2 = new THREE.Vector3();
 
 /* ---- 장전 장면: 총을 뽑아 탄을 한 발씩 넣고 닫는다 ---- */
 const loadRounds = []; const _lg = new THREE.Vector3();
@@ -806,14 +814,14 @@ const SHOTS_FULL = () => [
   { d: 2.3, fn: shotEnemyHand },
   { d: 5.6, fn: shotLoad, on() { shotLoad.n = 0; shotLoad.state = 0; }, off: holsterPlayer },
   { d: 2.6, fn: shotWide, on() { sfxBell(); } },
-  { d: 1.6, fn: shotDraw, on() { shotDraw.cocked = false; say('총을 뽑아라.', 1600); } },
+  { d: 2.2, fn: shotDraw, on() { shotDraw.cocked = false; say('총을 뽑아라.', 1600); } },
 ];
 const SHOTS_QUICK = () => [
   { d: 2.6, fn: shotWide },
   { d: 1.8, fn: shotEnemyHand },
   { d: 5.6, fn: shotLoad, on() { shotLoad.n = 0; shotLoad.state = 0; }, off: holsterPlayer },
   { d: 2.0, fn: shotWide, on() { sfxBell(); } },
-  { d: 1.6, fn: shotDraw, on() { shotDraw.cocked = false; say('총을 뽑아라.', 1600); } },
+  { d: 2.2, fn: shotDraw, on() { shotDraw.cocked = false; say('총을 뽑아라.', 1600); } },
 ];
 
 function startStandoff() {
