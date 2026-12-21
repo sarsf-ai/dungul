@@ -447,9 +447,11 @@ function makeEnemy(kind) {
       g.deadT += dt; const t2 = g.deadT, pulse = Math.exp(-t2 * 4.5), kb = ease(clamp((t2 - .12) / .8, 0, 1));
       rot(bn('Spine'), 1, 0, 0, -(pulse * .22 + kb * .12)); rot(bn('Spine1'), 1, 0, 0, -(pulse * .2 + kb * .1)); rot(bn('Spine2'), 1, 0, 0, -(pulse * .18 + kb * .1));
       rot(bn('Head'), 1, 0, 0, -pulse * .45 + kb * .3);
-      rot(bn('LeftUpLeg'), 1, 0, 0, -kb * 1.05); rot(bn('RightUpLeg'), 1, 0, 0, -kb * .8); rot(bn('LeftLeg'), 1, 0, 0, kb * 1.5); rot(bn('RightLeg'), 1, 0, 0, kb * 1.2);
+      const fl = ease(clamp((t2 - .45) / 1.0, 0, 1)), kn = kb * (1 - fl * .75);       // 무릎이 꺾였다가, 쓰러지면서 다리는 힘이 풀려 거의 펴진다
+      rot(bn('LeftUpLeg'), 1, 0, 0, -kn * .5 - fl * .1); rot(bn('RightUpLeg'), 1, 0, 0, -kn * .38 - fl * .2); rot(bn('LeftLeg'), 1, 0, 0, kn * .95 + fl * .12); rot(bn('RightLeg'), 1, 0, 0, kn * .75 + fl * .25);
+      rot(bn('LeftUpLeg'), 0, 0, 1, fl * .16); rot(bn('RightUpLeg'), 0, 0, 1, -fl * .1); rot(bn('LeftUpLeg'), 0, 1, 0, fl * .12); rot(bn('RightUpLeg'), 0, 1, 0, -fl * .2);
       rot(bn('RightArm'), 1, 0, 0, pulse * 1.0); rot(bn('LeftArm'), 1, 0, 0, pulse * 1.0); rot(bn('RightArm'), 0, 0, 1, -kb * .55); rot(bn('LeftArm'), 0, 0, 1, kb * .55);
-      root.position.y = g.rootBase - kb * .42; root.updateMatrixWorld(true);
+      root.position.y = g.rootBase - kn * .15; root.updateMatrixWorld(true);
     }
     if (B.RightHand) { B.RightHand.getWorldPosition(_w); g.worldToLocal(_w); g.gunMount.position.copy(_w).add(_ea.set(0, cfg.gunY, cfg.gunZ)); }
     if (g.wound.visible) { g.woundT += dt; g.wound.scale.setScalar(Math.min(1.7, 1 + g.woundT * .6)); }
