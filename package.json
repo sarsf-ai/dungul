@@ -23,6 +23,7 @@
       "vendor/**",
       "models/**",
       "sfx/**",
+      "fx/**",
       "!models/*_preview.png",
       "!models/detective.glb"
     ],
