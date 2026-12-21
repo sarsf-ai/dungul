@@ -983,19 +983,20 @@ const SKIN = [0xd9a47a, 0xc88e64, 0xe3b890], CLOTH = [0x6b4a34, 0x4a5568, 0x7a3b
 let skullTpl = null;
 function skullHeadModel() {            // 직접 가져온 해골 모델: 얼굴이 정면(+z)을 보도록, 턱 아래가 원점
   const m = skullTpl.scene.clone(true), w = new THREE.Group(), wrap = new THREE.Group(); m.rotation.y = Math.PI / 2; w.add(m); w.updateMatrixWorld(true);
-  const bb = new THREE.Box3().setFromObject(w), c = bb.getCenter(new THREE.Vector3()), k = .33 / (bb.max.y - bb.min.y);
+  const bb = new THREE.Box3().setFromObject(w), c = bb.getCenter(new THREE.Vector3()), k = .5 / (bb.max.y - bb.min.y);
   m.position.set(-c.x, -bb.min.y, -c.z); wrap.add(w); wrap.scale.setScalar(k); wrap.traverse(o => { if (o.isMesh) o.castShadow = true; }); return wrap;
 }
 function makeNpc(o = {}) {
   const g = new THREE.Group(), skin = M(o.skin ?? SKIN[(Math.random() * 3) | 0], .9), cl = M(o.cloth ?? CLOTH[(Math.random() * CLOTH.length) | 0], .95), pants = M(o.pants ?? 0x3a3f4a, .95), hatM = M(o.hat ?? 0x4a3322, .9);
   const sit = !!o.sit, ly = sit ? .5 : .95;
-  if (sit) { box(.34, .16, .5, pants, 0, .5, .12, g); for (const sx of [-.1, .1]) { box(.14, .5, .14, pants, sx, .25, .36, g); } }
+  const floaty = !!(o.skull && skullTpl);
+  if (floaty) { /* 해골 머리와 손만 */ } else if (sit) { box(.34, .16, .5, pants, 0, .5, .12, g); for (const sx of [-.1, .1]) { box(.14, .5, .14, pants, sx, .25, .36, g); } }
   else for (const sx of [-.1, .1]) box(.14, .95, .15, pants, sx, .475, 0, g);
-  box(.42, .62, .24, cl, 0, ly + .31 + (sit ? .08 : 0), 0, g);
+  if (!floaty) box(.42, .62, .24, cl, 0, ly + .31 + (sit ? .08 : 0), 0, g);
   const hy = ly + (sit ? .08 : 0) + .62;
   if (o.skull && skullTpl) {
     g.bt = { armL: null, armR: null, head: null, nod: 0, mode: 'idle' };
-    for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(sx * .27, hy - .03, .02); const a = box(.11, .55, .12, cl, 0, -.26, 0, piv); g.add(piv); g.bt[sx < 0 ? 'armR' : 'armL'] = piv; }
+    for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(sx * .45, hy - .32, .02); const bn = M(0xe9e2cf, .8); box(.12, .05, .15, bn, 0, -.5, 0, piv); box(.03, .03, .1, bn, -.045, -.5, .12, piv); box(.03, .03, .12, bn, -.015, -.5, .13, piv); box(.03, .03, .12, bn, .015, -.5, .13, piv); box(.03, .03, .1, bn, .045, -.5, .12, piv); box(.04, .03, .08, bn, sx * -.08, -.5, .05, piv).rotation.y = sx * .6; g.add(piv); g.bt[sx < 0 ? 'armR' : 'armL'] = piv; }
     const head = new THREE.Group(); head.position.set(0, hy + .02, 0); head.add(skullHeadModel()); g.add(head); g.bt.head = head;
   } else for (const sx of [-1, 1]) { const a = box(.11, .55, .12, cl, sx * .27, hy - .3, .02, g); if (o.armsFwd) { a.rotation.x = -1.0; a.position.set(sx * .27, hy - .22, .2); } }
   if (o.skull && skullTpl) { /* 모델 해골 사용 */ } else if (o.skull) {
@@ -1009,7 +1010,7 @@ function makeNpc(o = {}) {
     const hm = hatM, brim = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .03, 10), hm); brim.position.set(0, hy + .35, 0); brim.castShadow = true; g.add(brim);
     const crown = new THREE.Mesh(new THREE.CylinderGeometry(.14, .17, .15, 10), hm); crown.position.set(0, hy + .43, 0); crown.castShadow = true; g.add(crown);
   }
-  if (o.vest) box(.44, .5, .26, M(0x3a2a1e, .9), 0, ly + .33 + (sit ? .08 : 0), .005, g);
+  if (o.vest && !floaty) box(.44, .5, .26, M(0x3a2a1e, .9), 0, ly + .33 + (sit ? .08 : 0), .005, g);
   return g;
 }
 
@@ -1217,8 +1218,8 @@ function buildSaloon() {
   // 바텐더 (해골)
   bartender = makeNpc({ skull: true, vest: 1, cloth: 0xe8e2d2, hat: null }); bartender.position.set(x0 + 1.4, 0, -1.5); bartender.rotation.y = Math.PI / 2; bartender.children.forEach(() => { }); g.add(bartender);
   const bt = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .03, 10), M(0x1b1410, .9)); bt.position.set(0, 2.08, 0); bt.userData.bowler = true;
-  if (bartender.bt) { const H = bartender.bt.head; const brim = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .025, 12), M(0x1b1410, .9)); brim.position.set(0, .3, 0); brim.rotation.x = -.12; H.add(brim); const cr = new THREE.Mesh(new THREE.SphereGeometry(.125, 10, 7, 0, 7, 0, 1.6), M(0x1b1410, .9)); cr.position.set(0, .3, 0); cr.rotation.x = -.12; H.add(cr);
-    bartender.glass = box(.07, .11, .07, M(0xcfe8f0, .1), 0, -.52, .02, bartender.bt.armL); bartender.rag = box(.05, .1, .09, M(0xd8d0c0, .9), 0, -.52, .02, bartender.bt.armR); }
+  if (bartender.bt) { const H = bartender.bt.head; const brim = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .025, 12), M(0x1b1410, .9)); brim.position.set(0, .46, 0); brim.scale.setScalar(1.5); brim.rotation.x = -.12; H.add(brim); const cr = new THREE.Mesh(new THREE.SphereGeometry(.125, 10, 7, 0, 7, 0, 1.6), M(0x1b1410, .9)); cr.position.set(0, .46, 0); cr.scale.setScalar(1.5); cr.rotation.x = -.12; H.add(cr);
+    bartender.glass = box(.07, .11, .07, M(0xcfe8f0, .1), 0, -.45, .1, bartender.bt.armL); bartender.rag = box(.05, .1, .09, M(0xd8d0c0, .9), 0, -.45, .1, bartender.bt.armR); }
   else { const brim = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .03, 10), M(0x1b1410, .9)); brim.position.set(0, 1.9, 0); bartender.add(brim); const cr = new THREE.Mesh(new THREE.SphereGeometry(.15, 8, 6, 0, 7, 0, 1.6), M(0x1b1410, .9)); cr.position.set(0, 1.9, 0); bartender.add(cr); bartender.glass = box(.08, .12, .08, M(0xcfe8f0, .1), .1, 1.4, .3, bartender); }
   // 의자, 탁자, 손님
   for (let i = 0; i < 5; i++) { const sx = x0 + 4.3, sz = -3.5 + i * 1.7; const st = new THREE.Mesh(new THREE.CylinderGeometry(.22, .2, .6, 8), mWall); st.position.set(sx, .3, sz); st.castShadow = true; g.add(st); }
@@ -1356,7 +1357,7 @@ function updateSaloon(dt) {
   if (bartender.bt) {                  // 바텐더 동작: 잔 닦기(평상시) → 손님을 맞이(상점) → 끄덕임(구매)
     const b = bartender.bt, shop = phase === 'shop', near = !shop && Math.hypot(roam.x - bartender.position.x, roam.z - bartender.position.z) < 4.2; b.nod = Math.max(0, b.nod - dt * 1.6);
     const wipe = Math.sin(T * 4.2), L = (v, a, k) => v + (a - v) * clamp(dt * k, 0, 1);
-    const tR = shop ? [-.35, -.25] : near ? [-.9 + wipe * .1, .2] : [-1.15 + wipe * .22, -.45 + Math.cos(T * 4.2) * .12], tL = shop ? [-1.35 + Math.sin(T * 1.7) * .04, .45] : [-.8, -.3];
+    const tR = shop ? [-1.0, -.3] : near ? [-.75 + wipe * .08, .15] : [-.85 + wipe * .2, -.4 + Math.cos(T * 4.2) * .12], tL = shop ? [-1.1 + Math.sin(T * 1.7) * .05, .4] : [-.7, -.3];
     b.armR.rotation.x = L(b.armR.rotation.x, tR[0], 8); b.armR.rotation.z = L(b.armR.rotation.z, tR[1], 8); b.armL.rotation.x = L(b.armL.rotation.x, tL[0], 8); b.armL.rotation.z = L(b.armL.rotation.z, tL[1], 8);
     const yawT = shop || near ? 0 : Math.sin(T * .5) * .55, pitT = (shop ? .12 : near ? .05 : .22 + Math.sin(T * 1.3) * .05) + Math.sin(b.nod * Math.PI) * .45;
     b.head.rotation.y = L(b.head.rotation.y, yawT, 4); b.head.rotation.x = L(b.head.rotation.x, pitT, 8); b.head.rotation.z = Math.sin(T * .9) * .05;
