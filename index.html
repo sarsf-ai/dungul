@@ -370,7 +370,36 @@ function applyRevolver(man) {
   g.tip.position.set(0, .05, .27);
   c.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 }
+/* 사용자의 리볼버 메쉬에서 실린더(약실) 부분을 삼각형 단위로 분리 → 옆으로 열리는 크레인 + 탄 삽입용 */
+const DRUM = { cx: .165, cy: .29, rad: .2, x0: -.012, x1: .335, hingeY: .11, hole: .095, holeR: .044, side: -1 };
+function splitDrum(root) {
+  root.updateMatrixWorld(true); let done = false;
+  root.traverse(m => {
+    if (done || !m.isMesh || !m.geometry.index) return; const geo = m.geometry, pos = geo.attributes.position, ix = geo.index.array, mw = m.matrixWorld, v = new THREE.Vector3();
+    const inD = [], rest = []; const cen = (i) => { v.set(0, 0, 0); for (let k = 0; k < 3; k++) { const j = ix[i + k]; v.x += pos.getX(j); v.y += pos.getY(j); v.z += pos.getZ(j); } return v.divideScalar(3).applyMatrix4(mw); };
+    for (let i = 0; i < ix.length; i += 3) { const c = cen(i); (c.x > DRUM.x0 && c.x < DRUM.x1 && Math.hypot(c.y - DRUM.cy, c.z) < DRUM.rad ? inD : rest).push(ix[i], ix[i + 1], ix[i + 2]); }
+    if (inD.length < 300) return; done = true;
+    const IdxT = ix.constructor; geo.setIndex(new THREE.BufferAttribute(new IdxT(rest), 1));
+    const dg = geo.clone(); dg.setIndex(new THREE.BufferAttribute(new IdxT(inD), 1));
+    const dm = new THREE.Mesh(dg, m.material); dm.castShadow = dm.receiveShadow = true; dm.name = 'DrumMesh';
+    const pivot = new THREE.Group(); pivot.name = 'DrumPivot'; pivot.position.set(DRUM.cx, DRUM.hingeY, 0);
+    const spin = new THREE.Group(); spin.name = 'DrumSpin'; spin.position.set(0, DRUM.cy - DRUM.hingeY, 0); pivot.add(spin);
+    dm.position.set(-DRUM.cx, -DRUM.cy, 0); spin.add(dm);
+    const holeM = new THREE.MeshBasicMaterial({ color: 0x050505 }), brass = new THREE.MeshStandardMaterial({ color: 0xd8a64a, metalness: .9, roughness: .28 }), lead = new THREE.MeshStandardMaterial({ color: 0x9a9fa4, metalness: .7, roughness: .4 });
+    for (let i = 0; i < 6; i++) {
+      const an = Math.PI / 2 + i * Math.PI / 3, cy = Math.sin(an) * DRUM.hole, cz = Math.cos(an) * DRUM.hole;
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(DRUM.holeR, 16), holeM); hole.rotation.y = Math.PI / 2; hole.position.set(DRUM.x1 - DRUM.cx + .004, cy, cz); hole.name = 'HOLE' + i; spin.add(hole);
+      const c = new THREE.Group(); c.name = 'CRT' + i; c.position.set(DRUM.x1 - DRUM.cx - .08, cy, cz); c.visible = false;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(DRUM.holeR * .9, DRUM.holeR * .9, .2, 14), brass); body.rotation.z = Math.PI / 2; c.add(body);
+      const tip = new THREE.Mesh(new THREE.CylinderGeometry(DRUM.holeR * .62, DRUM.holeR * .88, .08, 14), lead); tip.rotation.z = Math.PI / 2; tip.position.x = -.14; c.add(tip);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(DRUM.holeR * .98, DRUM.holeR * .98, .012, 14), brass); rim.rotation.z = Math.PI / 2; rim.position.x = .1; c.add(rim);
+      c.traverse(o => { if (o.isMesh) o.castShadow = true; }); spin.add(c);
+    }
+    m.parent.add(pivot);
+  });
+}
 function setupRevolver(gltf) {
+  splitDrum(gltf.scene);
   const root = gltf.scene, holder = new THREE.Group(); holder.add(root);
   holder.rotation.set(REVOLVER.rotX, REVOLVER.rotY, REVOLVER.rotZ);
   const wrap = new THREE.Group(); wrap.add(holder);
@@ -750,23 +779,25 @@ function shotLoad(t, d) {
     for (const f of hand.fingers) f.rotation.x = 1.2;
   }
   player.updateMatrixWorld(true); player.gun.getWorldPosition(_lg);
-  // 약실 열림(회전 + 딸깍), 탄 6발 삽입, 닫고 약실 돌리기
-  if (t > 1.1 && shotLoad.state === 0) { shotLoad.state = 1; sfxClick(.4); }
-  const per = .38;
+  const cu = player.gun.custom, pv = cu && cu.getObjectByName('DrumPivot'), sp = cu && cu.getObjectByName('DrumSpin');
+  // 실린더를 옆으로 열고 → 탄 6발을 한 발씩 약실에 밀어 넣고 → 탁 닫고 돌린다
+  const openK = ease(clamp((t - 1.0) / .55, 0, 1)) * (1 - ease(clamp((t - 4.05) / .35, 0, 1)));
+  if (pv) pv.rotation.x = DRUM.side * openK * 1.2;
+  if (t > 1.0 && shotLoad.state === 0) { shotLoad.state = 1; sfxClick(.5); }
   for (let i = 0; i < 6; i++) {
-    const t0 = 1.35 + i * per, k = clamp((t - t0) / .3, 0, 1), r = loadRounds[i];
-    r.visible = k > 0 && t < 4.3;
-    if (r.visible) { const e = ease(k); player.gun.updateMatrixWorld(true); const dst = player.gun.localToWorld(new THREE.Vector3(.0, .06 + (i % 2) * .012, .2 + (i % 3) * .01)); const dir = camBase.clone().sub(dst).normalize(); r.position.copy(dst).addScaledVector(dir, .14 * (1 - e)); r.position.y += .12 * (1 - e); r.rotation.set((1 - e) * .6, 0, (1 - e) * .8); if (e > .98 && shotLoad.n <= i) { shotLoad.n = i + 1; sfxClick(.25); } }
+    const t0 = 1.75 + i * .38, k = clamp((t - t0) / .3, 0, 1), c = cu && cu.getObjectByName('CRT' + i);
+    if (!c) continue; c.visible = k > 0; c.position.x = DRUM.x1 - DRUM.cx - .08 + (1 - ease(k)) * .5;
+    if (k >= 1 && shotLoad.n <= i) { shotLoad.n = i + 1; sfxClick(.25); }
   }
-  if (t > 3.9 && shotLoad.state === 1) { shotLoad.state = 2; sfxClick(.5); setTimeout(sfxSpin, 120); }
-  if (t > 4.3) for (const r of loadRounds) r.visible = false;
-  if (t > 5.0 && shotLoad.state === 2) { shotLoad.state = 3; sfxCock(); }
-  player.gun.rotation.z = shotLoad.state === 2 ? Math.sin(t * 40) * .02 : 0;
+  if (t > 4.05 && shotLoad.state === 1) { shotLoad.state = 2; sfxClick(.5); setTimeout(sfxSpin, 150); }
+  if (sp) sp.rotation.x = t > 4.3 ? -ease(clamp((t - 4.3) / .7, 0, 1)) * Math.PI * 2 : 0;
+  if (t > 5.1 && shotLoad.state === 2) { shotLoad.state = 3; sfxCock(); }
   const k = t / d;
-  setCam(_lg.clone().add(player.localToWorld(new THREE.Vector3(-.6, .18, .6)).sub(player.localToWorld(new THREE.Vector3(0, 0, 0)))), _lg.clone().add(new THREE.Vector3(0, .0, 0)), lerp(34, 28, k));
-  fill.position.copy(player.localToWorld(new THREE.Vector3(-1.0, 1.9, 1.0))); fill.intensity = 5;
+  setCam(_lg.clone().add(player.localToWorld(new THREE.Vector3(LOADCAM[0], LOADCAM[1], LOADCAM[2])).sub(player.localToWorld(new THREE.Vector3(0, 0, 0)))), _lg.clone().add(new THREE.Vector3(0, .02, 0)), lerp(26, 22, k));
+  fill.position.copy(player.localToWorld(new THREE.Vector3(-1.0, 1.9, 1.0))); fill.intensity = 6;
 }
-function holsterPlayer() { const m = player; if (m.gun.parent !== m.holster) { m.gun.removeFromParent(); m.holster.add(m.gun); m.gun.position.set(0, .02, 0); m.gun.rotation.set(1.3, 0, 0); } m.gunArm.rotation.x = .06; for (const f of m.gunArm.hand.fingers) f.rotation.x = .15; for (const r of loadRounds) r.visible = false; }
+const LOADCAM = [-.25, .5, -.4];
+function holsterPlayer() { const m = player; if (m.gun.parent !== m.holster) { m.gun.removeFromParent(); m.holster.add(m.gun); m.gun.position.set(0, .02, 0); m.gun.rotation.set(1.3, 0, 0); } m.gunArm.rotation.x = .06; for (const f of m.gunArm.hand.fingers) f.rotation.x = .15; for (const r of loadRounds) r.visible = false; const cu = m.gun.custom; if (cu) { const pv = cu.getObjectByName('DrumPivot'), sp = cu.getObjectByName('DrumSpin'); if (pv) pv.rotation.x = 0; if (sp) sp.rotation.x = 0; for (let i = 0; i < 6; i++) { const c = cu.getObjectByName('CRT' + i); if (c) c.visible = false; } } }
 
 const SHOTS_FULL = () => [
   { d: 5.2, fn: shotWide, on() { say('', 0); } },
@@ -1866,7 +1897,7 @@ addEventListener('keydown', e => {
   if (e.key === 'g' || e.key === 'G') { fxOn = !fxOn; }
   if (e.key === 'm' || e.key === 'M') { mouseMode = !mouseMode; $('camStat').textContent = mouseMode ? '마우스 모드' : ''; if (mouseMode) $('camBox').classList.remove('on'); else if (camReady && phase === 'aim') $('camBox').classList.add('on'); }
 });
-window.__dbg = { gbox() { const b = new THREE.Box3(); player.gun.updateMatrixWorld(true); const inv = player.gun.matrixWorld.clone().invert(); player.gun.traverse(o => { if (o.geometry) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.union(bb); } }); return [b.min.toArray(), b.max.toArray()]; }, probe() { const V = v => v.toArray().map(x => +x.toFixed(2)); return { gun: V(player.gun.getWorldPosition(new THREE.Vector3())), arm: V(player.gunArm.getWorldPosition(new THREE.Vector3())), cam: V(cam.position), look: V(camLook), pl: V(player.position), rot: player.rotation.y }; }, get hp() { return [playerHp, enemyHp, enemyAt, aimClock]; }, hurtFoe() { enemyHp--; enemy.wounds = ew(); enemy.hurt = 1; }, hurtMe() { playerHp--; hitShock = 1; }, resetWorld, set cycle(v) { cycle = v; }, raise(r) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, r); }, tell(v) { enemy.tell = v; }, draw() { drawGun(player); player.gunArm.rotation.x = -1.5; }, get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, feed: processLandmarks, get tut() { return tut; }, get flick() { return [flickMeter, straightMax]; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed, calm]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, get breath() { return [breathB, inZone, trackingStarted, aimClock, enemyAt]; }, startAim, fire, skip() { shotIdx = shotList.length - 1; shotT = 0; }, set mouse(v) { mouseMode = v; } };
+window.__dbg = { LOADCAM, DRUM, set shotT(v) { shotT = v; }, gbox() { const b = new THREE.Box3(); player.gun.updateMatrixWorld(true); const inv = player.gun.matrixWorld.clone().invert(); player.gun.traverse(o => { if (o.geometry) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.union(bb); } }); return [b.min.toArray(), b.max.toArray()]; }, probe() { const V = v => v.toArray().map(x => +x.toFixed(2)); return { gun: V(player.gun.getWorldPosition(new THREE.Vector3())), arm: V(player.gunArm.getWorldPosition(new THREE.Vector3())), cam: V(cam.position), look: V(camLook), pl: V(player.position), rot: player.rotation.y }; }, get hp() { return [playerHp, enemyHp, enemyAt, aimClock]; }, hurtFoe() { enemyHp--; enemy.wounds = ew(); enemy.hurt = 1; }, hurtMe() { playerHp--; hitShock = 1; }, resetWorld, set cycle(v) { cycle = v; }, raise(r) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, r); }, tell(v) { enemy.tell = v; }, draw() { drawGun(player); player.gunArm.rotation.x = -1.5; }, get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, feed: processLandmarks, get tut() { return tut; }, get flick() { return [flickMeter, straightMax]; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed, calm]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, get breath() { return [breathB, inZone, trackingStarted, aimClock, enemyAt]; }, startAim, fire, skip() { shotIdx = shotList.length - 1; shotT = 0; }, set mouse(v) { mouseMode = v; } };
 </script>
 </body>
 </html>
