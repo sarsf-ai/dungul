@@ -45,4 +45,4 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 
 ## 모바일 / 웹 버전
 - `docs/` 폴더가 폰 브라우저용 가벼운 번들이에요 (`tools/make_docs.sh` 로 생성). GitHub Pages(main /docs)로 열면 https://sarsf-ai.github.io/dungul/ 에서 폰으로 바로 실행됩니다.
-- 폰: 가로 모드, 자이로(모션 센서)로 조준, 오른쪽 아래 `발 사` 버튼, 왼쪽 조이스틱으로 걷기.
+- 폰: 가로 모드, 가로 화면 그대로 폰을 기울여(자이로) 조준, 오른쪽 아래 `발 사` 버튼, 왼쪽 조이스틱으로 걷기.

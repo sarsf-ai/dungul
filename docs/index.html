@@ -672,7 +672,7 @@ function renderTut() {
   const on = (tutorialDone ? false : (phase === 'standoff' || phase === 'aim'));
   el.classList.toggle('on', on && !camFail && !mouseMode || (on && (camFail || mouseMode)));
   const row = (ok, t) => `<div class="${ok ? 'ok' : ''}"><b>${ok ? '✓' : '○'}</b> ${t}</div>`;
-  if (MOBILE) el.innerHTML = '<h4>연습 — 자이로 조준</h4>' + row(false, '폰을 총처럼 들고 기울여 조준점을 움직여 보세요') + row(false, '숨이 가라앉을 때(초록) 오른쪽 발사 버튼') + '<small>죽어도 연습은 그대로 다시 합니다</small>';
+  if (MOBILE) el.innerHTML = '<h4>연습 — 자이로 조준</h4>' + row(false, '가로 화면 그대로 폰을 좌우·상하로 기울여 조준점을 움직여 보세요') + row(false, '숨이 가라앉을 때(초록) 오른쪽 발사 버튼') + '<small>죽어도 연습은 그대로 다시 합니다</small>';
   else if (camFail || mouseMode) el.innerHTML = '<h4>연습 — 마우스 모드</h4>' + row(false, '마우스로 조준점을 움직여 보세요') + row(false, '숨이 가라앉을 때(초록) 스페이스바로 발사') + '<small>죽어도 연습은 그대로 다시 합니다 · M 키로 카메라 모드 전환</small>';
   else el.innerHTML = '<h4>연습 — 손 인식 확인</h4>' + row(tut.seen, '① 카메라에 손이 보인다') + row(tut.straight, '② 손바닥이 안정적으로 잡힌다 (초록 점)') + row(tut.moved, '③ 손을 움직이면 조준점이 따라온다') + row(tut.fired, '④ 스페이스바를 눌러 발사') + '<small>죽어도 연습은 그대로 다시 합니다</small>';
   if (!camFail && !mouseMode) {
@@ -1906,7 +1906,7 @@ function onGyro(e) {
   _gf.set(0, 0, -1).applyQuaternion(_gq); const yaw = Math.atan2(-_gf.x, -_gf.z), pitch = Math.asin(clamp(_gf.y, -1, 1));
   if (!gyroRef) gyroRef = { yaw, pitch };
   if (phase !== 'aim') return; let dy = yaw - gyroRef.yaw; if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI;
-  const K = innerWidth / 1.0; mouse.x = clamp(innerWidth / 2 - dy * K, 0, innerWidth); mouse.y = clamp(innerHeight / 2 - (pitch - gyroRef.pitch) * K, 0, innerHeight);
+  const K = innerWidth / .8; mouse.x = clamp(innerWidth / 2 - dy * K, 0, innerWidth); mouse.y = clamp(innerHeight / 2 - (pitch - gyroRef.pitch) * K, 0, innerHeight);
 }
 function mobileInit() {
   const st = document.createElement('style'); st.textContent = `
@@ -1945,7 +1945,7 @@ function mobileInit() {
     else if (phase === 'aim' && !gyroOn) { mouse.x = clamp(mouse.x + dx * 1.6, 0, innerWidth); mouse.y = clamp(mouse.y + dy * 1.6, 0, innerHeight); } } }, { passive: true });
   addEventListener('deviceorientation', onGyro);
   setInterval(() => { const walk = phase === 'slum' || phase === 'saloon' || phase === 'wake'; stick.style.display = walk ? 'block' : 'none'; act.style.display = (phase === 'slum' || phase === 'saloon' || phase === 'shop' || phase === 'smoke') ? 'flex' : 'none'; fire.style.display = (phase === 'aim' || phase === 'win' || phase === 'dead') ? 'flex' : 'none'; re.style.display = phase === 'aim' ? 'flex' : 'none'; if (phase === 'aim' && pt < .3) gyroReset(); }, 120);
-  const h = '폰을 총처럼 들고 겨눠요<br>숨이 가라앉는 순간 <b>발사 버튼</b>'; $('hint').innerHTML = h;
+  const h = '화면을 보며 폰을 기울여 조준해요<br>숨이 가라앉는 순간 <b>발사 버튼</b>'; $('hint').innerHTML = h;
 }
 $('start').addEventListener('click', async () => {
   if (!ready) return;
