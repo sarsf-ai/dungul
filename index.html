@@ -152,6 +152,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { buildHall, HALL } from './saloon.js';
 import { buildVale, walkable, floorY, DECK, START as VSTART } from './vale.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 
@@ -1504,7 +1505,7 @@ const slum = new THREE.Group(); slum.visible = false; scene.add(slum); const thr
 const saloon = new THREE.Group(); saloon.visible = false; scene.add(saloon);
 const MONO_P = new THREE.Vector3(0, 0, 0), CART_A = new THREE.Vector3(-5.2, 0, 62), CART_B = new THREE.Vector3(-5.6, 0, 27);
 const WAKE_P = { x: -1.5, z: 33 };
-const fogDuel = scene.fog, fogSlum = new THREE.Fog(0xd2b890, 14, 120), bgSlum = new THREE.Color(0xd8c3a0), fogSal = new THREE.Fog(0x2a1c10, 14, 50), bgSal = new THREE.Color(0x0e0905);
+const fogDuel = scene.fog, fogSlum = new THREE.Fog(0xd2b890, 14, 120), bgSlum = new THREE.Color(0xd8c3a0), fogSal = new THREE.Fog(0x4a3822, 12, 75), bgSal = new THREE.Color(0x0e0905);
 const monoLight = new THREE.PointLight(0xff3a22, 14, 12, 1.3); slum.add(monoLight);
 const slumSun = new THREE.DirectionalLight(0xffdcae, 2.6); slumSun.position.set(-30, 40, 24); slumSun.castShadow = true; slumSun.shadow.mapSize.set(2048, 2048);
 { const c = slumSun.shadow.camera; c.left = -40; c.right = 40; c.top = 50; c.bottom = -50; c.near = 1; c.far = 160; slumSun.shadow.bias = -.0006; slumSun.shadow.normalBias = .04; }
@@ -1512,7 +1513,6 @@ slum.add(slumSun, slumSun.target); slumSun.target.position.set(0, 0, 10);
 slum.add(new THREE.HemisphereLight(0xfff0d6, 0x7a5a3a, 1.35));
 const fireLight = new THREE.PointLight(0xff8a30, 18, 14, 1.5); slum.add(fireLight);
 const carryLamp = new THREE.PointLight(0xffd7a0, 2.4, 9, 1.6); slum.add(carryLamp);
-const salLights = []; let salDust = null;
 function setWorld(w) {
   duel.visible = w === 'duel'; slum.visible = w === 'slum'; saloon.visible = w === 'saloon'; throne.visible = w === 'throne'; if (w === 'throne') { scene.fog = fogThr; scene.background = bgThr; sunLight.visible = hemi.visible = false; fill.intensity = 0; curCols = throneCols; renderer.toneMappingExposure = 1.02; return; }
   if (w === 'dark') { scene.fog = null; scene.background = new THREE.Color(0); sunLight.visible = hemi.visible = false; fill.intensity = 0; return; }
@@ -1671,6 +1671,16 @@ function updateCivs(dt) {
     for (let k = 0; k < 2; k++) { const a = A.arms[k]; a.rotation.x = a.userData.base + Math.sin(A.t * 1.1 + k * 3 + i) * .035; }
   }
 }
+const boneM = new THREE.MeshStandardMaterial({ color: 0x9c8e6e, roughness: .8 });
+function boneHand(piv, sx) {             // 해골 손: 손목뼈 · 손허리뼈 · 손가락 마디마다 뼈와 관절
+  const h = new THREE.Group(); h.position.set(0, -.5, -.02); piv.add(h);
+  const bone = (a, b, r) => { const d = b.clone().sub(a), l = d.length(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); const m = new THREE.Mesh(new THREE.CylinderGeometry(r * .8, r * .85, l, 7), boneM); m.position.copy(a).lerp(b, .5); m.quaternion.copy(q); m.castShadow = true; h.add(m); for (const p of [a, b]) { const e = new THREE.Mesh(new THREE.SphereGeometry(r * 1.28, 8, 6), boneM); e.position.copy(p); h.add(e); } };
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  for (const [x, z, r] of [[-.026, -.03, .016], [.0, -.036, .017], [.026, -.03, .015], [-.014, -.012, .015], [.014, -.012, .015]]) { const c = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), boneM); c.position.set(x, 0, z); h.add(c); }
+  [-.042, -.014, .014, .042].forEach((x, i) => { const L = [.88, 1, .97, .78][i]; let p = V3(x * .55, 0, 0), a = .1; const n = V3(x, .012, .075); bone(p, n, .0085); p = n; for (const l of [.045, .03, .022]) { a += .42; const q = V3(p.x + x * .04, p.y - Math.sin(a) * l * L, p.z + Math.cos(a) * l * L); bone(p, q, .0076); p = q; } });
+  { let p = V3(-sx * .026, 0, -.012); for (const q of [V3(-sx * .062, -.012, .026), V3(-sx * .074, -.03, .058), V3(-sx * .07, -.046, .082)]) { bone(p, q, .0088); p = q; } }
+  for (const x of [-.013, .013]) bone(V3(x, .0, -.05), V3(x * 1.1, .02, -.15), .0095); h.scale.setScalar(1.12);
+}
 function makeNpc(o = {}) {
   if (!o.skull) return enemyTpl.civ ? makeNpcModel(o) : makeCivilian(o);
   const g = new THREE.Group(), skin = M(o.skin ?? SKIN[(Math.random() * 3) | 0], .9), cl = M(o.cloth ?? CLOTH[(Math.random() * CLOTH.length) | 0], .95), pants = M(o.pants ?? 0x3a3f4a, .95), hatM = M(o.hat ?? 0x4a3322, .9);
@@ -1682,7 +1692,7 @@ function makeNpc(o = {}) {
   const hy = ly + (sit ? .08 : 0) + .62;
   if (o.skull && skullTpl) {
     g.bt = { armL: null, armR: null, head: null, nod: 0, mode: 'idle' };
-    for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(sx * .45, hy - .32, .02); const bn = M(0xe9e2cf, .8); box(.12, .05, .15, bn, 0, -.5, 0, piv); box(.03, .03, .1, bn, -.045, -.5, .12, piv); box(.03, .03, .12, bn, -.015, -.5, .13, piv); box(.03, .03, .12, bn, .015, -.5, .13, piv); box(.03, .03, .1, bn, .045, -.5, .12, piv); box(.04, .03, .08, bn, sx * -.08, -.5, .05, piv).rotation.y = sx * .6; g.add(piv); g.bt[sx < 0 ? 'armR' : 'armL'] = piv; }
+    for (const sx of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(sx * .45, hy - .32, .02); boneHand(piv, sx); g.add(piv); g.bt[sx < 0 ? 'armR' : 'armL'] = piv; }
     const head = new THREE.Group(); head.position.set(0, hy + .02, 0); const sk = skullHeadModel(); sk.scale.setScalar(.64); sk.position.y = .1; head.add(sk); g.add(head); g.bt.head = head;
   } else for (const sx of [-1, 1]) { const a = box(.11, .55, .12, cl, sx * .27, hy - .3, .02, g); if (o.armsFwd) { a.rotation.x = -1.0; a.position.set(sx * .27, hy - .22, .2); } }
   if (o.skull && skullTpl) { /* 모델 해골 사용 */ } else if (o.skull) {
@@ -1868,88 +1878,21 @@ function setupSlum(gMono, gHorse) {
 let slumCols = [];
 
 /* ================= 주점 ================= */
-const SAL = { x0: -9, x1: 9, z0: -8, z1: 8, H: 4.4 };
-const BAR_P = { x: -6.2, z: -1.5 };                 // 바 카운터 앞(플레이어 쪽)
-const DOOR_P = { x: 0, z: 7.4 };
+const BAR_P = { x: -5.6, z: -1.0 };                 // 바 카운터 앞(플레이어 쪽)
+const DOOR_P = { x: HALL.x1 - .6, z: HALL.door };
 let bartender = null, bartT = 0;
 const DRINKS = [
   { id: 'cognac', name: '코냑', cost: 40, perk: '최후의 저항', desc: '졌을 때 한 번 버티고 다시 결투한다', col: 0xb8651b },
   { id: 'tequila', name: '데킬라', cost: 30, perk: '평정심', desc: '퍼펙트(헤드샷) 판정이 0.08초 넓어진다', col: 0xe8d48a },
   { id: 'highball', name: '하이볼', cost: 35, perk: '취중 회피', desc: '졌을 때 50% 확률로 총알을 피하고 다시 결투한다', col: 0xd9b95a },
 ];
-function buildSaloon() {
-  const g = saloon, { x0, x1, z0, z1, H } = SAL, W = x1 - x0, D = z1 - z0;
-  salCols.length = 0;
-  const A = (a, b, c, d) => salCols.push([Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)]);
-  T_FLOOR.repeat.set(1, 1);
-  const fl = tbox(W, .3, D, mFloor, 0, -.15, 0, g, 2.2);
-  tbox(W, .3, D, mWall2, 0, H, 0, g, 2).position.y = H + .15;     // 천장
-  // 벽: 아래 판자 + 위 회반죽
-  for (const [w, d, x, z] of [[W, .3, 0, z0], [W, .3, 0, z1], [.3, D, x0, 0], [.3, D, x1, 0]]) { tbox(w, 1.3, d, mBar, x, .65, z, g, 1.3); tbox(w, H - 1.3, d, mPlaster, x, 1.3 + (H - 1.3) / 2, z, g, 2.2); }
-  // 문 쪽(z1) 개구부: 밝은 바깥
-  const out = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ color: 0xffe6b0, fog: false })); out.position.set(0, 1.4, z1 + .2); out.rotation.y = Math.PI; g.add(out);
-  const outL = new THREE.PointLight(0xffd9a0, 18, 16, 1.4); outL.position.set(0, 2.2, z1 - .8); g.add(outL);
-  for (const s of [-1, 1]) { const dr = tbox(1.2, 1.5, .08, mWall, s * .7, 1.5, z1 - .25, g, .9); dr.rotation.y = s * .25; }
-  tbox(3.2, .5, .5, mWall2, 0, 3.4, z1 - .2, g); // 문 위
-  // 창문 (밝은 면)
-  for (const [x, z, ry] of [[-3.5, z1 - .18, Math.PI], [3.5, z1 - .18, Math.PI], [x1 - .2, 3.2, -Math.PI / 2], [x1 - .2, -3.2, -Math.PI / 2], [x0 + .2, 5, Math.PI / 2]]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.5), new THREE.MeshBasicMaterial({ color: 0xffe2aa, fog: false })); w.position.set(x, 2.3, z); w.rotation.y = ry; g.add(w); const fr = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.6), mWall2); fr.position.copy(w.position); fr.position.x += Math.sin(ry) * -.01; fr.position.z += Math.cos(ry) * -.01; fr.rotation.y = ry; g.add(fr); }
-  // 들보
-  for (let i = -3; i <= 3; i++) tbox(.3, .35, D, mWall2, i * 2.6, H - .2, 0, g, 1);
-  // 2층 발코니 (양쪽 벽 따라)
-  const balY = 2.9;
-  for (const s of [-1, 1]) {
-    tbox(2.2, .25, D - 2, mFloor, s * (x1 - 1.1), balY, 0, g, 1.5);
-    for (let i = 0; i <= 14; i++) box(.07, .95, .07, mWall2, s * (x1 - 2.2), balY + .55, z0 + 1 + i * (D - 2) / 14, g); box(.09, .09, D - 2, mWall2, s * (x1 - 2.2), balY + 1.03, 0, g);
-    for (const z of [z0 + 1.1, z1 - 1.1]) tbox(.3, balY, .3, mWall2, s * (x1 - 2.2), balY / 2, z, g, 1);
-  }
-  // 뒷벽(z0) 2층 난간
-  tbox(W - 4.4, .25, 1.6, mFloor, 0, balY, z0 + .8, g, 1.5);
-  for (let i = 0; i <= 18; i++) box(.07, .95, .07, mWall2, -W / 2 + 2.2 + i * (W - 4.4) / 18, balY + .55, z0 + 1.6, g); box(W - 4.4, .09, .09, mWall2, 0, balY + 1.03, z0 + 1.6, g);
-  // 계단 (왼쪽 뒤 → 2층)
-  for (let i = 0; i < 9; i++) tbox(1.3, .2 + i * .32, .5, mWall, x1 - 3.4, (.2 + i * .32) / 2, z1 - 1.2 - i * .55, g, 1);
-  // 바 카운터 (왼쪽 벽)
-  tbox(1.3, 1.15, 9, mBar, x0 + 2.3, .575, -.5, g, 1.4); tbox(1.6, .1, 9.2, mWall2, x0 + 2.3, 1.2, -.5, g, 1.4);
-  A(x0, -5.2, x0 + 3.1, 4.3);
-  tbox(1.2, 1.2, .3, mBar, x0 + 3.3, .6, 4.1, g, 1);
-  // 뒤 선반 + 술병
-  tbox(.5, 2.8, 8.4, mWall2, x0 + .55, 1.4, -.5, g, 1.4);
-  const bcol = [0x4a7a3a, 0x7a3a1a, 0x8a5a1a, 0x3a5a2a, 0x9a6a2a, 0x2a4a2a];
-  for (const y of [1.0, 1.7, 2.4]) { box(.5, .06, 8.2, mWall, x0 + .85, y, -.5, g); for (let i = 0; i < 20; i++) { const bm = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, .32, 8), new THREE.MeshStandardMaterial({ color: bcol[(Math.random() * 6) | 0], roughness: .3, transparent: true, opacity: .92 })); bm.position.set(x0 + .85, y + .19, -4.4 + i * .4 + rnd(-.05, .05)); bm.castShadow = true; g.add(bm); const nk = new THREE.Mesh(new THREE.CylinderGeometry(.025, .03, .12, 6), bm.material); nk.position.set(bm.position.x, y + .41, bm.position.z); g.add(nk); } }
-  // 바텐더 (해골)
-  bartender = makeNpc({ skull: true, vest: 1, cloth: 0xe8e2d2, hat: null }); bartender.position.set(x0 + 1.4, 0, -1.5); bartender.rotation.y = Math.PI / 2; bartender.children.forEach(() => { }); g.add(bartender);
-  const bt = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .03, 10), M(0x1b1410, .9)); bt.position.set(0, 2.08, 0); bt.userData.bowler = true;
+let hall = null; const BART_Y = .34;        // 바 안쪽 발판 높이
+function buildSaloon() {                // 공간은 saloon.js, 움직이는 것은 해골 바텐더뿐
+  hall = buildHall(saloon); salCols.length = 0; salCols.push(...hall.cols);
+  bartender = makeNpc({ skull: true, vest: 1, cloth: 0xe8e2d2, hat: null }); bartender.position.set(-7.8, BART_Y, BAR_P.z); bartender.rotation.y = Math.PI / 2; saloon.add(bartender);
   if (bartender.bt) {
-    bartender.glass = box(.07, .11, .07, M(0xcfe8f0, .1), 0, -.45, .1, bartender.bt.armL); bartender.rag = box(.05, .1, .09, M(0xd8d0c0, .9), 0, -.45, .1, bartender.bt.armR); }
-  else { const brim = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .03, 10), M(0x1b1410, .9)); brim.position.set(0, 1.9, 0); bartender.add(brim); const cr = new THREE.Mesh(new THREE.SphereGeometry(.15, 8, 6, 0, 7, 0, 1.6), M(0x1b1410, .9)); cr.position.set(0, 1.9, 0); bartender.add(cr); bartender.glass = box(.08, .12, .08, M(0xcfe8f0, .1), .1, 1.4, .3, bartender); }
-  // 의자, 탁자, 손님
-  for (let i = 0; i < 5; i++) { const sx = x0 + 4.3, sz = -3.5 + i * 1.7; const st = new THREE.Mesh(new THREE.CylinderGeometry(.22, .2, .6, 8), mWall); st.position.set(sx, .3, sz); st.castShadow = true; g.add(st); }
-  { const n = makeNpc({ sit: true, talk: true, look: 1 }); n.position.set(x0 + 4.3, .35, -1.8); n.rotation.y = -Math.PI / 2; g.add(n); const n2 = makeNpc({ sit: true, talk: true, look: -1 }); n2.position.set(x0 + 4.3, .35, .9); n2.rotation.y = -Math.PI / 2; g.add(n2); }
-  const tables = [[3.8, -2.6], [4.2, 2.8], [-1.2, -4.6], [-1.5, 3.6]];
-  for (const [tx, tz] of tables) {
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, .08, 12), mWall); top.position.set(tx, .85, tz); top.castShadow = true; g.add(top);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.08, .12, .85, 6), mWall2); leg.position.set(tx, .42, tz); g.add(leg); A(tx - .95, tz - .95, tx + .95, tz + .95);
-    for (const a of [0, 1.6, 3.2, 4.8]) { const cx = tx + Math.sin(a) * 1.25, cz = tz + Math.cos(a) * 1.25; tbox(.5, .08, .5, mWall, cx, .5, cz, g, .8); tbox(.5, .55, .08, mWall, cx + Math.sin(a) * .22, .8, cz + Math.cos(a) * .22, g, .8).rotation.y = a; if (Math.random() < .75) { const n = makeNpc({ sit: true, talk: true, look: Math.random() < .5 ? 1 : -1, hat: [0x4a3322, 0x2a2a2a, 0x6a4a2a][(Math.random() * 3) | 0] }); n.position.set(cx, .4, cz); n.rotation.y = a + Math.PI; g.add(n); } }
-    for (let i = 0; i < 3; i++) box(.18, .26, .01, M(0xf0ead8, 1), tx + rnd(-.3, .3), .9, tz + rnd(-.3, .3), g).rotation.x = -Math.PI / 2;
-  }
-  // 피아노
-  tbox(.9, 1.5, 2.2, mWall2, x1 - .7, .75, -4.2, g, 1.2); box(.4, .08, 2.1, M(0xe9e2cf, .6), x1 - 1.3, 1.1, -4.2, g); A(x1 - 1.4, -5.4, x1, -3);
-  const pn = makeNpc({ sit: true, hat: 0x222222 }); pn.position.set(x1 - 2.0, .35, -4.2); pn.rotation.y = Math.PI / 2; g.add(pn);
-  // 술통
-  for (const [bx, bz] of [[x1 - .6, 0.2], [x1 - .7, 1.2], [x0 + 3, 6.8]]) { barrel(g, bx, bz); salCols.push(colliders.pop()); }
-  // 그림 액자, 사슴머리 대신 액자
-  for (const [x, y, z, ry] of [[x0 + .2, 2.6, 5.2, Math.PI / 2], [-3, 2.4, z0 + .2, 0], [3.4, 2.4, z0 + .2, 0]]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(1.0, .75), new THREE.MeshStandardMaterial({ color: 0x6a5a3a })); f.position.set(x, y, z); f.rotation.y = ry; g.add(f); const p = new THREE.Mesh(new THREE.PlaneGeometry(.8, .55), new THREE.MeshBasicMaterial({ color: [0x7a8f9a, 0x9a7a4a, 0x6a7a4a][(Math.random() * 3) | 0] })); p.position.copy(f.position); p.position.x += Math.sin(ry) * .01; p.position.z += Math.cos(ry) * .01; p.rotation.y = ry; g.add(p); }
-  // 랜턴 + 조명
-  for (const [lx, lz] of [[-2.2, -2.2], [2.5, 1.5], [-3, 4], [2, -5.5], [-4.6, -2]]) {
-    const ln = new THREE.Group(); ln.position.set(lx, H - .9, lz); g.add(ln);
-    box(.02, 1.0, .02, mIron, 0, .75, 0, ln); const body = new THREE.Mesh(new THREE.CylinderGeometry(.14, .17, .34, 8), new THREE.MeshBasicMaterial({ color: 0xffd58a, fog: false })); ln.add(body); box(.38, .06, .38, mIron, 0, .22, 0, ln);
-    const l = new THREE.PointLight(0xffb866, 9, 11, 1.5); l.position.set(lx, H - 1.0, lz); g.add(l); salLights.push(l);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(1.5, H - .9, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: .022, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide, fog: false })); cone.position.set(lx, (H - .9) / 2 - .1, lz); cone.rotation.x = Math.PI; g.add(cone);
-  }
-  { const N = 180, pg = new THREE.BufferGeometry(), pa = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pa[i * 3] = rnd(x0 + 1, x1 - 1); pa[i * 3 + 1] = rnd(.3, H - .3); pa[i * 3 + 2] = rnd(z0 + 1, z1 - 1); } pg.setAttribute('position', new THREE.BufferAttribute(pa, 3));
-    const pm = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffe0a8, size: .03, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending })); pm.frustumCulled = false; g.add(pm); salDust = pm; salDust.userData.H = H; }
-  g.add(new THREE.HemisphereLight(0xffe3b8, 0x5a3a20, .9));
-  A(x0 - 1, z0 - 1, x0, z1 + 1); A(x1, z0 - 1, x1 + 1, z1 + 1); A(x0 - 1, z0 - 1, x1 + 1, z0); A(x0 - 1, z1 + .1, x1 + 1, z1 + 1);
-  A(x1 - 4.2, 2.2, x1 - 2.6, 7);   // 계단
+    const gl = new THREE.Mesh(new THREE.LatheGeometry([[.001, 0], [.034, 0], [.04, .1], [.036, .1], [.031, .014], [.001, .014]].map(p => new THREE.Vector2(p[0], p[1])), 18), new THREE.MeshStandardMaterial({ color: 0xe4efec, roughness: .06, transparent: true, opacity: .4, depthWrite: false })); gl.position.set(0, -.57, .07); gl.rotation.x = .9; bartender.bt.armL.add(gl); bartender.glass = gl;
+    const rg = new THREE.PlaneGeometry(.2, .2, 14, 14), p = rg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y); p.setZ(i, -r * r * 5.5 + Math.sin(x * 70 + y * 25) * .008 + Math.cos(y * 62) * .006); } rg.computeVertexNormals(); const rag = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: 0xb9ad92, roughness: 1, side: THREE.DoubleSide })); rag.position.set(0, -.525, .08); rag.rotation.x = -1.35; rag.castShadow = true; bartender.bt.armR.add(rag); bartender.rag = rag; }
 }
 const salCols = [];
 
@@ -2043,7 +1986,7 @@ function updateHud() {
 }
 function startSaloon() {
   phase = 'saloon'; setWorld('saloon'); cine(false); $('end').classList.remove('on'); $('tut').classList.remove('on'); $('dead').style.opacity = 0;
-  roam.x = 0; roam.z = 5.2; roam.yaw = Math.atan2(-(BAR_P.x - roam.x), -(BAR_P.z - roam.z)) * .5; roam.pitch = 0;
+  roam.x = 2.3; roam.z = -7.6; roam.yaw = Math.atan2(-(.9 - roam.x), -(4 - roam.z)); roam.pitch = .06; hall.shadowOnce();
   fadeTo(0, 1800); $('hint').classList.remove('on'); $('roundHud').textContent = '주 점'; $('roundHud').classList.add('on'); updateHud();
   sfxBell();
   if (AC) musicGain.gain.setTargetAtTime(.7, AC.currentTime, 1.5);
@@ -2051,14 +1994,14 @@ function startSaloon() {
 function updateSaloon(dt) {
   if (phase === 'shop' || phase === 'sdlg') { /* 시점 고정, 바텐더만 바라봄 */ }
   else {
-    moveRoam(dt); roam.x = clamp(roam.x, -8.6, 8.6); roam.z = clamp(roam.z, -7.4, 7.3);
-    const nearBar = roam.x < -3.0 && Math.abs(roam.z - BAR_P.z) < 3.4, nearDoor = roam.z > 5.8 && Math.abs(roam.x) < 2.2;
+    moveRoam(dt); roam.x = clamp(roam.x, HALL.x0 + .4, HALL.x1 - .4); roam.z = clamp(roam.z, HALL.z0 + .4, HALL.z1 - .4);
+    const nearBar = roam.x < -3.9 && Math.abs(roam.z - BAR_P.z) < 2.8, nearDoor = roam.x > 6.6 && Math.abs(roam.z - DOOR_P.z) < 1.7;
     $('prompt').textContent = nearBar ? 'E  —  바텐더' : nearDoor ? 'E  —  나간다' : ''; $('prompt').classList.toggle('on', nearBar || nearDoor);
     saloon.userData.near = nearBar ? 'bar' : nearDoor ? 'door' : '';
   }
   const eye = new THREE.Vector3(roam.x, 1.65 + Math.sin(roam.bob) * .035, roam.z);
-  if (phase === 'shop' || phase === 'sdlg') { const bp = bartender.position; setCam(new THREE.Vector3(bp.x + 3.2, 1.75, bp.z + .6), new THREE.Vector3(bp.x, 1.05, bp.z), 40); } else setCam(eye, eye.clone().add(lookDir(roam.yaw, roam.pitch)), 70);
-  bartender.rotation.y = Math.atan2(roam.x - bartender.position.x, roam.z - bartender.position.z) * .5 + Math.PI / 4; bartender.position.y = Math.sin(T * 1.8) * .01;
+  if (phase === 'shop' || phase === 'sdlg') { const bp = bartender.position; setCam(new THREE.Vector3(bp.x + 3.2, 1.95, bp.z + .7), new THREE.Vector3(bp.x, 1.28, bp.z), 40); } else setCam(eye, eye.clone().add(lookDir(roam.yaw, roam.pitch)), 70);
+  bartender.rotation.y = Math.atan2(roam.x - bartender.position.x, roam.z - bartender.position.z) * .5 + Math.PI / 4; bartender.position.y = BART_Y + Math.sin(T * 1.8) * .01;
   if (bartender.bt) {                  // 바텐더 동작: 잔 닦기(평상시) → 손님을 맞이(상점) → 끄덕임(구매)
     const T = bartT += dt * NPC_K, b = bartender.bt, shop = phase === 'shop' || phase === 'sdlg', near = !shop && Math.hypot(roam.x - bartender.position.x, roam.z - bartender.position.z) < 4.2; b.nod = Math.max(0, b.nod - dt * 1.6);
     const wipe = Math.sin(T * 4.2), L = (v, a, k) => v + (a - v) * clamp(dt * k, 0, 1);
@@ -2067,8 +2010,7 @@ function updateSaloon(dt) {
     const yawT = shop || near ? 0 : Math.sin(T * .5) * .55, pitT = (shop ? .12 : near ? .05 : .22 + Math.sin(T * 1.3) * .05) + Math.sin(b.nod * Math.PI) * .45;
     b.head.rotation.y = L(b.head.rotation.y, yawT, 4); b.head.rotation.x = L(b.head.rotation.x, pitT, 8); b.head.rotation.z = Math.sin(T * .9) * .05;
   }
-  salLights.forEach((l, i) => l.intensity = 9 + Math.sin(T * 3 + i * 2) * .7 + Math.sin(T * 11 + i * 5) * .25);
-  if (salDust) { const a = salDust.geometry.attributes.position; for (let i = 0; i < a.count; i++) { a.array[i * 3 + 1] += Math.sin(T * .6 + i) * .0016 - .0004; a.array[i * 3] += Math.sin(T * .3 + i * 1.7) * .0012; if (a.array[i * 3 + 1] < .2) a.array[i * 3 + 1] = salDust.userData.H - .4; } a.needsUpdate = true; }
+  hall.update(cam); vqTick();
 }
 function openShop() {
   phase = 'shop'; document.exitPointerLock && document.exitPointerLock(); $('prompt').classList.remove('on'); renderShop(''); $('shop').classList.add('on'); sfxLeather();
@@ -2106,7 +2048,7 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'KeyQ') refuseSmoke();
   if ((e.code === 'Enter' || e.code === 'Space') && (phase === 'pact' || phase === 'sdlg')) { e.preventDefault(); dlgNext(); }
-  if (e.code === 'Escape' && phase === 'shop') closeShop();
+  if (e.code === 'Escape' && phase === 'shop') { closeShop(); e.stopImmediatePropagation(); }     // 상점만 닫고 멈춤 화면은 띄우지 않는다
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('mousemove', e => {
@@ -2272,9 +2214,10 @@ function buildThrone() {
     if (elfGLB.animations && elfGLB.animations.length) { thr.mixer = new THREE.AnimationMixer(root); thr.mixer.clipAction(elfGLB.animations[0]).play(); }
     const el = new THREE.PointLight(0xfff0dc, 2.5, 8, 1.8); el.position.set(.6, 2.6, 2.4); thr.tg.add(el); }
 }
-function throneWarm() {                 // 계곡의 셰이더·텍스처를 미리 올려 둔다 → 처음 들어갈 때 끊기지 않게
+function placeWarm() {                 // 계곡의 셰이더·텍스처를 미리 올려 둔다 → 처음 들어갈 때 끊기지 않게
   const v = [duel, slum, saloon, throne].map(g => g.visible), S = [scene.fog, scene.background, sunLight.visible, hemi.visible, fill.intensity, curCols, renderer.toneMappingExposure, cam.position.clone(), cam.quaternion.clone(), cam.fov];
   setWorld('throne'); cam.position.set(VSTART.x, floorY(VSTART.x, VSTART.z) + 1.65, VSTART.z); cam.lookAt(0, 3, 0); cam.updateMatrixWorld(true); thr.v.shadowOnce(); thr.v.update(0, cam); if (composer) composer.render(0); else renderer.render(scene, cam);
+  setWorld('saloon'); fill.intensity = 0; hall.envFrom(renderer, scene); cam.position.set(1.6, 1.65, -8.3); cam.lookAt(-.6, 2, 4); cam.updateMatrixWorld(true); hall.shadowOnce(); hall.update(cam); if (composer) composer.render(0); else renderer.render(scene, cam);
   [duel, slum, saloon, throne].forEach((g, i) => g.visible = v[i]); [scene.fog, scene.background, sunLight.visible, hemi.visible, fill.intensity, curCols, renderer.toneMappingExposure] = S; cam.position.copy(S[7]); cam.quaternion.copy(S[8]); cam.fov = S[9]; cam.updateProjectionMatrix();
 }
 /* 계곡에서만: 컴퓨터가 버거워하면 그리는 해상도를 한 단계씩 낮춰 부드러움을 지킨다. 나가면 원래대로 */
@@ -2366,38 +2309,39 @@ function startOwnerEnding() {
   if (!cust) {
     cust = makeEnemy('cust'); cust.gun.visible = false; cust.npc = { t: 0, seed: 1, ph: 0, moving: false, talk: false, look: 0, sit: false, path: null, wp: 0, pause: 0, speed: 1 };
     saloon.add(cust);
-    const BL = { x: -6.45, y: 1.255, z: 1.9 };
+    const BL = OWN.glass;
     ownGlass = new THREE.Group(); ownGlass.position.set(BL.x, BL.y, BL.z); saloon.add(ownGlass);
     const gm = new THREE.Mesh(new THREE.CylinderGeometry(.045, .036, .1, 14, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xdfeef2, transparent: true, opacity: .35, roughness: .05, side: THREE.DoubleSide })); gm.position.y = .05; ownGlass.add(gm);
-    const gb = new THREE.Mesh(new THREE.CylinderGeometry(.037, .037, .008, 14), new THREE.MeshPhysicalMaterial({ color: 0xdfeef2, transparent: true, opacity: .5 })); ownGlass.add(gb);
+    const gb = new THREE.Mesh(new THREE.CylinderGeometry(.037, .037, .008, 14), new THREE.MeshPhysicalMaterial({ color: 0xdfeef2, transparent: true, opacity: .5 })); gb.material = new THREE.MeshStandardMaterial({ color: 0x8a9490, roughness: .7, transparent: true, opacity: .25 }); ownGlass.add(gb);
     ownLiquid = new THREE.Mesh(new THREE.CylinderGeometry(.04, .034, .1, 14), new THREE.MeshStandardMaterial({ color: 0xb8651b, roughness: .2, transparent: true, opacity: .92, emissive: 0x3a1a04 })); ownLiquid.position.y = .005; ownLiquid.scale.y = .001; ownGlass.add(ownLiquid);
     ownStream = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, 1, 6), new THREE.MeshStandardMaterial({ color: 0xc8731f, transparent: true, opacity: .9, emissive: 0x3a1a04 })); ownStream.visible = false; saloon.add(ownStream);
     if (bottlesGLB) { let src = null; bottlesGLB.scene.traverse(o => { if (o.name && o.name.includes(BOTTLE_OF.cognac) && !src) src = o; }); if (src) { const c = src.clone(true); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(1); c.traverse(o => { if (o.isMesh && /cork|seal/.test((o.material && o.material.name) || '')) o.visible = false; });
       const w = new THREE.Group(); c.position.y = -.15 + .15; w.add(c); ownBottle = w; saloon.add(w); } }
   }
-  cust.visible = true; cust.position.set(0, 0, 6.6); cust.rotation.y = Math.atan2(-3, -2); cust.npc.t = 0; ownGlass.position.x = OWN.glass.x; ownLiquid.scale.y = .001; ownLiquid.position.y = .005; if (ownBottle) ownBottle.visible = false; ownStream.visible = false;
+  cust.visible = true; cust.position.set(8.3, 0, -.6); cust.rotation.y = -Math.PI / 2; hall.shadowOnce(); cust.npc.t = 0; ownGlass.position.x = OWN.glass.x; ownLiquid.scale.y = .001; ownLiquid.position.y = .005; if (ownBottle) ownBottle.visible = false; ownStream.visible = false;
   fadeTo(0, 1800); setTimeout(() => say('이 주점은 이제 네 것이다.', 4500, true), 1500);
   if (AC) musicGain.gain.setTargetAtTime(.75, AC.currentTime, 1.5);
 }
-const OWN = { cam: new THREE.Vector3(-7.45, 1.62, .9), glass: new THREE.Vector3(-6.45, 1.255, 1.9), stand: new THREE.Vector3(-5.25, 0, 2.35) };
+const OWN = { cam: new THREE.Vector3(-7.75, 1.66, .35), glass: new THREE.Vector3(-6.55, 1.255, 1.2), stand: new THREE.Vector3(-4.9, 0, 1.2) };
 function updateOwner(dt) {
   ownT += dt; const t = ownT;
   // 손님이 문에서 걸어와 바 앞에 선다
-  const walk = clamp((t - 3) / 7, 0, 1), P = [[0, 6.6], [-1.5, 5], [-3.6, 3.6], [-5.25, 2.35]], seg = walk * (P.length - 1), i0 = Math.min(P.length - 2, seg | 0), f = seg - i0;
+  const walk = clamp((t - 1.5) / 8.5, 0, 1), P = [[8.3, -.6], [3.4, -1.25], [-1.6, -.9], [-4.9, 1.2]], seg = walk * (P.length - 1), i0 = Math.min(P.length - 2, seg | 0), f = seg - i0;
   const nx = lerp(P[i0][0], P[i0 + 1][0], f), nz = lerp(P[i0][1], P[i0 + 1][1], f);
-  const N = cust.npc; if (walk < 1 && t > 3) { const dx = nx - cust.position.x, dz = nz - cust.position.z; if (Math.hypot(dx, dz) > .001) { let da = Math.atan2(dx, dz) - cust.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); cust.rotation.y += da * Math.min(1, dt * 5); } cust.position.x = nx; cust.position.z = nz; N.moving = true; N.ph += dt * 6.2; }
+  const N = cust.npc; if (walk < 1 && t > 1.5) { const dx = nx - cust.position.x, dz = nz - cust.position.z; if (Math.hypot(dx, dz) > .001) { let da = Math.atan2(dx, dz) - cust.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); cust.rotation.y += da * Math.min(1, dt * 5); } cust.position.x = nx; cust.position.z = nz; N.moving = true; N.ph += dt * 6.2; }
   else { N.moving = false; if (t > 10.5) { let da = -Math.PI / 2 - cust.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); cust.rotation.y += da * Math.min(1, dt * 4); } }
   cust.soldierUpdate(dt);
   // 카메라: 바 안쪽(주인 자리)에서 손님과 잔을 본다
-  const lookAt = new THREE.Vector3(-4.6, 1.3, 2.3).lerp(new THREE.Vector3(OWN.glass.x + .5, 1.15, OWN.glass.z + .15), clamp((t - 9) / 3, 0, 1));
-  if (t < 3) lookAt.set(-3, 1.3, 4.0);
+  const lookAt = new THREE.Vector3(-4.6, 1.35, 1.0).lerp(new THREE.Vector3(OWN.glass.x + .5, 1.15, OWN.glass.z + .15), clamp((t - 9) / 3, 0, 1));
+  if (t < 9) lookAt.set(-4.6, 1.35, lerp(-.1, 1.0, clamp((t - 4) / 5, 0, 1)));
   setCam(OWN.cam.clone().add(new THREE.Vector3(Math.sin(T * .7) * .01, Math.sin(T * 1.1) * .008, 0)), lookAt, 52 - 8 * clamp((t - 10) / 3, 0, 1));
   if (t > 10.6 && t < 10.7 && !updateOwner.s1) { updateOwner.s1 = true; }
+  hall.update(cam);
   // 병: 들어올림 → 기울여 따름 → 내려놓음
   if (ownBottle) {
     const u0 = clamp((t - 11.5) / 1.4, 0, 1), pr = clamp((t - 12.9) / 3.0, 0, 1), u2 = clamp((t - 16.0) / 1.3, 0, 1), E = x => x * x * (3 - 2 * x);
     ownBottle.visible = t > 11.2 && t < 17.8; const up = E(u0) * (1 - E(u2)), tilt = E(clamp((t - 12.6) / 1.0, 0, 1)) * (1 - E(clamp((t - 15.8) / .9, 0, 1))) * 1.75;
-    const rest = new THREE.Vector3(-6.9, 1.255, 1.35), over = new THREE.Vector3(OWN.glass.x - .13, 1.255 + .24, OWN.glass.z);
+    const rest = new THREE.Vector3(-6.75, 1.255, .7), over = new THREE.Vector3(OWN.glass.x - .13, 1.255 + .24, OWN.glass.z);
     ownBottle.position.copy(rest).lerp(over, up); ownBottle.rotation.set(0, 0, -tilt); ownBottle.rotation.order = 'XYZ';
     const stream = pr > 0 && pr < 1 && tilt > 1.2; ownStream.visible = stream;
     if (stream) { const neck = ownBottle.localToWorld(new THREE.Vector3(0, .31, 0)); const gTop = ownGlass.position.y + .002 + ownLiquid.scale.y * .1; const len = Math.max(.01, neck.y - gTop); ownStream.scale.set(1, len, 1); ownStream.position.set(OWN.glass.x, gTop + len / 2, OWN.glass.z); }
@@ -2405,11 +2349,10 @@ function updateOwner(dt) {
     if (t > 12.9 && !updateOwner.s2) { updateOwner.s2 = true; if (AC) noiseBurst(AC.currentTime, 2.8, 900, 2600, .05); }
   }
   // 잔을 미끄러뜨려 건넨다
-  if (t > 17.2) { const s = ease(clamp((t - 17.2) / 1.0, 0, 1)); ownGlass.position.x = lerp(OWN.glass.x, -5.7, s); if (!updateOwner.s3 && s > .95) { updateOwner.s3 = true; sfxClinkGlass(); } }
+  if (t > 17.2) { const s = ease(clamp((t - 17.2) / 1.0, 0, 1)); ownGlass.position.x = lerp(OWN.glass.x, -6.0, s); if (!updateOwner.s3 && s > .95) { updateOwner.s3 = true; sfxClinkGlass(); } }
   if (t > 19.0 && !updateOwner.s4) { updateOwner.s4 = true; }
   if (t > 21.5 && !updateOwner.s5) { updateOwner.s5 = true; fadeTo(1, 2600); }
   if (t > 25 && !updateOwner.s6) { updateOwner.s6 = true; showEnding('hedĕra', '— 끝 —'); }
-  salLights.forEach((l, i) => l.intensity = 9 + Math.sin(T * 3 + i * 2) * .7 + Math.sin(T * 11 + i * 5) * .25);
 }
 
 /* ---- loop ---- */
@@ -2489,7 +2432,7 @@ let ready = false;
     const [det, rev, mono, skl, horse, gcig, ghand, gbot, gknight, gelf] = await Promise.all([loadGLB('./models/detective_rigged.glb', 'd'), loadGLB('./models/revolver.glb', 'r').catch(() => null), loadGLB('./models/monolith.glb', 'm'), loadGLB('./models/skull.glb', 'k'), Promise.all([loadGLB('./models/outlaw.glb', 'h'), loadGLB('./models/gunslinger.glb', 'g'), loadGLB('./models/civilian.glb', 'v').catch(() => null), loadGLB('./models/merchant_a.glb', 'p').catch(() => { prog.p = 1; return null; }), loadGLB('./models/merchant_b.glb', 'q').catch(() => { prog.q = 1; return null; }), loadGLB('./models/thief.glb', 't').catch(() => { prog.t = 1; return null; }), loadGLB('./models/dagger.glb', 'y').catch(() => { prog.y = 1; return null; }), loadGLB('./models/bomb.glb', 'z').catch(() => { prog.z = 1; return null; }), loadGLB('./models/hands.glb', 'w').catch(() => { prog.w = 1; return null; }), loadGLB('./models/cowboy_hat.glb', 'o').catch(() => { prog.o = 1; return null; })]), loadGLB('./models/cigarette.glb', 'c').catch(() => null), loadGLB('./models/demon_hand.glb', 'x').catch(() => null), loadGLB('./models/bottles.glb', 'b').catch(() => { prog.b = 1; return null; }), loadGLB('./models/knight.glb', 'n').catch(() => { prog.n = 1; return null; }), loadGLB('./models/elf.glb', 'e').catch(() => { prog.e = 1; return null; })]);
     bottlesGLB = gbot; knightGLB = gknight; elfGLB = gelf; daggerGLB = horse[6]; bombGLB = horse[7]; handsGLB = horse[8]; hatGLB = horse[9];
     prepDetective(det); if (rev) setupRevolver(rev); skullTpl = skl; enemyTpl.outlaw = horse[0]; enemyTpl.skull = horse[0]; enemyTpl.cust = horse[0]; enemyTpl.boss = horse[1]; if (horse[5]) enemyTpl.thief = horse[5]; if (horse[2]) enemyTpl.civ = horse[2]; if (horse[3] && horse[4]) { enemyTpl.civ = horse[3]; enemyTpl.civ2 = horse[4]; merchants = true; } buildActorsLate(); setupSlum(mono, null); setupSmokeAssets(gcig, ghand);
-    bfWarm(); buildThrone(); throneWarm(); ready = true; $('loadmsg').textContent = MOBILE ? '터 치 하 여 시 작' : '클 릭 하 여 시 작'; if (MOBILE) $('startSub').textContent = '가로 모드 · 소리 켜기 권장';
+    bfWarm(); buildThrone(); placeWarm(); ready = true; $('loadmsg').textContent = MOBILE ? '터 치 하 여 시 작' : '클 릭 하 여 시 작'; if (MOBILE) $('startSub').textContent = '가로 모드 · 소리 켜기 권장';
   } catch (e) { console.error(e); $('loadmsg').textContent = '모델 로딩 실패: ' + e.message; }
 })();
 
@@ -2557,7 +2500,7 @@ addEventListener('keyup', e => { if (e.code === 'Space') qdUp('key', e.timeStamp
 addEventListener('mousedown', e => { if (e.button === 0) qdDown('mouse'); });
 addEventListener('mouseup', e => { if (e.button === 0) qdUp('mouse', e.timeStamp - PZ.off); });
 addEventListener('blur', () => { if (phase !== 'title') menuOpen(); });      // 다른 창으로 가면 멈춘다
-window.__dbg = { VQ, renderer, set cycle2(v) { cycle = v; }, duel, enemies, thr, startPact, acceptPact, startThrone, setCam, walkable, floorY, KC, KCAM, get fallT() { return fallT; }, menuOpen, menuClose, winNext, keys, NAV, navBuild, navFree, navPath, npcs, npcWalk, slum, colliders, setWorld, qdRhythm, finish: typeof endDuel === 'function' ? endDuel : null, get salon() { return saloon; }, get bartender() { return bartender; }, HAT, set hf2(v) { hiddenFight = v; }, get hf2() { return hiddenFight; }, scene, cam, bloodPool, BL, get enemy() { return enemy; }, DH, demonPose, HAND_SNAP, FACE, VM_POSE, get parryBuf() { return parryBuf; }, set perk0(v) { perk = v; drinkT = DRINK_LEN * .55; }, THREE, renderer, vm, fanPose, vmScene, HAND, VM_R, handPose, BF, bfKey, bfTarget, bfUpdate, bfBadges, startAim, set pact(v) { pact = v; }, get pact() { return pact; }, startOwnerEnding, get hf() { return hiddenFight; }, set hf(v) { hiddenFight = v; }, get ownT() { return ownT; }, set ownT(v) { ownT = v; }, showEnding, refuseSmoke, startPact, acceptPact, get dlgOn() { return $('pact').classList.contains('on'); }, enemies, startStandoff, set hd(v) { hiddenDone = v; }, hitPart(kind, side = 1) { const nm = { head: 'Head', chest: 'Spine2', belly: 'Spine', arm: side > 0 ? 'LeftForeArm' : 'RightForeArm', leg: side > 0 ? 'LeftLeg' : 'RightLeg' }[kind]; const w = enemy.B[nm].getWorldPosition(new THREE.Vector3()); if (kind === 'head') w.y += .1; enemy.rotation.set(0, enemy.rotation.y, 0); partHitFx({ kind, name: kind === 'arm' ? (side > 0 ? 'armL' : 'armR') : kind, side, world: w, dmg: 1 }); }, get npcs() { return npcs; }, LOADCAM, DRUM, set shotT(v) { shotT = v; }, gbox() { const b = new THREE.Box3(); player.gun.updateMatrixWorld(true); const inv = player.gun.matrixWorld.clone().invert(); player.gun.traverse(o => { if (o.geometry) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.union(bb); } }); return [b.min.toArray(), b.max.toArray()]; }, probe() { const V = v => v.toArray().map(x => +x.toFixed(2)); return { gun: V(player.gun.getWorldPosition(new THREE.Vector3())), arm: V(player.gunArm.getWorldPosition(new THREE.Vector3())), cam: V(cam.position), look: V(camLook), pl: V(player.position), rot: player.rotation.y }; }, resetWorld, set cycle(v) { cycle = v; }, raise(r) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, r); }, tell(v) { enemy.tell = v; }, draw() { drawGun(player); player.gunArm.rotation.x = -1.5; }, get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, get qd() { return QD; }, inp, qdDown, qdUp, qdStart, qdReset, set perk2(v) { perk = v; perkUsed = false; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, startThrone, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, startAim, skip() { shotIdx = shotList.length - 1; shotT = 0; } };
+window.__dbg = { get hall() { return hall; }, get bartender() { return bartender; }, blockedAt, HALL, VQ, renderer, set cycle2(v) { cycle = v; }, duel, enemies, thr, startPact, acceptPact, startThrone, setCam, walkable, floorY, KC, KCAM, get fallT() { return fallT; }, menuOpen, menuClose, winNext, keys, NAV, navBuild, navFree, navPath, npcs, npcWalk, slum, colliders, setWorld, qdRhythm, finish: typeof endDuel === 'function' ? endDuel : null, get salon() { return saloon; }, get bartender() { return bartender; }, HAT, set hf2(v) { hiddenFight = v; }, get hf2() { return hiddenFight; }, scene, cam, bloodPool, BL, get enemy() { return enemy; }, DH, demonPose, HAND_SNAP, FACE, VM_POSE, get parryBuf() { return parryBuf; }, set perk0(v) { perk = v; drinkT = DRINK_LEN * .55; }, THREE, renderer, vm, fanPose, vmScene, HAND, VM_R, handPose, BF, bfKey, bfTarget, bfUpdate, bfBadges, startAim, set pact(v) { pact = v; }, get pact() { return pact; }, startOwnerEnding, get hf() { return hiddenFight; }, set hf(v) { hiddenFight = v; }, get ownT() { return ownT; }, set ownT(v) { ownT = v; }, showEnding, refuseSmoke, startPact, acceptPact, get dlgOn() { return $('pact').classList.contains('on'); }, enemies, startStandoff, set hd(v) { hiddenDone = v; }, hitPart(kind, side = 1) { const nm = { head: 'Head', chest: 'Spine2', belly: 'Spine', arm: side > 0 ? 'LeftForeArm' : 'RightForeArm', leg: side > 0 ? 'LeftLeg' : 'RightLeg' }[kind]; const w = enemy.B[nm].getWorldPosition(new THREE.Vector3()); if (kind === 'head') w.y += .1; enemy.rotation.set(0, enemy.rotation.y, 0); partHitFx({ kind, name: kind === 'arm' ? (side > 0 ? 'armL' : 'armR') : kind, side, world: w, dmg: 1 }); }, get npcs() { return npcs; }, LOADCAM, DRUM, set shotT(v) { shotT = v; }, gbox() { const b = new THREE.Box3(); player.gun.updateMatrixWorld(true); const inv = player.gun.matrixWorld.clone().invert(); player.gun.traverse(o => { if (o.geometry) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.union(bb); } }); return [b.min.toArray(), b.max.toArray()]; }, probe() { const V = v => v.toArray().map(x => +x.toFixed(2)); return { gun: V(player.gun.getWorldPosition(new THREE.Vector3())), arm: V(player.gunArm.getWorldPosition(new THREE.Vector3())), cam: V(cam.position), look: V(camLook), pl: V(player.position), rot: player.rotation.y }; }, resetWorld, set cycle(v) { cycle = v; }, raise(r) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, r); }, tell(v) { enemy.tell = v; }, draw() { drawGun(player); player.gunArm.rotation.x = -1.5; }, get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, get qd() { return QD; }, inp, qdDown, qdUp, qdStart, qdReset, set perk2(v) { perk = v; perkUsed = false; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, startThrone, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, startAim, skip() { shotIdx = shotList.length - 1; shotT = 0; } };
 </script>
 </body>
 </html>

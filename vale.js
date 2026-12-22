@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-let seed = 7; const rnd = (a = 1, b) => { seed = (seed * 16807) % 2147483647; const r = (seed - 1) / 2147483646; return b === undefined ? r * a : a + (b - a) * r; };
+let seed = 7; export const reseed = v => { seed = v; };
+export const rnd = (a = 1, b) => { seed = (seed * 16807) % 2147483647; const r = (seed - 1) / 2147483646; return b === undefined ? r * a : a + (b - a) * r; };
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(hash(i, j), hash(i + 1, j), a), lerp(hash(i, j + 1), hash(i + 1, j + 1), a), b); };
@@ -44,8 +45,8 @@ export function walkable(x, z, guard) {
 }
 
 /* ---------- 텍스처 (직접 그린다) ---------- */
-function tex(w, h, f, rx = 1, ry = 1, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
-function grain(x, w, h, n, cols, r0, r1, a) { for (let i = 0; i < n; i++) { x.globalAlpha = a * rnd(.4, 1); x.fillStyle = cols[(rnd() * cols.length) | 0]; const r = rnd(r0, r1), px = rnd(w), py = rnd(h); for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { if (px + ox < -r || px + ox > w + r || py + oy < -r || py + oy > h + r) continue; x.beginPath(); x.ellipse(px + ox, py + oy, r, r * rnd(.5, 1), rnd(3), 0, 7); x.fill(); } } x.globalAlpha = 1; }
+export function tex(w, h, f, rx = 1, ry = 1, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+export function grain(x, w, h, n, cols, r0, r1, a) { for (let i = 0; i < n; i++) { x.globalAlpha = a * rnd(.4, 1); x.fillStyle = cols[(rnd() * cols.length) | 0]; const r = rnd(r0, r1), px = rnd(w), py = rnd(h); for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { if (px + ox < -r || px + ox > w + r || py + oy < -r || py + oy > h + r) continue; x.beginPath(); x.ellipse(px + ox, py + oy, r, r * rnd(.5, 1), rnd(3), 0, 7); x.fill(); } } x.globalAlpha = 1; }
 const stoneCanvas = (bump, joints) => (x, w, h) => {          // 비바람 맞은 석회암: 돌 이음매 + 얼룩 + 이끼
   x.fillStyle = bump ? '#a8a8a8' : '#ddd2ba'; x.fillRect(0, 0, w, h);
   const rows = 8, bh = h / rows;
@@ -63,14 +64,14 @@ function leafTex(cols, bg) {                                   // 잎사귀 한 
 }
 
 /* ---------- 도형 모으기 ---------- */
-class Bag {                                                    // 같은 재질끼리 한 덩어리로 합친다
+export class Bag {                                                    // 같은 재질끼리 한 덩어리로 합친다
   constructor() { this.m = new Map(); }
   add(mat, g, x = 0, y = 0, z = 0, ry = 0, rz = 0, rx = 0) { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1))); if (!this.m.has(mat)) this.m.set(mat, []); this.m.get(mat).push(g); return this; }
   flush(par, shadow = true, lay = 0) { for (const [mat, l] of this.m) { const m = new THREE.Mesh(mergeGeometries(l), mat); m.castShadow = shadow; m.receiveShadow = true; m.layers.set(lay); par.add(m); } this.m.clear(); }
 }
-function box(w, h, d, ts = 2.4) { const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, D = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * D[f][0] / ts, uv.getY(i) * D[f][1] / ts); } return g; }
-function extr(shape, depth, ts = 2.4, cs = 18) { const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: cs }); g.translate(0, 0, -depth / 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / ts, uv.getY(i) / ts); return g; }
-const lathe = (pts, n = 18) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n);
+export function box(w, h, d, ts = 2.4) { const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, D = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * D[f][0] / ts, uv.getY(i) * D[f][1] / ts); } return g; }
+export function extr(shape, depth, ts = 2.4, cs = 18) { const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: cs }); g.translate(0, 0, -depth / 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / ts, uv.getY(i) / ts); return g; }
+export const lathe = (pts, n = 18) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n);
 function archPath(sh, cx, w, spring, bottom, rise) { const p = new THREE.Path(), a = w / 2, R = (a * a + rise * rise) / (2 * rise), cy = spring + rise - R, t0 = Math.asin(clamp((spring - cy) / R, -1, 1)); p.moveTo(cx - a, bottom); p.lineTo(cx - a, spring); p.absarc(cx, cy, R, Math.PI - t0, t0, true); p.lineTo(cx + a, bottom); p.closePath(); sh.holes.push(p); return { cx, a, R, cy, t0, spring }; }
 
 /* ---------- 다리 ---------- */
