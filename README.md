@@ -1,17 +1,17 @@
 # hedĕra
-웹캠 핸드트래킹으로 조준·발사하는 서부극 결투 게임. three.js + MediaPipe, Electron으로 exe 패키징.
+마우스 왼쪽 버튼 + 스페이스바로 하는 퀵 드로우(1대1 결투) 서부극. three.js, Electron으로 exe 패키징.
 
 ## 실행
 ```bash
-python3 -m http.server 8000      # 브라우저 개발: http://localhost:8000  (웹캠은 localhost/https 에서만)
+python3 -m http.server 8000      # 브라우저 개발: http://localhost:8000
 npm install && npm start         # Electron 창으로 실행
 npm run dist                     # Windows exe(portable) 빌드 → dist/   (Windows 에서 실행 권장)
 npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpacked/hedĕra.exe
 ```
 
 ## 조작
-- **조준**: 손을 총 모양으로 — 검지를 곧게 펴고 카메라 앞에서 움직인다 (마우스 모드: `M` 키 / 웹캠 없을 때 자동)
-- **발사**: 하단 호흡 게이지가 초록 구간(숨 멈춤)일 때 손을 위로 번쩍 든다 (마우스: 클릭 / Space)
+- **준비**: 마우스 왼쪽 버튼과 스페이스바를 동시에 꾹 누른다. 신호가 3번 울린다(딸깍·딸깍·종소리). 2~3번째 사이에 가짜 신호(까마귀·바람, 40%)가 낄 수 있다.
+- **발사**: 마지막 종소리 뒤 스페이스바를 뗀다. 0.22초 안 = 헤드샷(즉사), 0.5초 안 = 가슴 명중(연타 성공 시 승리), 그 뒤 = 패배. 종소리 전에 떼면 반칙패. (모바일: 오른쪽 버튼)
 - **빈민가**: WASD 이동, 마우스 시점(클릭으로 고정), Shift 달리기, 검은 비석 앞에서 `E` = 재도전
 - `F11` 전체화면 (Electron)
 
@@ -49,6 +49,7 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 
 - 술병 모델: Poly Haven "Wine Bottles 01" (CC0). 술은 조준 중 E키로 마십니다(하트 +1, 술 능력 발동).
 - 기사 모델: OpenGameArt "Knight (Rigged - Mid Poly)" (CC0, Pomile) — 어두운 재질로 바꾸고 왕좌에 앉은 자세로 만들어 사용. 왕좌의 방은 직접 제작.
+- 도적 갑옷(일반 적) 모델: "thief armor" (사용자 제공, 라이선스 확인 필요) — 모델의 관절 위치에 맞춰 직접 리깅 (tools/make_thief.py).
 - 상인 NPC 모델: Sketchfab "Low poly Middle Eastern merchants NPC" (사용자 제공, 라이선스 확인 필요) — 모델 비율에 맞춰 직접 뼈대·스키닝 (tools/make_merchant.py).
 - 엘프 수호자 모델: "Low poly character animated - elf guardian" (사용자 제공, 라이선스 확인 필요) — 왕좌 앞에 서 있는 계약자로 사용.
 - 스토리 분기: 4라운드 → 사망 후 담배 선택지에서 30초 기다리면 "피지 않는다"(숨은 선택지) → 왕좌의 방에서 기사와 계약 → 2회차 보스 처치 후 주점에서 히든 보스(해골 바텐더) → 주점 주인 엔딩.

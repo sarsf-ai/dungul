@@ -2,7 +2,7 @@
   "name": "dungul",
   "productName": "hedĕra",
   "version": "0.1.0",
-  "description": "hedĕra — 웹캠 핸드트래킹 서부극 결투 게임",
+  "description": "hedĕra — 퀵 드로우 서부극 결투 게임",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
