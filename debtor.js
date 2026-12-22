@@ -59,10 +59,10 @@ function makeRig(root) {
 const FWD = V3(0, 0, 1), BACK = V3(0, 0, -1), T1 = V3(), P1 = V3();
 /* ---------- 채무자 걸음 ---------- */
 export function poseDebtor(A, dt) {
-  const R = A.R, k = A.k, t = A.t, ag = A.ag, sp = A.v / k, mv = clamp(A.v / .35, 0, 1), am = lerp(.15, .33, clamp(A.v / 1.9, 0, 1)), duty = .62; A.ph += dt * duty * sp / (2 * am) * .98; const L = A.seed, lim = A.limp, w = A.ph * 2 * PI;
+  const R = A.R, k = A.k, t = A.t, ag = A.ag, sp = A.v / k, mv = clamp(A.v / .35, 0, 1), rn = clamp((A.v - 1.9) / 2.2, 0, 1), am = lerp(.15, .33, clamp(A.v / 1.9, 0, 1)) + rn * .20, duty = .62 - rn * .12; A.ph += dt * duty * sp / (2 * am) * .98; const L = A.seed, lim = A.limp, w = A.ph * 2 * PI;
   const hx = A.hit.x, hy = A.hit.y, gr = A.grab, dn = lerp(.028, .055, ag) + mv * .02, st = s => { const p = ((A.ph + (s ? .5 : 0)) % 1 + 1) % 1; return p < duty ? [lerp(am, -am, p / duty), 0, 1] : (q => [lerp(-am, am, sm(q)), Math.sin(q * PI), 0])((p - duty) / (1 - duty)); }, f = [st(0), st(1)], ls = lim > 0 ? 0 : 1, onL = f[ls][2] * mv;
   R.hips(Math.sin(w) * .028 * mv + Math.sin(t * .9 + L) * .008, -dn - onL * .035 + Math.cos(w * 2) * .010 * mv, -hx * .05 + gr * .05, .06 + ag * .05, Math.sin(w) * .10 * mv, -Math.sin(w) * .05 * mv + (ls ? -1 : 1) * onL * .05);
-  const pit = lerp(.10, .17, ag) + gr * .06, br = Math.sin(t * 1.7 + L) * .012; R.loc('Spine', pit * .7 - hx * .30, -Math.sin(w) * .06 * mv + hy * .25, Math.sin(w) * .05 * mv); R.loc('Spine1', pit - hx * .32 + br, hy * .3 + Math.sin(t * .6 + L) * .05, Math.sin(w + .5) * .05 * mv + Math.sin(t * .8 + L * 2) * .035); R.loc('Spine2', pit * .8 - hx * .25 + br, hy * .3 - Math.sin(w) * .06 * mv, 0);
+  const pit = lerp(.10, .17, ag) + gr * .06 + rn * .10, br = Math.sin(t * 1.7 + L) * .012; R.loc('Spine', pit * .7 - hx * .30, -Math.sin(w) * .06 * mv + hy * .25, Math.sin(w) * .05 * mv); R.loc('Spine1', pit - hx * .32 + br, hy * .3 + Math.sin(t * .6 + L) * .05, Math.sin(w + .5) * .05 * mv + Math.sin(t * .8 + L * 2) * .035); R.loc('Spine2', pit * .8 - hx * .25 + br, hy * .3 - Math.sin(w) * .06 * mv, 0);
   const tw = Math.max(0, Math.sin(t * 2.3 + L * 3) - .93) * 4, jaw = gr * Math.sin(t * 17) * .09; R.loc('Neck', -pit * .55 + hx * .15, A.look * .5, Math.sin(t * .7 + L) * .08); R.loc('Head', -pit * .75 - hx * .35 + lerp(.22, -.08, ag) + jaw - gr * .46, A.look * .5 + Math.sin(t * 13) * tw * .5, (lim > 0 ? .20 : -.20) * (1 - ag * .5) + tw * .4 + Math.sin(t * 9) * gr * .16);
   for (const s of [0, 1]) { const n = s ? 'Right' : 'Left', x = s ? -1 : 1, F = f[s], bad = s === ls, an = R.rest[n + 'Foot'], lift = F[1] * (bad ? .018 : .075) * mv, zf = lerp(s === 0 ? .05 : -.06, F[0], mv) + R.P.Hips.z - hx * .10 * (s ? 1 : .3); T1.set(an.x + x * .012 + (bad ? x * .02 : 0), an.y + lift + (F[2] ? 0 : (bad ? .012 : .02) * mv), an.z + zf); P1.set(x * (bad ? .45 : .12), 0, 1); R.limb(n + 'UpLeg', n + 'Leg', n + 'Foot', T1, P1, FWD);
     R.glob(n + 'Foot', (F[2] ? 0 : (bad ? .30 : .16) * Math.sin(F[1] * 1.5) * 1.2 * mv) + (F[2] && F[0] < -am * .5 ? .18 * mv * (-F[0] / am - .5) * 2 : 0), x * (bad ? .62 : .10), 0);
@@ -72,6 +72,22 @@ export function poseDebtor(A, dt) {
     T1.set(lerp(hang[0], reach[0], K) + x * hx * .12 + x * fl * .30, lerp(hang[1], reach[1], K) + hx * .10 + fl * .28, lerp(hang[2], reach[2], K) - fl * .05); P1.set(x * lerp(.35, .8, K), -lerp(.1, .75, K), -lerp(1, .15, K)); R.limb(n + 'Arm', n + 'ForeArm', n + 'Hand', T1, P1, BACK); R.loc(n + 'Hand', Math.sin(t * 3.7 + s) * .15 * K, x * (.1 + .15 * K), -x * lerp(.15, .42 + cl * .3, K) + x * gr * .5); }
   R.write();
 }
+/* ---------- 기어오는 놈: 엎드려 두 팔로 몸을 끌고, 다리는 질질 끌린다 ---------- */
+export function poseCrawl(A, dt) {
+  const R = A.R, t = A.t, gr = A.grab, L = A.seed, hx = A.hit.x, hy = A.hit.y, mv = clamp(A.v / .3, 0, 1), fl = A.shove; A.ph += dt * .6 * A.v / A.k / .42; const w = A.ph * 2 * PI, up = Math.max(gr, fl * .8), y0 = lerp(.135, .34, up), hz = lerp(-.52, -.34, up);
+  R.hips(Math.sin(w) * .03 * mv, A.foot + y0 - R.off.Hips.y, hz, lerp(1.50, .86, up) - hx * .16, Math.sin(w) * .16 * mv, Math.sin(w) * .12 * mv); const br = Math.sin(t * 2.1 + L) * .02;
+  R.loc('Spine', -.10 - hx * .15, 0, -Math.sin(w) * .12 * mv + hy * .2); R.loc('Spine1', -.17 + br - hx * .2, 0, -Math.sin(w) * .10 * mv); R.loc('Spine2', -.16 + br - hx * .15, 0, hy * .2); const tw = Math.max(0, Math.sin(t * 2.3 + L * 3) - .9) * 3;
+  R.loc('Neck', -.34 + gr * .1, A.look * .4, Math.sin(t * .9 + L) * .12); R.loc('Head', -.42 + gr * Math.sin(t * 17) * .09 - gr * .12, A.look * .4 + Math.sin(t * 13) * tw * .4, .24 * A.limp + tw * .3);
+  for (const s of [0, 1]) { const n = s ? 'Right' : 'Left', x = s ? -1 : 1, p = ((A.ph + s * .5) % 1 + 1) % 1, on = p < .6, u = on ? p / .6 : (p - .6) / .4, z = on ? lerp(.36, -.04, u) : lerp(-.04, .36, sm(u)), ly = on ? 0 : Math.sin(u * PI) * .13, sh = _b.copy(R.off[n + 'Arm']).applyQuaternion(R.Q.Spine2).add(R.P.Spine2), idle = Math.sin(t * 1.3 + s * 2) * .02;
+    T1.set(lerp(sh.x + x * .10, sh.x - x * .03 + x * fl * .3, up), lerp(A.foot + .045 + ly * mv, sh.y + .10 + Math.sin(t * 5 + s * 2) * .03, up), lerp(sh.z + lerp(s ? .30 : .16, z, mv) + idle, sh.z + .40 - fl * .15, up)); P1.set(x * .9, lerp(.55, -.3, up), -.35); R.limb(n + 'Arm', n + 'ForeArm', n + 'Hand', T1, P1, BACK); R.loc(n + 'Hand', -.5 * (1 - up) + Math.sin(t * 6 + s) * .15, 0, 0);
+    const bad = s === (A.limp > 0 ? 0 : 1), an = R.rest[n + 'Foot'], dr = Math.sin(w + s * PI) * .05 * mv; T1.set(an.x + x * (bad ? .16 : .03) - Math.sin(w) * .05 * mv, A.foot + .075, hz - (bad ? .60 : .78) + dr); P1.set(x * (bad ? 1 : .25), -.35, .1); R.limb(n + 'UpLeg', n + 'Leg', n + 'Foot', T1, P1, FWD); R.glob(n + 'Foot', 2.0, x * (bad ? .6 : .2), 0); }
+  R.write();
+}
+/* ---------- 죽은 척: 쓰러진 자세를 외워 두었다가 누워 있고, 일어날 때 그 자세에서 선 자세로 넘어온다 ---------- */
+export function keepLie(A) { A.lie = { p: A.B.Hips.position.clone(), q: {} }; for (const n in A.B) A.lie.q[n] = A.B[n].quaternion.clone(); }
+export function poseLie(A, up) {
+  const j = A.lie; if (up > 0) { const h = sm(up * 1.15 - .15), e = sm(up * 1.5), f = Math.sin(clamp(up, 0, 1) * PI); A.B.Hips.position.lerp(j.p, 1 - h); for (const n in A.B) { const b = A.B[n], k = n === 'Head' || n === 'Neck' ? e : n === 'Hips' ? h : sm(up * 1.3 - .1); b.quaternion.slerp(j.q[n], 1 - k); if (n === 'Head') b.rotateZ(Math.sin(A.t * 31) * .16 * f); if (n === 'Spine1') b.rotateX(f * .28); if (/Leg$/.test(n)) b.rotateX(n.includes('UpLeg') ? -f * .7 : f * 1.0); } return; }
+  A.B.Hips.position.copy(j.p); for (const n in A.B) A.B[n].quaternion.copy(j.q[n]); const tw = Math.max(0, Math.sin(A.t * .9 + A.seed) - .985) * 12; A.B.RightHand.rotateX(Math.sin(A.t * 34) * tw); }
 /* ---------- 던전지기: 큰 칼을 바닥에 짚고 서 있다 ---------- */
 export function poseKeeper(A) {
   const R = A.R, t = A.t, b = Math.sin(t * 1.1), g = sm(A.give || 0), nod = A.nod || 0; R.hips(.012 + Math.sin(t * .4) * .004, -.012 + b * .002, 0, 0, -.05, 0); R.loc('Spine', .02 + g * .05); R.loc('Spine1', -.03 + b * .010 + g * .06, .03); R.loc('Spine2', -.02 + b * .012 + g * .05, .02); R.loc('Neck', .02 + g * .10, clamp(A.look, -.9, .9) * .45); R.loc('Head', .04 + g * .18 + nod * .30, clamp(A.look, -.9, .9) * .5);
@@ -83,7 +99,7 @@ export function poseKeeper(A) {
 /* ---------- 몸 하나 ---------- */
 export function makeActor(glb, kind, mat, height) {
   const g = new THREE.Group(), inner = new THREE.Group(), src = skClone(glb.scene), A = { g, kind, mat, t: rnd(0, 50), look: 0 }; src.traverse(o => { if (o.isMesh) { o.material = mat; o.frustumCulled = false; A.mesh = o; } }); inner.add(src); g.add(inner); src.updateMatrixWorld(true);
-  A.mesh.geometry.computeBoundingBox(); const bb = A.mesh.geometry.boundingBox, foot = bb.min.y, k = A.k = height / (bb.max.y - bb.min.y); inner.scale.setScalar(k); inner.position.y = -foot * k; A.R = makeRig(src); A.B = A.R.B;
+  A.mesh.geometry.computeBoundingBox(); const bb = A.mesh.geometry.boundingBox, foot = A.foot = bb.min.y, k = A.k = height / (bb.max.y - bb.min.y); inner.scale.setScalar(k); inner.position.y = -foot * k; A.R = makeRig(src); A.B = A.R.B;
   const G2 = new THREE.Quaternion(), R2 = new THREE.Quaternion(), P2 = new THREE.Quaternion(), T2 = new THREE.Quaternion(), rotQ = (b, ql) => { g.getWorldQuaternion(G2); R2.copy(G2).multiply(ql).multiply(T2.copy(G2).invert()); b.parent.getWorldQuaternion(P2); b.quaternion.premultiply(P2).premultiply(R2).premultiply(T2.copy(P2).invert()).normalize(); b.updateMatrixWorld(true); };
   A.rag = makeRagdoll({ g, B: A.B, rotQ, onThud: (w, at) => A.onThud && A.onThud(w, at) }); g.updateMatrixWorld(true); A.rag.init();
   A.fall = dt => { A.R.zero(); A.rag.restore(); g.updateMatrixWorld(true); A.rag.update(dt); A.rag.apply(); };

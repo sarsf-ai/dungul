@@ -29,6 +29,7 @@
       "dungeon.js",
       "debtor.js",
       "dungeonplay.js",
+      "novel.js",
       "build/icon.png",
       "vendor/**",
       "models/**",
