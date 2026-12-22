@@ -12,6 +12,7 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 ## 조작
 - **준비**: 마우스 왼쪽 버튼과 스페이스바를 동시에 꾹 누른다. 신호가 3번 울린다(딸깍·딸깍·종소리). 2~3번째 사이에 가짜 신호(까마귀·바람, 40%)가 낄 수 있다.
 - **발사**: 마지막 종소리 뒤 스페이스바를 뗀다. 0.22초 안 = 헤드샷(즉사), 0.5초 안 = 가슴 명중(연타 성공 시 승리), 그 뒤 = 패배. 종소리 전에 떼면 반칙패. (모바일: 오른쪽 버튼)
+- **보스전** (4라운드 · 숨은 보스): 보스가 약 3초 동안 단검·폭탄을 던진다. 빛나는(가장 가까운) 숫자를 `1`~`4` 로 눌러 격추 → 보스가 빈틈을 보이면 3신호 결투로 피해를 준다(퍼펙트 2칸, 일반 1칸). 틀린 숫자는 0.18초 잠김, 폭탄을 맞히면 날아오던 것이 함께 터진다.
 - **빈민가**: WASD 이동, 마우스 시점(클릭으로 고정), Shift 달리기, 검은 비석 앞에서 `E` = 재도전
 - `F11` 전체화면 (Electron)
 
@@ -49,7 +50,11 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 
 - 술병 모델: Poly Haven "Wine Bottles 01" (CC0). 술은 조준 중 E키로 마십니다(하트 +1, 술 능력 발동).
 - 기사 모델: OpenGameArt "Knight (Rigged - Mid Poly)" (CC0, Pomile) — 어두운 재질로 바꾸고 왕좌에 앉은 자세로 만들어 사용. 왕좌의 방은 직접 제작.
-- 도적 갑옷(일반 적) 모델: "thief armor" (사용자 제공, 라이선스 확인 필요) — 모델의 관절 위치에 맞춰 직접 리깅 (tools/make_thief.py).
+- 1인칭 장갑(양손) 모델: "Tactical Combat Gloves 3D Model" by Exactly (https://sketchfab.com/3d-models/tactical-combat-gloves-3d-model-fda69c63c472449f8ded80a9e6d91562), CC BY 4.0 — 손가락 마디에 뼈를 심어 사용 (tools/make_hands.py).
+- 단검 모델: "Dagger" by Michael Belo (https://sketchfab.com/3d-models/dagger-0190eeb10fa74ea0a8408c402142ed91), CC BY 4.0.
+- 폭탄 모델: "Bomb" by Zambur (https://sketchfab.com/3d-models/bomb-f9a355d8d3ad41419d983aa6ecaa0f5c), CC BY 4.0.
+- 단검 격추음(sfx/parry.mp3): 사용자 제공(파일명 기준 Dragon Studio "Sword Breaking Sound Effect"), 라이선스 확인 필요.
+- 도적 갑옷(일반 적) 모델: "Thief armor" by fly4xy (https://sketchfab.com/3d-models/thief-armor-44ba30d83a17492a8104f554dbff177a), CC-BY-4.0 — 모델의 관절 위치에 맞춰 직접 리깅 (tools/make_thief.py).
 - 상인 NPC 모델: Sketchfab "Low poly Middle Eastern merchants NPC" (사용자 제공, 라이선스 확인 필요) — 모델 비율에 맞춰 직접 뼈대·스키닝 (tools/make_merchant.py).
 - 엘프 수호자 모델: "Low poly character animated - elf guardian" (사용자 제공, 라이선스 확인 필요) — 왕좌 앞에 서 있는 계약자로 사용.
 - 스토리 분기: 4라운드 → 사망 후 담배 선택지에서 30초 기다리면 "피지 않는다"(숨은 선택지) → 왕좌의 방에서 기사와 계약 → 2회차 보스 처치 후 주점에서 히든 보스(해골 바텐더) → 주점 주인 엔딩.

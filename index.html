@@ -78,10 +78,23 @@ body.cine .bar{height:10.5vh}
 #sig{position:fixed;left:50%;top:8vh;transform:translateX(-50%);z-index:9;display:flex;gap:16px;opacity:0;transition:opacity .4s;pointer-events:none}
 #sig.show{opacity:.95}#sig i{width:15px;height:15px;border-radius:50%;border:2px solid rgba(243,227,195,.55);background:rgba(20,10,4,.5);transition:all .12s}
 #sig i.on{background:#ffd98a;border-color:#fff3d6;box-shadow:0 0 14px #ffb04a}
-#qdTxt{position:fixed;left:0;right:0;bottom:11vh;text-align:center;z-index:9;font-size:clamp(15px,1.7vw,22px);letter-spacing:.28em;color:#e8d3a0;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .6s;pointer-events:none;animation:bl 1.8s ease-in-out infinite}
-#qdTxt.on{opacity:.9}
+#qdTxt{position:fixed;left:0;right:0;bottom:11vh;text-align:center;z-index:9;font-size:clamp(15px,1.7vw,22px);letter-spacing:.28em;color:#e8d3a0;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .6s;pointer-events:none}
+#qdTxt.on{opacity:.9;animation:bl 1.8s ease-in-out infinite}
 #qdRt{position:fixed;left:0;right:0;top:36vh;text-align:center;z-index:9;font:700 clamp(28px,4.4vw,56px) Georgia,serif;letter-spacing:.3em;color:#fff3d6;text-shadow:0 0 24px rgba(255,160,60,.7),0 3px 0 #000;opacity:0;transition:opacity .3s;pointer-events:none}
 #qdRt.on{opacity:1}
+#bf{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .5s}#bf.on{opacity:1}
+#bf .pips{position:absolute;display:flex;gap:7px}#bf .pips i{height:9px;border:1px solid rgba(243,227,195,.55);background:rgba(20,10,4,.6);transition:background .35s;transform:skewX(-18deg)}
+#bfBossHp{left:50%;top:3.2vh;transform:translateX(-50%)}#bfBossHp i{width:clamp(44px,6vw,92px)}#bf #bfBossHp i.on{background:#b3261a;border-color:#ff9a7a}
+#bfMyHp{left:22px;top:18px}#bfMyHp i{width:34px}#bf #bfMyHp i.on{background:#e8c676;border-color:#fff0c8}
+#bfRed{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(150,0,0,.28) 20%,rgba(150,0,0,.85) 100%)}
+.bfn{position:absolute;left:0;top:0;display:none;align-items:center;justify-content:center;font:700 30px Georgia,serif;color:#cdbb98;opacity:.72;will-change:transform}
+.bfn u{position:absolute;inset:0;border-radius:50%;-webkit-mask:radial-gradient(closest-side,transparent 79%,#000 81%);mask:radial-gradient(closest-side,transparent 79%,#000 81%)}
+.bfn b{position:relative;display:flex;align-items:center;justify-content:center;width:80%;height:80%;border-radius:50%;background:rgba(18,10,5,.82);line-height:1}
+.bfn.pre{opacity:.85}.bfn.t{opacity:1;color:#fff}.bfn.t b{background:rgba(70,38,8,.92);box-shadow:0 0 0 2px #ffe09a,0 0 22px 5px rgba(255,190,80,.75)}
+.bfn.bomb b{background:rgba(120,14,6,.92);color:#ffd9c8}.bfn.hot b{background:#c2180a;box-shadow:0 0 0 3px #fff,0 0 30px 9px rgba(255,50,20,.95)}.bfn.lock b{background:#3a3a3a;color:#8a8a8a;box-shadow:none}
+.bfPop{position:absolute;transform:translate(-50%,-50%);font:700 clamp(18px,2.4vw,32px) Georgia,serif;letter-spacing:.2em;text-shadow:0 2px 10px #000;animation:bfp .62s ease-out forwards;white-space:nowrap}.bfPop.p{color:#ffe09a}.bfPop.x{color:#b8aca0}
+@keyframes bfp{0%{opacity:0;margin-top:14px}15%{opacity:1}100%{opacity:0;margin-top:-46px}}
+#bfPad{display:none}.mob #bf[data-st=wave] #bfPad{display:block;pointer-events:auto}#bfPad i{position:absolute;bottom:7vh;width:17vmin;height:17vmin;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 8vmin Georgia,serif;color:#fff3d6;border:2px solid rgba(255,230,180,.6);background:rgba(60,20,10,.5);pointer-events:auto}#bfPad i:active{background:rgba(190,50,20,.7)}
 #qte{position:fixed;left:50%;bottom:16vh;transform:translateX(-50%);z-index:9;width:min(420px,70vw);text-align:center;opacity:0;pointer-events:none;transition:opacity .15s}
 #qte.on{opacity:1}#qte b{font:700 clamp(26px,3.6vw,44px) Georgia,serif;letter-spacing:.4em;color:#ff7a4a;text-shadow:0 0 20px rgba(255,70,20,.7),0 2px 0 #000;animation:beat2 .3s infinite}
 #qte .bar{height:12px;border:1px solid rgba(243,227,195,.6);background:rgba(20,10,4,.6);margin-top:10px;position:relative;overflow:hidden}#qte .bar i{display:block;height:100%;background:#ffd98a;width:0}
@@ -96,7 +109,8 @@ body.cine .bar{height:10.5vh}
 <div id="sub"></div>
 
 <div id="hint">마우스 왼쪽 버튼 + <b>스페이스바</b> 꾹 누르기<br>마지막 <b>종소리</b>에 스페이스바 떼기</div>
-<div id="qdVig"></div><div id="imp"></div><div id="sig"><i></i><i></i><i></i></div><div id="qdTxt"></div><div id="qdRt"></div><div id="qte"><b>연  타 !</b><div class="bar"><i id="qteFill"></i></div><div class="bar t"><i id="qteTime"></i></div></div>
+<div id="qdVig"></div>
+<div id="bf" data-st="off"><div id="bfRed"></div><div id="bfNums"><div class="bfn"><u></u><b></b></div><div class="bfn"><u></u><b></b></div><div class="bfn"><u></u><b></b></div><div class="bfn"><u></u><b></b></div><div class="bfn"><u></u><b></b></div></div><div id="bfBossHp"></div><div id="bfMyHp"></div><div id="bfPad"><i style="left:4vw">1</i><i style="left:calc(4vw + 20vmin)">2</i><i style="right:calc(4vw + 20vmin)">3</i><i style="right:4vw">4</i></div></div><div id="imp"></div><div id="sig"><i></i><i></i><i></i></div><div id="qdTxt"></div><div id="qdRt"></div><div id="qte"><b>연  타 !</b><div class="bar"><i id="qteFill"></i></div><div class="bar t"><i id="qteTime"></i></div></div>
 <div id="tut"></div><div id="coinHud"></div><div id="perkHud"></div>
 <div id="shop"><div id="shopBox"><div id="shopCoins"></div><h3>해골 바텐더</h3><div id="shopLine"></div><div id="drinks"></div><div id="shopQ"></div><button id="shopClose">자리를 뜬다 (E / Esc)</button></div></div>
 <div id="smokeP"><div class="ring">E</div><div class="t"><b id="smkTxt">불 붙이는 중</b><div class="bar"><i id="smkBar"></i></div></div></div>
@@ -140,7 +154,7 @@ scene.fog = new THREE.Fog(0xe6b676, 30, 230);
 const duel = new THREE.Group(); scene.add(duel);
 const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 900);
 
-let composer = null, bloomPass = null, fxPass = null, rpMain = null, rpVm = null, fxOn = !MOBILE;
+let composer = null, bloomPass = null, fxPass = null, rpMain = null, rpVm = null, rpBf = null, fxOn = !MOBILE;
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
@@ -168,8 +182,10 @@ function initFx() {
   const w = innerWidth, h = innerHeight, rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
   composer = new EffectComposer(renderer, rt); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
   rpMain = new RenderPass(scene, cam); composer.addPass(rpMain);
-  rpVm = new RenderPass(vmScene, vmCam); rpVm.clear = false; rpVm.clearDepth = true; rpVm.enabled = false; composer.addPass(rpVm);
   bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), .32, .6, .95); composer.addPass(bloomPass);
+  // 투사체와 1인칭 총은 햇빛 번짐(블룸) 뒤에 그려 또렷하게 보인다
+  rpBf = new RenderPass(bfScene, cam); rpBf.clear = false; rpBf.clearDepth = true; rpBf.enabled = false; composer.addPass(rpBf);
+  rpVm = new RenderPass(vmScene, vmCam); rpVm.clear = false; rpVm.clearDepth = true; rpVm.enabled = false; composer.addPass(rpVm);
   composer.addPass(new OutputPass());
   fxPass = new ShaderPass(FXShader); composer.addPass(fxPass);
 }
@@ -493,6 +509,11 @@ function makeEnemy(kind) {
       armTo('Left', 0);
       if (tl > .01 && raise < .01) { armTo('Right', tl * .16); rot(bn('RightArm'), 0, 0, 1, -tl * .1); rot(bn('RightHand'), 1, 0, 0, -tl * .5); }
       armTo('Right', raise);
+      // 보스 투척: 뒤로 젖혔다가(2/3) 앞으로 뿌린다
+      if (g.throwU) { const { side, u } = g.throwU, sx = side === 'Left' ? 1 : -1, w = ease(clamp(u / .55, 0, 1)), r = ease(clamp((u - .55) / .2, 0, 1)), bk = 1 - ease(clamp((u - .82) / .18, 0, 1)), rd = g.restDir[side];
+        const up = B[side + 'Arm'], fo = B[side + 'ForeArm'], ha = B[side + 'Hand'], k = w * bk;
+        rot(bn('Spine1'), 0, 1, 0, -sx * (.35 * w - .7 * r) * bk * -1); rot(bn('Spine'), 1, 0, 0, (-.12 * w + .34 * r) * bk);
+        if (up && fo && ha) { point(up, fo, tU.copy(rd.u).lerp(_w.set(sx * lerp(.55, .15, r), lerp(.62, .1, r), lerp(-.45, 1, r)), k).normalize()); point(fo, ha, tF.copy(rd.f).lerp(_w.set(sx * lerp(.1, 0, r), lerp(.95, -.15, r), lerp(-.35, 1, r)), k).normalize()); } }
       // 발사 반동: 팔이 위로 튀고 상체가 젖혀진다
       const hu = g.hurt = Math.max(0, g.hurt - dt * 1.8); if (hu > 0) { const e = hu * hu; rot(bn('Spine'), 1, 0, 0, -e * .3); rot(bn('Spine1'), 1, 0, 0, -e * .3); rot(bn('Head'), 1, 0, 0, -e * .45); rot(bn('Hips'), 0, 1, 0, e * .25); rot(bn('LeftArm'), 0, 0, 1, e * .5); }
       if (kk > 0) { const e = kk * kk; rot(bn('RightArm'), 1, 0, 0, -e * .4); rot(bn('RightForeArm'), 1, 0, 0, -e * .25); rot(bn('Spine1'), 1, 0, 0, -e * .12); rot(bn('Head'), 1, 0, 0, -e * .1); }
@@ -540,7 +561,7 @@ function makeEnemy(kind) {
     if (B.RightHand) { B.RightHand.getWorldPosition(_w); g.worldToLocal(_w); g.gunMount.position.copy(_w).add(_ea.set(0, cfg.gunY, cfg.gunZ)); }
     if (g.wound.visible) { g.woundT += dt; g.wound.scale.setScalar(Math.min(1.7, 1 + g.woundT * .6)); }
   };
-  g.reset = function () { g.dodge = null; for (const m of g.marks) m.removeFromParent(); g.marks.length = 0; g.hitFx.t = 0; g.limp.L = g.limp.R = 0; g.armDown = 0; g.killPart = ''; g.shakeUntil = 0; g.dead = false; g.woundT = 0; g.deadT = 0; g.tell = 0; g.kick = 0; g.hurt = 0; root.position.y = g.rootBase; g.rotation.set(0, ENY, 0); g.wound.visible = false; };
+  g.reset = function () { g.dodge = null; g.throwU = null; for (const m of g.marks) m.removeFromParent(); g.marks.length = 0; g.hitFx.t = 0; g.limp.L = g.limp.R = 0; g.armDown = 0; g.killPart = ''; g.shakeUntil = 0; g.dead = false; g.woundT = 0; g.deadT = 0; g.tell = 0; g.kick = 0; g.hurt = 0; root.position.y = g.rootBase; g.rotation.set(0, ENY, 0); g.wound.visible = false; };
   return g;
 }
 function buildActorsLate() { buildActors(); }
@@ -606,6 +627,7 @@ function audioInit() {
   nextT = AC.currentTime + .2; setInterval(sched, 90);
   fetch('./sfx/shot.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { shotBuf = buf; }).catch(() => { });
   fetch('./sfx/breath.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { breathBuf = buf; }).catch(() => { });
+  fetch('./sfx/parry.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { const d = buf.getChannelData(0); let m = 0, i = 0; for (const v of d) m = Math.max(m, Math.abs(v)); while (i < d.length && Math.abs(d[i]) < m * .08) i++; buf.lead = Math.max(0, i / buf.sampleRate - .004); parryBuf = buf; }).catch(() => { });      // 앞쪽 무음은 건너뛰어 맞는 순간 바로 울린다
   fetch('./sfx/crow.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { crowBuf = buf; }).catch(() => { });
   fetch('./sfx/light.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { lightBuf = buf; }).catch(() => { });
 }
@@ -828,7 +850,7 @@ function setRoundHud() { const h = $('roundHud'); h.textContent = hiddenFight ? 
 const PERFECT_T = .22, LATE_T = .50;
 const QD = { st: 'idle', armed: false, ever: 0, t0: 0, S1a: 0, S2a: 0, S3a: 0, fakeAt: 0, fakeDone: false, sig: 0, goAt: 0, zoomK: 0, slowK: 1, slowT: 0, hbNext: 0, bpm: 52, silent: false,
   mash: 0, need: 0, qteWin: 0, qteStart: 0, stagger: 0, foulT: -1, fakeT: -1, drawAt: 0, drawDur: .5 };
-let breathBuf = null, crowBuf = null, breathSrc = null, breathG = null;
+let breathBuf = null, crowBuf = null, parryBuf = null, breathSrc = null, breathG = null;
 const isBossFight = () => hiddenFight || round >= MAX_ROUND;
 function qdVig(v) { $('qdVig').style.opacity = v; }
 function qdPips(n) { const c = $('sig').children; for (let i = 0; i < 3; i++) c[i].classList.toggle('on', i < n); $('sig').classList.toggle('show', n > 0 || QD.st !== 'idle'); }
@@ -901,9 +923,9 @@ function qdUpdate(dt) {
 function qdResolve(rt) {
   if (QD.st !== 'go' && QD.st !== 'hold') return;
   QD.st = 'res'; QD.ever |= 2; stopBreath(true);
-  const pw = PERFECT_T + (perk === 'tequila' ? .08 : 0) - (isBossFight() ? .04 : 0);
-  if (rt <= pw) { qdMsg(`퍼 펙 트    ${rt.toFixed(3)}`); qdKill('head'); }
-  else if (rt <= LATE_T) { qdMsg(`명 중    ${rt.toFixed(3)}`, 1300); qdWound(); }
+  const pw = PERFECT_T + (perk === 'tequila' ? .08 : 0);
+  if (rt <= pw) { qdMsg(`퍼 펙 트    ${rt.toFixed(3)}`); if (BF.on) bfBossHit('head'); else qdKill('head'); }
+  else if (rt <= LATE_T) { qdMsg(`명 중    ${rt.toFixed(3)}`, 1300); if (BF.on) bfBossHit('chest'); else qdWound(); }
   else { qdMsg('늦 었 다', 1500); qdLose('late'); }
 }
 function qdHit(kind) {
@@ -918,7 +940,7 @@ function qdKill(kind) {
 }
 function qdWound() {
   sfxShot(); vm.kick = 1; flash(.6, 180); partHitFx(qdHit('chest'));
-  QD.st = 'qte'; QD.mash = 0; QD.need = clamp(5 + round + (cycle - 1) * 2 + (isBossFight() ? 3 : 0), 6, 15); QD.qteWin = QD.need / 4.2; QD.qteStart = performance.now();
+  QD.st = 'qte'; QD.mash = 0; QD.need = clamp(5 + round + (cycle - 1) * 2, 6, 15); QD.qteWin = QD.need / 4.2; QD.qteStart = performance.now();
   $('qteFill').style.width = '0%'; $('qte').classList.add('on'); qdVig(.8); QD.ever |= 2;
 }
 function qdMash() {
@@ -936,6 +958,7 @@ function enemyFireFx() {
 }
 function qdLose(reason) {
   QD.st = 'res'; $('qte').classList.remove('on'); enemyFireFx();
+  if (BF.on) return bfDuelLost();
   if (perk === 'cognac' && !perkUsed) { perkUsed = true; return qdSurvive('코냑 — 최후의 저항!'); }
   if (perk === 'highball' && !perkUsed) { perkUsed = true; if (Math.random() < .5) return qdSurvive('하이볼 — 몸이 먼저 피했다!'); }
   qdPips(0); qdVig(0); qdAudioRestore(); end('dead');
@@ -953,32 +976,203 @@ function drinkNow() {
   if (perk && !perkUsed) return;                                   // 이미 효과가 남아 있으면 다음 술은 아껴 둔다
   perk = perkQueue.shift(); perkUsed = false; drinkT = DRINK_LEN; perkHudUpdate();
 }
+/* ================= 보스전 ================= */
+/* intro → wave(투사체 방어, 약 3초) → trans(보스 경직) → duel(기존 3신호 결투) → clear(결과) → 체력이 남으면 다시 wave */
+const BF_PREVIEW = .3, BF_GAP = .45, BF_ZONE = [.8, .95], BF_LOCK = .18;
+const BF = { on: false, st: 'off', t: 0, wave: 0, hp: 3, max: 3, php: 3, pmax: 3, list: [], flight: 1.5, lockT: 0, slowT: 0, aimT: 0, aimP: new THREE.Vector3(), fanT: 0, shake: 0, camK: 0, after: 0, seen: false, stat: { shot: 0, perfect: 0, miss: 0, hit: 0, boom: 0 } };
+const bfWaveCfg = w => { const hard = hiddenFight || cycle >= 2 ? 1 : 0; return { n: Math.min(5, 2 + w + hard), flight: w + hard >= 3 ? 1.3 : 1.5 }; };
+let daggerGLB = null, bombGLB = null;
+const bfPool = { dagger: [], bomb: [], sparks: [], puffs: [], tracers: [], built: false };
+const BF_UP = new THREE.Vector3(0, 1, 0), _b1 = new THREE.Vector3(), _b2 = new THREE.Vector3(), _b3 = new THREE.Vector3();
+
+/* ---- 모델·입자 준비 ---- */
+function bfFit(glb, size, fallback) {            // 가장 긴 변을 size(m)로 맞추고 가운데로
+  const inner = glb ? glb.scene.clone(true) : fallback(), bx = new THREE.Box3().setFromObject(inner), s = bx.getSize(new THREE.Vector3()), c = bx.getCenter(new THREE.Vector3()), k = size / Math.max(s.x, s.y, s.z);
+  const g = new THREE.Group(), h = new THREE.Group(); inner.position.sub(c); h.scale.setScalar(k); h.add(inner); g.add(h); g.visible = false; g.mats = [];
+  inner.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } }); return g;
+}
+function bfPuffTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
+function bfBuild() {
+  if (bfPool.built) return; bfPool.built = true;
+  const dm = [];
+  for (let i = 0; i < 6; i++) { const g = bfFit(daggerGLB, .85, () => new THREE.Mesh(new THREE.BoxGeometry(.06, .02, .8), new THREE.MeshStandardMaterial({ color: 0xcfd4da })));
+    g.traverse(o => { if (o.isMesh) { if (!dm.length) { const m = o.material.clone(); m.metalness = Math.min(m.metalness, .4); m.emissive = new THREE.Color(0x20242a); m.emissiveIntensity = .5; m.fog = false; m.transparent = true; dm.push(m); } o.renderOrder = 50; o.material = dm[0]; } }); bfScene.add(g); bfPool.dagger.push(g); }
+  for (let i = 0; i < 2; i++) { const g = bfFit(bombGLB, .85, () => new THREE.Mesh(new THREE.SphereGeometry(.3, 16, 12), new THREE.MeshStandardMaterial({ color: 0x222222 })));
+    g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xff1a08); o.material.emissiveMap = null; o.material.fog = false; o.material.transparent = true; o.renderOrder = 50; g.mats.push(o.material); } }); bfScene.add(g); bfPool.bomb.push(g); }
+  const sg = new THREE.BoxGeometry(1, 1, 1);
+  for (let i = 0; i < 170; i++) { const m = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xffd080, fog: false, transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 60; m.frustumCulled = false; bfScene.add(m); bfPool.sparks.push({ m, v: new THREE.Vector3(), life: 0, max: 1, s: 1 }); }
+  const tex = bfPuffTex();
+  for (let i = 0; i < 26; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, fog: false, transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 55; bfScene.add(m); bfPool.puffs.push({ m, v: new THREE.Vector3(), life: 0, max: 1, s0: 1, s1: 2, a: 1 }); }
+  for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xffe2a0, fog: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.visible = false; m.frustumCulled = false; bfScene.add(m); bfPool.tracers.push({ m, life: 0 }); }
+}
+function bfWarm() { bfBuild(); for (const g of [bfPool.dagger[0], ...bfPool.bomb]) g.traverse(o => { if (o.isMesh) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (o.material[k]) renderer.initTexture(o.material[k]); }); }   // 첫 투척 때 끊기지 않게 미리 올려 둔다
+function bfSparks(p, n, power, col = 0xffd080) {
+  const d = Math.max(1.5, p.distanceTo(camBase)); let c = 0;
+  for (const s of bfPool.sparks) { if (c >= n) break; if (s.m.visible) continue; c++; s.m.visible = true; s.m.material.color.set(Math.random() < .3 ? 0xffffff : col); s.m.position.copy(p);
+    s.v.set(rnd(-1, 1), rnd(-.7, 1.1), rnd(-1, 1)).normalize().multiplyScalar(d * rnd(.12, .5) * power); s.max = s.life = rnd(.18, .5); s.s = d * rnd(.001, .0024); }
+}
+function bfPuff(p, col, s0, s1, life, a, add) { const u = bfPool.puffs.find(q => !q.m.visible); if (!u) return; u.m.visible = true; u.m.material.blending = add ? THREE.AdditiveBlending : THREE.NormalBlending; u.m.material.color.set(col); u.m.position.copy(p); u.s0 = s0; u.s1 = s1; u.a = a; u.max = u.life = life; u.v.set(rnd(-.4, .4), rnd(.1, .7), rnd(-.4, .4)); u.m.scale.setScalar(s0); u.m.material.opacity = a; }
+function bfTracer(p) {
+  const u = bfPool.tracers.find(q => q.life <= 0) || bfPool.tracers[0], f = _b1.copy(p).sub(camBase).normalize(), a = _b2.copy(camBase).addScaledVector(f, 1.3); a.y -= .16;
+  const L = a.distanceTo(p); u.m.position.copy(a).lerp(p, .5); u.m.lookAt(p); u.m.scale.set(.012, .012, L); u.m.visible = true; u.life = .07;
+}
+function bfFxUpdate(dt) {
+  if (!bfPool.built) return;
+  for (const s of bfPool.sparks) { if (!s.m.visible) continue; s.life -= dt; if (s.life <= 0) { s.m.visible = false; continue; } s.v.y -= 6 * dt; s.m.position.addScaledVector(s.v, dt); s.m.lookAt(_b1.copy(s.m.position).add(s.v)); const k = s.life / s.max; s.m.scale.set(s.s, s.s, s.s + s.v.length() * .035); s.m.material.opacity = k; }
+  for (const u of bfPool.puffs) { if (!u.m.visible) continue; u.life -= dt; if (u.life <= 0) { u.m.visible = false; continue; } const k = 1 - u.life / u.max; u.m.position.addScaledVector(u.v, dt); u.m.scale.setScalar(lerp(u.s0, u.s1, 1 - (1 - k) * (1 - k))); u.m.material.opacity = u.a * (1 - k); }
+  for (const u of bfPool.tracers) if (u.m.visible) { u.life -= dt; u.m.material.opacity = Math.max(0, u.life / .07); if (u.life <= 0) u.m.visible = false; }
+}
+function bfFxClear() { for (const a of [bfPool.sparks, bfPool.puffs, bfPool.tracers]) for (const u of a) { u.m.visible = false; u.life = 0; } }
+
+/* ---- 소리 ---- */
+function bfTone(t, f0, f1, dur, vol, type = 'sine') { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02); }
+function sfxFan() {                  // 속사(패닝): 공이치기를 손날로 치는 소리 + 짧고 마른 총성
+  if (!AC) return; const t = AC.currentTime; noiseBurst(t, .02, 8000, 4000, .35);
+  if (shotBuf) { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = shotBuf; s.playbackRate.value = rnd(1.16, 1.28); g.gain.setValueAtTime(.8, t); g.gain.setValueAtTime(.8, t + .16); g.gain.exponentialRampToValueAtTime(.001, t + .5); s.connect(g); g.connect(master); s.start(t); s.stop(t + .52); }
+  else { noiseBurst(t, .3, 6000, 200, .9); bfTone(t, 170, 45, .2, .7); }
+  noiseBurst(t + .1, .03, 5200, 2600, .22);
+}
+function sfxParry(perfect) {         // 단검을 맞혔을 때: 칼 부러지는 소리(sfx/parry.mp3). 퍼펙트면 맑은 쇳소리를 덧입힌다
+  if (!AC) return; const t = AC.currentTime + .02, k = (perfect ? 1.25 : 1) * rnd(.95, 1.06);
+  if (parryBuf) { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = parryBuf; s.playbackRate.value = rnd(.96, 1.05); g.gain.value = 1; s.connect(g); g.connect(master); s.start(AC.currentTime, parryBuf.lead || 0); if (perfect) { bfTone(t + .03, 2600, 5200, .22, .14); bfTone(t + .06, 3900 * k, 3850 * k, 1.1, .12); } return; }
+  for (const [f, v, d] of [[1850, .26, .5], [2790, .2, .4], [4130, .15, .3], [6240, .1, .2]]) bfTone(t, f * k, f * k * .985, d * (perfect ? 2 : 1), v * (perfect ? 1.25 : .8), 'triangle');
+  noiseBurst(t, .05, 10000, 5000, .35); if (perfect) { bfTone(t + .03, 2600, 5200, .22, .16); bfTone(t + .06, 3900 * k, 3850 * k, 1.1, .14); }
+}
+function sfxBoom() {                 // 다이너마이트 폭발
+  if (!AC) return; const t = AC.currentTime; noiseBurst(t, .06, 9000, 3000, .9); noiseBurst(t, 1.5, 2600, 60, 1.3); noiseBurst(t + .08, .9, 700, 50, 1.0); bfTone(t, 120, 24, .9, 1.0); bfTone(t + .02, 62, 22, 1.2, .6, 'triangle');
+}
+function sfxEmpty() { if (!AC) return; const t = AC.currentTime; bfTone(t, 1500, 900, .05, .2, 'square'); noiseBurst(t, .03, 5000, 2200, .55); noiseBurst(t + .06, .05, 1800, 700, .35); }    // 빈총 철컥
+function sfxThrow() { if (!AC) return; const t = AC.currentTime; noiseBurst(t, .2, 4200, 700, .42); bfTone(t, 520, 240, .16, .05, 'triangle'); }
+function sfxHurt() { if (!AC) return; const t = AC.currentTime; noiseBurst(t, .16, 1500, 200, .9); bfTone(t, 130, 38, .32, .8); }
+
+/* ---- 화면 표시 ---- */
+function bfPips(el, n, max, cls) { let h = ''; for (let i = 0; i < max; i++) h += `<i class="${i < n ? 'on' : ''}"></i>`; el.innerHTML = h; el.className = cls + ' pips'; }
+function bfHpHud() { bfPips($('bfBossHp'), BF.hp, BF.max, 'b'); bfPips($('bfMyHp'), BF.php, BF.pmax, 'm'); }
+function bfPop(txt, p, cls) { const v = _b3.copy(p).project(cam), e = document.createElement('div'); e.className = 'bfPop ' + cls; e.textContent = txt; e.style.left = clamp((v.x * .5 + .5) * 100, 12, 88) + '%'; e.style.top = clamp((-v.y * .5 + .5) * 100, 16, 76) + '%'; $('bf').appendChild(e); setTimeout(() => e.remove(), 620); }
+function bfBadges() {                // 투사체 위에 숫자를 붙인다 (카메라가 정해진 뒤 매 프레임)
+  const box = $('bfNums').children, tg = bfTarget(); cam.updateMatrixWorld(); let i = 0; const W = innerWidth, H = innerHeight, base = clamp(H * .078, 36, 84);
+  if (BF.st === 'wave' && phase === 'aim') for (const p of BF.list) {
+    if (p.st !== 'pre' && p.st !== 'fly') continue; const e = box[i++]; if (!e) break;
+    const v = _b1.copy(p.pos).project(cam), u = p.st === 'fly' ? p.u : 0, hot = u >= BF_ZONE[0] && u <= BF_ZONE[1], sz = base * (p.st === 'pre' ? .82 : 1 + u * .55), spread = p.lane * .062 * W * (1 - clamp(u / .45, 0, 1));
+    const x = clamp((v.x * .5 + .5) * W + spread, sz * .7, W - sz * .7), y = clamp((-v.y * .5 + .5) * H - sz * (.95 + u * .35), sz * .7, H - sz), pc = u * 100;
+    e.style.display = 'flex'; e.style.width = e.style.height = sz + 'px'; e.style.fontSize = sz * .56 + 'px'; e.style.transform = `translate(${x - sz / 2}px,${y - sz / 2}px) scale(${p === tg ? (hot ? 1.18 + Math.sin(T * 40) * .05 : 1.1) : .92})`; e.style.zIndex = p === tg ? 9 : 5;
+    const fill = hot ? '#ff3b22' : p === tg ? '#ffe09a' : '#b9a888', z = 'rgba(255,50,30,.75)', tr = 'rgba(30,16,8,.75)';
+    e.firstChild.style.background = pc < 80 ? `conic-gradient(${fill} 0 ${pc}%,${tr} ${pc}% 80%,${z} 80% 95%,${tr} 95%)` : pc < 95 ? `conic-gradient(${fill} 0 ${pc}%,${z} ${pc}% 95%,${tr} 95%)` : `conic-gradient(${fill} 0 ${pc}%,${tr} ${pc}%)`;
+    e.className = 'bfn' + (p === tg ? ' t' : '') + (hot ? ' hot' : '') + (p.st === 'pre' ? ' pre' : '') + (p.bomb ? ' bomb' : '') + (p === tg && BF.lockT > 0 ? ' lock' : ''); if (e.lastChild.textContent !== String(p.num)) e.lastChild.textContent = p.num;
+  }
+  for (; i < box.length; i++) box[i].style.display = 'none';
+}
+
+/* ---- 진행 ---- */
+function bfGo(st) { BF.st = st; BF.t = 0; $('bf').dataset.st = st; }
+function bfStart() {
+  bfBuild(); bfClearShots(); bfFxClear(); BF.on = true; BF.wave = 0; BF.max = BF.hp = hiddenFight ? 5 : cycle >= 2 ? 4 : 3; BF.php = BF.pmax = 3; BF.lockT = BF.slowT = BF.aimT = BF.fanT = BF.shake = BF.camK = 0;
+  for (const k in BF.stat) BF.stat[k] = 0; QD.st = 'wait'; bfHpHud(); $('bf').classList.add('on'); $('bfRed').style.opacity = 0; bfGo('intro'); sfxBell();
+  if (!BF.seen) say(MOBILE ? '숫자 버튼 — 빛나는 숫자부터 쏴서 떨어뜨린다' : '숫자키  1 · 2 · 3 · 4  —  빛나는 숫자부터 쏴서 떨어뜨린다', 3600, true); BF.seen = true;
+}
+function bfEnd() { if (!BF.on) return; BF.on = false; BF.camK = 0; bfGo('off'); bfClearShots(); $('bf').classList.remove('on'); bfBadges(); }
+function bfClearShots() { for (const p of BF.list) if (p.g) { p.g.visible = false; p.g.busy = false; } BF.list = []; if (enemy) enemy.throwU = null; }
+function bfWaveStart() {
+  qdReset(); QD.st = 'wait'; $('qdTxt').classList.remove('on'); bfClearShots(); BF.wave++; const c = bfWaveCfg(BF.wave); BF.flight = c.flight; BF.lockT = BF.slowT = 0;
+  const bombAt = Math.random() < .6 ? (Math.random() * (c.n - 1)) | 0 : -1; let prev = 0;      // 마지막 투사체는 같이 터뜨릴 게 없으니 폭탄이 아니다
+  for (let i = 0; i < c.n; i++) { let n; do n = 1 + ((Math.random() * 4) | 0); while (n === prev); prev = n;
+    BF.list.push({ i, num: n, lane: (n - 2.5) / 1.5, bomb: i === bombAt, at: BF_PREVIEW + i * BF_GAP, st: 'wait', u: 0, pos: new THREE.Vector3(), from: new THREE.Vector3(), g: null, spin: rnd(0, 6), side: i % 2 ? 'Left' : 'Right', v: new THREE.Vector3(), dt: 0 }); }
+  bfGo('wave');
+}
+function bfTarget() { let b = null; for (const p of BF.list) if (p.st === 'fly' && (!b || p.u > b.u)) b = p; return b; }
+function bfHand(side, out) { const h = enemy.B[side + 'Hand']; if (h) h.getWorldPosition(out); else out.copy(enemy.position).setY(1.5); return out; }
+function bfPath(p) {                 // 손 → 눈앞. 직선 등속이라 가까울수록 확 커지고, 번호마다 옆으로 다른 길을 탄다
+  const e = camBase, f = _b1.copy(e).sub(p.from).setY(0).normalize(), r = _b2.crossVectors(BF_UP, f), s = Math.sin(p.u * Math.PI);
+  // r = 화면 오른쪽
+  p.pos.copy(p.from).lerp(_b3.copy(e).addScaledVector(f, -.9).addScaledVector(r, p.lane * .35).addScaledVector(BF_UP, .1), p.u).addScaledVector(r, p.lane * 1.6 * s).addScaledVector(BF_UP, .45 * s);
+}
+function bfKey(n) {
+  if (!BF.on || BF.st !== 'wave' || phase !== 'aim' || BF.lockT > 0) return; const p = bfTarget(); if (!p) return;
+  if (p.num !== n) { BF.lockT = BF_LOCK; BF.stat.miss++; vm.kick = .7; sfxEmpty(); BF.shake = Math.max(BF.shake, .25); bfPop('빗나감', p.pos, 'x'); return; }
+  const perfect = p.u >= BF_ZONE[0] && p.u <= BF_ZONE[1]; BF.stat.shot++; sfxFan(); vm.kick = 1; BF.fanT = 1; BF.aimT = .16; BF.aimP.copy(p.pos); bfTracer(p.pos);
+  if (perfect) { BF.stat.perfect++; BF.slowT = .2; bfSparks(p.pos, 46, 1.5, 0xffb040); bfPuff(p.pos, 0xfff0c0, .1, 1.5, .22, .95, true); bfPop('퍼펙트', p.pos, 'p'); BF.shake = Math.max(BF.shake, .35); flash(.28, 160); }
+  else { bfSparks(p.pos, 20, .9); bfPuff(p.pos, 0xffd9a0, .15, .9, .14, .7, true); }
+  if (p.bomb) bfBoom(p); else { sfxParry(perfect); bfBreak(p); }
+}
+function bfBreak(p) { p.st = 'broken'; p.dt = 0; const f = _b1.copy(p.pos).sub(camBase).normalize(); p.v.copy(f).multiplyScalar(4).add(_b2.set(rnd(-3, 3), rnd(2, 4), 0)); }
+function bfBoom(p) {
+  BF.stat.boom++; sfxBoom(); flash(.55, 380); BF.shake = 1; const d = p.pos.distanceTo(camBase), k = clamp(d / 9, .35, 1.7);
+  bfPuff(p.pos, 0xffffff, .5 * k, 5 * k, .2, 1, true); for (let i = 0; i < 5; i++) bfPuff(_b3.set(rnd(-.6, .6), rnd(-.4, .6), rnd(-.4, .4)).multiplyScalar(k).add(p.pos), i % 2 ? 0xff7a20 : 0xffc050, .5 * k, rnd(2, 3.4) * k, rnd(.35, .6), .9, true);
+  for (let i = 0; i < 5; i++) bfPuff(_b3.set(rnd(-.9, .9), rnd(-.3, .9), rnd(-.4, .4)).multiplyScalar(k).add(p.pos), 0x2a2420, .8 * k, rnd(2.4, 3.8) * k, rnd(.8, 1.3), .5, false);
+  bfSparks(p.pos, 60, 1.7, 0xff8a30); p.st = 'done'; if (p.g) { p.g.visible = false; p.g.busy = false; }
+  for (const q of BF.list) if (q.st === 'fly') { bfSparks(q.pos, 16, 1.1, 0xff9a40); bfPuff(q.pos, 0xffa040, .3, 1.8, .3, .8, true); bfBreak(q); }     // 날아오던 것까지 함께 파괴
+}
+function bfPlayerHit(from) {         // 돌려주는 값: 아직 살아 있나
+  BF.stat.hit++;
+  if (perk === 'highball' && !perkUsed) { perkUsed = true; perkHudUpdate(); if (Math.random() < .5) { say('하이볼 — 몸이 먼저 피했다!', 1500, true); return true; } }
+  BF.php--; BF.shake = 1.4; sfxHurt(); const r = $('bfRed'); r.style.transition = 'none'; r.style.opacity = 1; r.offsetWidth; r.style.transition = 'opacity .7s'; r.style.opacity = 0;
+  if (BF.php <= 0 && perk === 'cognac' && !perkUsed) { perkUsed = true; perkHudUpdate(); BF.php = 1; say('코냑 — 최후의 저항!', 1800, true); }
+  bfHpHud(); if (BF.php > 0) return true;
+  QD.st = 'res'; qdPips(0); qdVig(0); qdAudioRestore(); end('dead'); return false;
+}
+function bfBossHit(kind) {           // 결투 명중 → 보스 체력 감소. 0이 되면 기존 처치 연출로
+  BF.hp = Math.max(0, BF.hp - (kind === 'head' ? 2 : 1)); bfHpHud();
+  if (BF.hp <= 0) { qdKill(kind); return; }
+  QD.st = 'res'; QD.drawAt = 0; sfxShot(); vm.kick = 1; enemy.gunArm.rotation.x = .06; partHitFx(qdHit(kind));
+  if (kind === 'head') { bigFlash(); QD.slowT = .9; BF.after = 2.3; } else { flash(.7, 220); BF.after = 1.5; }
+  qdPips(0); qdVig(0); qdAudioRestore(); bfGo('clear');
+}
+function bfDuelLost() { qdPips(0); qdVig(0); qdAudioRestore(); QD.st = 'res'; QD.drawAt = 0; if (bfPlayerHit('duel')) { BF.after = 1.5; bfGo('clear'); } }
+function bfUpdate(dt) {
+  const rdt = dt / Math.max(.05, QD.slowK); BF.t += rdt; BF.lockT = Math.max(0, BF.lockT - rdt); BF.aimT = Math.max(0, BF.aimT - rdt); BF.fanT = Math.max(0, BF.fanT - rdt / .17); BF.shake = Math.max(0, BF.shake - rdt * 2.6);
+  BF.camK += ((BF.st === 'wave' || (BF.st === 'intro' && BF.t > 1) ? 1 : 0) - BF.camK) * clamp(rdt * 6, 0, 1);
+  if (BF.st === 'intro' && BF.t > 2.4) bfWaveStart();
+  else if (BF.st === 'wave') bfWaveUpdate(rdt);
+  else if (BF.st === 'trans' && BF.t > .8) { bfClearShots(); qdReset(); pt = 1; bfGo('duel'); }
+  else if (BF.st === 'clear' && BF.t > BF.after) bfWaveStart();
+}
+function bfWaveUpdate(dt) {
+  const tg = bfTarget(); let left = 0, throwing = null;
+  for (const p of BF.list) {
+    if (p.st === 'wait' && BF.t >= p.at - BF_PREVIEW) { p.st = 'pre'; p.g = bfPool[p.bomb ? 'bomb' : 'dagger'].find(g => !g.busy) || null; if (p.g) { p.g.busy = true; p.g.visible = true; } }
+    if (p.st === 'pre') { bfHand(p.side, p.pos); if (BF.t >= p.at) { p.st = 'fly'; p.from.copy(p.pos); p.u = (BF.t - p.at) / BF.flight; sfxThrow(); } }
+    else if (p.st === 'fly') { p.u += dt / BF.flight * (BF.slowT > 0 && p === tg ? .35 : 1); }
+    if (p.st === 'fly') { bfPath(p); if (p.u >= 1) { p.st = 'done'; if (p.g) { p.g.visible = false; p.g.busy = false; } if (p.bomb) { sfxBoom(); bfPuff(p.pos, 0xff9040, .4, 3, .35, .9, true); flash(.5, 300); } if (!bfPlayerHit('shot')) return; } }
+    if (p.st === 'broken') { p.dt += dt; p.v.y -= 9.8 * dt; p.pos.addScaledVector(p.v, dt); if (p.dt > .5) { p.st = 'done'; if (p.g) { p.g.visible = false; p.g.busy = false; } } }
+    if (p.st === 'wait' || p.st === 'pre' || p.st === 'fly') left++;
+    const a = BF.t - (p.at - BF_PREVIEW); if (a >= 0 && a < BF_GAP) throwing = { side: p.side, u: a / BF_GAP };
+    if (p.g && p.g.visible) { p.g.position.copy(p.pos); const f = _b1.copy(camBase).sub(p.pos);
+      if (p.bomb) { p.g.rotation.set(p.u * 5, p.spin, Math.sin(p.u * 6) * .4); const bl = .5 + .5 * Math.sin(BF.t * (16 + p.u * 26)); for (const m of p.g.mats) m.emissiveIntensity = .12 + bl * 1.1; if (p.st !== 'broken') bfSparks(_b2.copy(p.pos).add(BF_UP.clone().multiplyScalar(.36)), 1, .25, 0xff7030); }
+      else { p.g.lookAt(_b2.copy(p.pos).add(f)); if (p.st === 'fly') p.g.rotateX((1 - clamp(p.u / .84, 0, 1)) * Math.PI * 8 - 1.3 * (1 - clamp(p.u / .84, 0, 1))); /* 빙글빙글 돌며 날아와, 눈앞(위험 구간)에서는 칼끝이 플레이어를 향한다 */ else if (p.st === 'broken') p.g.rotateX(p.dt * 34); else p.g.rotateX(-1.3); } }
+  }
+  BF.slowT = Math.max(0, BF.slowT - dt); enemy.throwU = throwing;
+  if (!left) { bfGo('trans'); enemy.throwU = null; enemy.hurt = .6; sfxLeather(); sfxClick(.4); }        // 공세가 끝났다 → 보스의 빈틈
+}
+
 function startAim() {
   phase = 'aim'; pt = 0; cine(false); fill.intensity = 0; player.visible = false; drinkT = 0; perk = null; perkUsed = false; QD.ever = tutorialDone ? 7 : 0; QD.slowT = 0; QD.slowK = 1;
   qdReset(); inp.key = inp.mouse = false; updateHud(); perkHudUpdate(); $('hint').classList.toggle('on', !tutorialDone); say('', 0); flash(.5, 500);
   $('qdTxt').textContent = MOBILE ? '버튼을 꾹 누르고 있기' : '마우스 왼쪽 버튼 + 스페이스바  꾹 누르기';
   if (musicGain && AC) musicGain.gain.setTargetAtTime(.45, AC.currentTime, 1);
+  if (isBossFight()) bfStart(); else bfEnd();
 }
 const diff = () => (hiddenFight ? 6.5 : round * 1.25 + (cycle - 1) * 2);
 function updateAim(dt, now) {
   pt += dt;
   if (drinkT > 0) { const u = DRINK_LEN - drinkT; drinkT = Math.max(0, drinkT - dt); if (drinkT <= 0) perkHudUpdate();
     for (const [tm, fn] of [[.55, sfxClinkGlass], [1.05, sfxGulp], [1.5, sfxGulp], [1.95, sfxGulp], [2.35, sfxAh]]) if (u < tm && DRINK_LEN - drinkT >= tm) fn(); }
-  qdUpdate(dt); const t = performance.now();
+  if (BF.on) { bfUpdate(dt); if (phase !== 'aim') return; } qdUpdate(dt); const t = performance.now();
   // 카메라: 처음 줌인 → 2신호에서 한 단계 더 상대방 쪽으로, 짙어질수록 아주 미세한 떨림
   const zk = ease(clamp(pt / 1.4, 0, 1)), eye = player.localToWorld(new THREE.Vector3(-.05, 1.75, .25)), chest = enemy.localToWorld(new THREE.Vector3(0, 1.22, 0));
   QD.zoomK += ((QD.sig >= 2 && QD.st !== 'wait' && QD.st !== 'idle' ? 1 : 0) - QD.zoomK) * clamp(dt * 3.2, 0, 1);
-  setCam(eye, chest, lerp(30, 13.5, zk) * (1 - .26 * QD.zoomK));
+  setCam(eye, chest, lerp(lerp(30, 13.5, zk) * (1 - .26 * QD.zoomK), 24, BF.camK));
+  if (BF.shake > 0) { const q = BF.shake * BF.shake * .55; camLook.x += rnd(-q, q); camLook.y += rnd(-q, q); }
   const sh = QD.sig >= 2 && QD.st === 'hold' ? .022 : 0; if (sh) { camLook.x += (Math.random() - .5) * sh; camLook.y += (Math.random() - .5) * sh; }
   // 상대: 숨쉬기, 가짜 신호 때의 페이크 동작, 종소리 뒤 총 뽑기, 가슴 명중 때 비틀거림
   enemy.position.y = Math.sin(T * 1.6) * .006;
   if (QD.fakeT >= 0) { QD.fakeT += dt; const f = QD.fakeT / .9; if (f >= 1) { QD.fakeT = -1; enemy.tell = 0; if (!QD.drawAt) enemy.gunArm.rotation.x = .06; } else { const fn = Math.sin(f * Math.PI); enemy.tell = fn * .9; if (enemy.gun.parent === enemy.holster) enemy.gunArm.rotation.x = lerp(.06, -.55, fn); } }
   if (QD.drawAt) { const k = clamp((t - QD.drawAt) / 1000 / QD.drawDur, 0, 1); if (k > 0) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, ease(k)); enemyDrawn = true; } }
-  const stg = QD.st === 'qte' ? 1 : 0; QD.stagger += (stg - QD.stagger) * clamp(dt * 6, 0, 1); if (QD.st === 'qte' || QD.stagger > .01) { enemy.position.z = EN.z - QD.stagger * .22; enemy.rotation.x = -.1 * QD.stagger; }
+  const stg = QD.st === 'qte' || BF.st === 'trans' ? 1 : 0; QD.stagger += (stg - QD.stagger) * clamp(dt * 6, 0, 1); if (QD.st === 'qte' || QD.stagger > .01) { enemy.position.z = EN.z - QD.stagger * .22; enemy.rotation.x = -.1 * QD.stagger; }
   if (QD.st === 'qte') { const el = (t - QD.qteStart) / 1000; $('qteTime').style.width = Math.max(0, 100 - el / QD.qteWin * 100) + '%'; if (el > QD.qteWin) qdLose('qte'); }
   if (QD.foulT >= 0) { QD.foulT = (t - QD.foulAt) / 1000; if (QD.foulT > .95) { QD.foulT = -1; qdLose('foul'); } }
   // 조준점은 고정(상대 가슴), 총은 가볍게 숨 쉰다
   aim.x = innerWidth * .5; aim.y = innerHeight * .54; sway.x = Math.sin(T * 1.7) * 2 * (1 + QD.sig); sway.y = Math.cos(T * 1.3) * 2 * (1 + QD.sig);
+  if (BF.aimT > 0) { const v = _b1.copy(BF.aimP).project(cam); aim.x = clamp(v.x * .5 + .5, .1, .9) * innerWidth; aim.y = clamp(-v.y * .5 + .5, .1, .8) * innerHeight; }
   vmUpdate(dt);
 }
 let enemyDrawn = false;
@@ -1014,9 +1208,9 @@ function sideCamApply() { const v = window.__camv || [4.2, 1.3, -.3, .95]; setCa
 function end(kind) {
   drinkT = 0;
   if (phase === 'win' || phase === 'dead') return;
-  phase = kind === 'win' ? 'win' : 'dead'; pt = 0;
+  phase = kind === 'win' ? 'win' : 'dead'; pt = 0; bfEnd();
   $('qdTxt').classList.remove('on'); $('sig').classList.remove('show'); $('qte').classList.remove('on'); qdVig(0);
-  $('hint').classList.remove('on'); $('tut').classList.remove('on'); 
+  $('hint').classList.remove('on'); $('tut').classList.remove('on');
   const wasTut = !tutorialDone; finalWin = kind === 'win' && !wasTut && round >= MAX_ROUND; let gain = 0;
   let lost = 0;
   if (kind === 'win') { gain = 10 + round * 5 + (cycle - 1) * 5; addCoins(gain); if (wasTut) tutorialDone = true; }
@@ -1033,14 +1227,33 @@ function end(kind) {
   }
 }
 /* ---- 1인칭 뷰모델: 화면 아래에서 뻗은 팔+총이 조준점을 가리킨다 (줌과 별개의 카메라로 따로 그림) ---- */
+/* 투사체·불꽃 전용 장면: 거리의 햇빛 안개에 묻히지 않게 배경 위에 따로 그린다 */
+const bfScene = new THREE.Scene(); bfScene.add(new THREE.HemisphereLight(0xffe9cc, 0x6a4020, 1.5)); { const dl = new THREE.DirectionalLight(0xfff0d8, 2.6); dl.position.set(-2, 4, 6); bfScene.add(dl); }
 const vmScene = new THREE.Scene(), vmCam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .05, 20);
-vmScene.add(new THREE.AmbientLight(0xffe8cc, .5)); { const dl = new THREE.DirectionalLight(0xfff0d8, .9); dl.position.set(-1, 2, 1); vmScene.add(dl); }
+vmScene.add(new THREE.HemisphereLight(0xffe8cc, 0x9a5a30, 1.7)); { const dl = new THREE.DirectionalLight(0xfff0d8, 2.2); dl.position.set(-1, 2, 1); vmScene.add(dl); }
 const vm = { root: new THREE.Group(), gun: null, kick: 0, on: false, flash: null };
 vmScene.add(vm.root); vm.root.position.set(.2, -.2, -.5);
-{ const sleeve = new THREE.Mesh(new THREE.BoxGeometry(.11, .1, .5), new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: .9 })); sleeve.position.set(0, -.045, -.36); vm.root.add(sleeve);
-  const cuff = new THREE.Mesh(new THREE.BoxGeometry(.082, .082, .05), new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: .8 })); cuff.position.set(0, -.045, -.1); vm.root.add(cuff);
-  const hnd = new THREE.Mesh(new THREE.BoxGeometry(.09, .1, .12), new THREE.MeshStandardMaterial({ color: 0xc89a78, roughness: .8 })); hnd.position.set(0, -.045, -.06); vm.root.add(hnd); vm.hand = hnd; }
-function vmBuild() { if (vm.gun) return; const holder = { gun: makeGun() }; applyRevolver(holder); vm.gun = holder.gun; vm.gun.scale.setScalar(.72); vm.gun.position.set(0, .015, -.09); vm.root.add(vm.gun);
+/* 1인칭 양손: 장갑 모델(models/hands.glb). 손가락 마디 뼈를 자세값으로 굽힌다. 축 = 손가락 +z, 손등 +y */
+let handsGLB = null;
+const HAND = {
+  grip: { Index: [.25, .75, .45], Middle: [1.05, 1.35, .7], Ring: [1.1, 1.35, .7], Pinky: [1.1, 1.35, .7], Thumb: [[.35, -.1, 0], [.15, -.35, 0], [0, -.35, 0]] },
+  fan: { Index: [.12, .18, .12], Middle: [.16, .22, .14], Ring: [.24, .3, .18], Pinky: [.32, .36, .2], Thumb: [[.1, .1, 0], [0, .1, 0], [0, .1, 0]] },
+  bottle: { Index: [.75, .8, .4], Middle: [.8, .85, .45], Ring: [.85, .85, .45], Pinky: [.9, .85, .45], Thumb: [[.7, -.1, 0], [.2, -.3, 0], [0, -.3, 0]] }
+};
+function handPose(h, p, mix = 1) { const s = h.side === 'Right' ? 'R_' : 'L_', q = h.side === 'Right' ? 1 : -1; for (const f in p) p[f].forEach((v, i) => { const b = h.B[s + f + (i + 1)]; if (!b) return; if (f === 'Thumb') b.rotation.set(v[0] * mix, v[1] * q * mix, v[2] * q * mix); else b.rotation.x = v * mix; }); }
+const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x3a2c22, roughness: .95, side: THREE.DoubleSide });
+function makeHand(side, pose) {
+  const h = new THREE.Group(); h.side = side; h.B = {}; const src = handsGLB && handsGLB.scene.getObjectByName(side);
+  if (src) { const c = skClone(src); h.add(c); c.traverse(o => { if (o.isBone) h.B[o.name] = o; if (o.isMesh) { o.frustumCulled = false; o.material = o.material.clone(); o.material.color.multiplyScalar(1.5); } }); }
+  // 코트 소매: 손목에서 뒤로 넓어지는 원통 + 접힌 소맷단
+  const pr = [[.050, -.012], [.056, -.014], [.057, -.05], [.052, -.052], [.053, -.12], [.055, -.24], [.06, -.5]].map(([r, y]) => new THREE.Vector2(r, y));
+  const sl = new THREE.Mesh(new THREE.LatheGeometry(pr, 28), sleeveMat); sl.rotation.x = Math.PI / 2; sl.position.y = -.006; sl.frustumCulled = false; h.sleeve = new THREE.Group(); h.sleeve.add(sl); h.sleeve.rotation.y = side === 'Right' ? .3 : 0; h.add(h.sleeve);
+  handPose(h, pose); return h;
+}
+function vmHands() { if (vm.R || !handsGLB) return; vm.R = makeHand('Right', HAND.grip); vm.R.position.set(...VM_R.p); vm.R.rotation.set(...VM_R.r); vm.root.add(vm.R); vm.fan = makeHand('Left', HAND.fan); vm.fan.visible = false; vm.root.add(vm.fan); }
+function fanPose(f) { const k = ease(f), h = vm.fan; h.rotation.order = 'ZYX'; h.rotation.set(.1, -1.05, -.35 + k * .1); h.position.set(.061 + k * .012, .092 - Math.sin(f * Math.PI) * .014, -.035 - k * .09); }
+const VM_R = { p: [-.026, -.022, -.128], r: [.14, 0, Math.PI / 2] };
+function vmBuild() { if (vm.gun) return; vmHands(); const holder = { gun: makeGun() }; applyRevolver(holder); vm.gun = holder.gun; vm.gun.scale.setScalar(.72); vm.gun.position.set(0, .015, -.09); vm.root.add(vm.gun);
   vm.flash = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd080, fog: false })); vm.flash.visible = false; vm.gun.tip.add(vm.flash); }
 const DRINK_COL = { cognac: 0xb8661a, tequila: 0xe8d48a, highball: 0xd8a04a };
 const BOTTLE_OF = { cognac: 'bordeaux', tequila: 'alsace', highball: 'burgundy' };
@@ -1050,7 +1263,8 @@ function vmDrinkBuild() {
     let src = null; bottlesGLB.scene.traverse(o => { if (o.name && o.name.includes(nm) && !src) src = o; }); if (!src) continue;
     const c = src.clone(true); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(1);
     c.traverse(o => { if (o.isMesh) { if (/cork|seal/.test((o.material && o.material.name) || '')) o.visible = false; o.frustumCulled = false; } });
-    const h = new THREE.Group(); c.position.y = -.15; h.add(c); h.scale.setScalar(.95); h.visible = false; g.add(h); vm.bottles[perkId] = h;
+    const h = new THREE.Group(); c.position.y = -.15; h.add(c); h.scale.setScalar(.95); h.visible = false; g.add(h);
+    if (handsGLB) { const hd = makeHand('Right', HAND.bottle); hd.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1))); hd.position.set(.05, -.05, .085); h.hg = new THREE.Group(); h.hd = hd; h.hg.add(hd); h.add(h.hg); } vm.bottles[perkId] = h;
   }
   g.visible = false;
 }
@@ -1062,6 +1276,7 @@ function vmDrinkUpdate() {
   for (const [id, h] of Object.entries(vm.bottles)) h.visible = id === perk;
   const h = vm.bottles[perk]; if (!h) return;
   h.position.set(.14 * (1 - k) + (.07 - tilt * .03) * k, -.42 * (1 - k) + (-.13 + .008 * Math.sin(u * 18) * (tilt > .5 && u < 2.1 ? 1 : 0)) * k, -.56 + .02 * k);
+  if (h.hg) { h.hg.rotation.y = -1.15 * tilt; h.hd.sleeve.rotation.y = .45 * (1 - tilt); }       // 병을 기울이면 팔은 아래쪽에서 받친다
   h.rotation.set(-tilt * .55 + (1 - k) * .25, 0, tilt * 1.95 - .12 * (1 - tilt) * k);
 }
 function vmUpdate(dt) {
@@ -1072,9 +1287,11 @@ function vmUpdate(dt) {
   const nx = (aim.x + sway.x) / innerWidth * 2 - 1, ny = -((aim.y + sway.y) / innerHeight) * 2 + 1;
   _vt.set(nx, ny, .5).unproject(vmCam); vmCam.updateMatrixWorld(true);
   const dir = _vt.sub(vmCam.position).normalize().multiplyScalar(4).add(vmCam.position);   // 조준점이 가리키는 먼 한 점
-  vm.root.position.set(vm.kick * .004, -.17 - vm.kick * .01, -.38 + vm.kick * .05);
+  const fb = Math.sin(clamp(BF.fanT, 0, 1) * Math.PI);
+  vm.root.position.set(.03 + vm.kick * .004, -.15 - vm.kick * .01 - fb * .035, -.52 + vm.kick * .05 - fb * .06);
   vm.root.lookAt(dir); vm.root.rotateX(vm.kick * .22);
   if (QD.foulT >= 0) { const f = QD.foulT; vm.root.position.y -= Math.sin(clamp(f / .3, 0, 1) * Math.PI) * .05 + ease(clamp(f / .25, 0, 1)) * .03; vm.root.rotateX(-.55 * ease(clamp(f / .22, 0, 1))); vm.root.rotateZ(.4 * ease(clamp(f / .2, 0, 1)) + Math.sin(f * 46) * .07 * Math.exp(-f * 3)); }   // 총이 총집에 걸려 덜컥
+  if (vm.fan) vm.fan.visible = BF.fanT > 0; if (vm.fan && vm.fan.visible) fanPose(1 - BF.fanT);   // 왼손 손날로 공이치기를 뒤로 친다 (속사)
   vm.flash.visible = vm.kick > .75;
 }
 /* ================= 새 빈민가 / 주점 (전부 코드로 생성 — 외부 에셋은 말·비석·리볼버·형사) ================= */
@@ -2242,26 +2459,26 @@ function tick(now) {
   cam.position.copy(camBase); cam.position.x += Math.sin(T * 1.1) * hh; cam.position.y += Math.cos(T * 1.7) * hh;
   const lk = tmp.copy(camLook);
   if (phase === 'aim') { lk.x += Math.sin(T * 1.9) * .01; }
-  cam.lookAt(lk);
+  cam.lookAt(lk); bfFxUpdate(dt); if (BF.on) bfBadges();
   sky.position.copy(cam.position); updateSmokeRig(dt); if (rig.visible) { rig.position.copy(cam.position); rig.quaternion.copy(cam.quaternion); }
   updateRig(player); updateRig(enemy);
-  if (fxOn && composer) { rpVm.enabled = vm.on; fxPass.uniforms.time.value = (T % 10) + .01; composer.render(dt); }
-  else { renderer.render(scene, cam); if (vm.on) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); renderer.autoClear = true; } }
+  if (fxOn && composer) { rpVm.enabled = vm.on; rpBf.enabled = BF.on; fxPass.uniforms.time.value = (T % 10) + .01; composer.render(dt); }
+  else { renderer.render(scene, cam); if (BF.on) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(bfScene, cam); renderer.autoClear = true; } if (vm.on) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); renderer.autoClear = true; } }
 }
 requestAnimationFrame(tick);
 
 /* ================= input ================= */
 const glLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 initFx();
-const prog = {}; const showProg = () => { const v = Object.values(prog); $('loadmsg').textContent = '불 러 오 는 중 … ' + Math.round(v.reduce((a, b) => a + b, 0) / 14 * 100) + '%'; };
+const prog = {}; const showProg = () => { const v = Object.values(prog); $('loadmsg').textContent = '불 러 오 는 중 … ' + Math.round(v.reduce((a, b) => a + b, 0) / 17 * 100) + '%'; };
 const loadGLB = (url, key) => new Promise((res, rej) => glLoader.load(url, g => { prog[key] = 1; showProg(); res(g); }, e => { if (e.total) { prog[key] = e.loaded / e.total; showProg(); } }, rej));
 let ready = false;
 (async () => {
   try {
-    const [det, rev, mono, skl, horse, gcig, ghand, gbot, gknight, gelf] = await Promise.all([loadGLB('./models/detective_rigged.glb', 'd'), loadGLB('./models/revolver.glb', 'r').catch(() => null), loadGLB('./models/monolith.glb', 'm'), loadGLB('./models/skull.glb', 'k'), Promise.all([loadGLB('./models/outlaw.glb', 'h'), loadGLB('./models/gunslinger.glb', 'g'), loadGLB('./models/civilian.glb', 'v').catch(() => null), loadGLB('./models/merchant_a.glb', 'p').catch(() => { prog.p = 1; return null; }), loadGLB('./models/merchant_b.glb', 'q').catch(() => { prog.q = 1; return null; }), loadGLB('./models/thief.glb', 't').catch(() => { prog.t = 1; return null; })]), loadGLB('./models/cigarette.glb', 'c').catch(() => null), loadGLB('./models/demon_hand.glb', 'x').catch(() => null), loadGLB('./models/bottles.glb', 'b').catch(() => { prog.b = 1; return null; }), loadGLB('./models/knight.glb', 'n').catch(() => { prog.n = 1; return null; }), loadGLB('./models/elf.glb', 'e').catch(() => { prog.e = 1; return null; })]);
-    bottlesGLB = gbot; knightGLB = gknight; elfGLB = gelf;
+    const [det, rev, mono, skl, horse, gcig, ghand, gbot, gknight, gelf] = await Promise.all([loadGLB('./models/detective_rigged.glb', 'd'), loadGLB('./models/revolver.glb', 'r').catch(() => null), loadGLB('./models/monolith.glb', 'm'), loadGLB('./models/skull.glb', 'k'), Promise.all([loadGLB('./models/outlaw.glb', 'h'), loadGLB('./models/gunslinger.glb', 'g'), loadGLB('./models/civilian.glb', 'v').catch(() => null), loadGLB('./models/merchant_a.glb', 'p').catch(() => { prog.p = 1; return null; }), loadGLB('./models/merchant_b.glb', 'q').catch(() => { prog.q = 1; return null; }), loadGLB('./models/thief.glb', 't').catch(() => { prog.t = 1; return null; }), loadGLB('./models/dagger.glb', 'y').catch(() => { prog.y = 1; return null; }), loadGLB('./models/bomb.glb', 'z').catch(() => { prog.z = 1; return null; }), loadGLB('./models/hands.glb', 'w').catch(() => { prog.w = 1; return null; })]), loadGLB('./models/cigarette.glb', 'c').catch(() => null), loadGLB('./models/demon_hand.glb', 'x').catch(() => null), loadGLB('./models/bottles.glb', 'b').catch(() => { prog.b = 1; return null; }), loadGLB('./models/knight.glb', 'n').catch(() => { prog.n = 1; return null; }), loadGLB('./models/elf.glb', 'e').catch(() => { prog.e = 1; return null; })]);
+    bottlesGLB = gbot; knightGLB = gknight; elfGLB = gelf; daggerGLB = horse[6]; bombGLB = horse[7]; handsGLB = horse[8];
     prepDetective(det); if (rev) setupRevolver(rev); skullTpl = skl; enemyTpl.outlaw = horse[0]; enemyTpl.skull = horse[0]; enemyTpl.cust = horse[0]; enemyTpl.boss = horse[1]; if (horse[5]) enemyTpl.thief = horse[5]; if (horse[2]) enemyTpl.civ = horse[2]; if (horse[3] && horse[4]) { enemyTpl.civ = horse[3]; enemyTpl.civ2 = horse[4]; merchants = true; } buildActorsLate(); setupSlum(mono, null); setupSmokeAssets(gcig, ghand);
-    ready = true; $('loadmsg').textContent = MOBILE ? '터 치 하 여 시 작' : '클 릭 하 여 시 작'; if (MOBILE) $('startSub').textContent = '가로 모드 · 소리 켜기 권장';
+    bfWarm(); ready = true; $('loadmsg').textContent = MOBILE ? '터 치 하 여 시 작' : '클 릭 하 여 시 작'; if (MOBILE) $('startSub').textContent = '가로 모드 · 소리 켜기 권장';
   } catch (e) { console.error(e); $('loadmsg').textContent = '모델 로딩 실패: ' + e.message; }
 })();
 
@@ -2288,6 +2505,7 @@ function mobileInit() {
   const on = (el, fn) => el.addEventListener('touchstart', e => { e.preventDefault(); fn(e); }, { passive: false });
   on(fire, () => { if ($('end').classList.contains('on')) { $('end').click(); return; } inp.mouse = true; qdDown('key'); });
   for (const ev of ['touchend', 'touchcancel']) fire.addEventListener(ev, e => { e.preventDefault(); qdUp('key'); inp.mouse = false; });
+  document.body.classList.add('mob'); [...$('bfPad').children].forEach((b, i) => on(b, () => bfKey(i + 1)));
   on(act, () => { keys.KeyE = true; dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); });
   act.addEventListener('touchend', () => { keys.KeyE = false; dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' })); });
   // 조이스틱 (걷기)
@@ -2303,7 +2521,7 @@ function mobileInit() {
   cv.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === lid) { const dx = t.clientX - lx, dy = t.clientY - ly; lx = t.clientX; ly = t.clientY;
     if (phase === 'slum' || phase === 'wake' || phase === 'saloon' || phase === 'throne') { roam.yaw -= dx * .005; roam.pitch = clamp(roam.pitch - dy * .005, -1.2, 1.2); }
   } }, { passive: true });
-  setInterval(() => { const walk = phase === 'slum' || phase === 'saloon' || phase === 'wake' || phase === 'throne'; stick.style.display = walk ? 'block' : 'none'; act.style.display = (phase === 'slum' || phase === 'saloon' || phase === 'throne' || phase === 'pact' || phase === 'sdlg' || phase === 'shop' || phase === 'smoke' || (phase === 'aim' && perkQueue.length && drinkT <= 0)) ? 'flex' : 'none'; fire.style.display = (phase === 'aim' || phase === 'win' || phase === 'dead') ? 'flex' : 'none'; }, 120);
+  setInterval(() => { const walk = phase === 'slum' || phase === 'saloon' || phase === 'wake' || phase === 'throne'; stick.style.display = walk ? 'block' : 'none'; act.style.display = (phase === 'slum' || phase === 'saloon' || phase === 'throne' || phase === 'pact' || phase === 'sdlg' || phase === 'shop' || phase === 'smoke' || (phase === 'aim' && perkQueue.length && drinkT <= 0)) ? 'flex' : 'none'; fire.style.display = ((phase === 'aim' && (!BF.on || BF.st === 'duel')) || phase === 'win' || phase === 'dead') ? 'flex' : 'none'; }, 120);
   
 }
 $('start').addEventListener('click', async () => {
@@ -2320,13 +2538,14 @@ $('end').addEventListener('click', () => {
 });
 addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) qdDown('key'); }
+  { const m = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (m && !e.repeat) bfKey(+m[1]); }
   if (e.key === 'g' || e.key === 'G') { fxOn = !fxOn; }
 });
 addEventListener('keyup', e => { if (e.code === 'Space') qdUp('key', e.timeStamp); });
 addEventListener('mousedown', e => { if (e.button === 0) qdDown('mouse'); });
 addEventListener('mouseup', e => { if (e.button === 0) qdUp('mouse', e.timeStamp); });
 addEventListener('blur', () => { qdUp('key'); qdUp('mouse'); });
-window.__dbg = { set pact(v) { pact = v; }, get pact() { return pact; }, startOwnerEnding, get salMode() { return salMode; }, hiddenTalk, get hf() { return hiddenFight; }, set hf(v) { hiddenFight = v; }, get ownT() { return ownT; }, set ownT(v) { ownT = v; }, showEnding, refuseSmoke, startPact, acceptPact, get dlgOn() { return $('pact').classList.contains('on'); }, enemies, startStandoff, set hd(v) { hiddenDone = v; }, hitPart(kind, side = 1) { const nm = { head: 'Head', chest: 'Spine2', belly: 'Spine', arm: side > 0 ? 'LeftForeArm' : 'RightForeArm', leg: side > 0 ? 'LeftLeg' : 'RightLeg' }[kind]; const w = enemy.B[nm].getWorldPosition(new THREE.Vector3()); if (kind === 'head') w.y += .1; enemy.rotation.set(0, enemy.rotation.y, 0); partHitFx({ kind, name: kind === 'arm' ? (side > 0 ? 'armL' : 'armR') : kind, side, world: w, dmg: 1 }); }, get npcs() { return npcs; }, LOADCAM, DRUM, set shotT(v) { shotT = v; }, gbox() { const b = new THREE.Box3(); player.gun.updateMatrixWorld(true); const inv = player.gun.matrixWorld.clone().invert(); player.gun.traverse(o => { if (o.geometry) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.union(bb); } }); return [b.min.toArray(), b.max.toArray()]; }, probe() { const V = v => v.toArray().map(x => +x.toFixed(2)); return { gun: V(player.gun.getWorldPosition(new THREE.Vector3())), arm: V(player.gunArm.getWorldPosition(new THREE.Vector3())), cam: V(cam.position), look: V(camLook), pl: V(player.position), rot: player.rotation.y }; }, resetWorld, set cycle(v) { cycle = v; }, raise(r) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, r); }, tell(v) { enemy.tell = v; }, draw() { drawGun(player); player.gunArm.rotation.x = -1.5; }, get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, get qd() { return QD; }, inp, qdDown, qdUp, qdStart, qdReset, set perk2(v) { perk = v; perkUsed = false; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, startThrone, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, startAim, skip() { shotIdx = shotList.length - 1; shotT = 0; } };
+window.__dbg = { get parryBuf() { return parryBuf; }, set perk0(v) { perk = v; drinkT = DRINK_LEN * .55; }, THREE, renderer, vm, fanPose, vmScene, HAND, VM_R, handPose, BF, bfKey, bfTarget, bfUpdate, bfBadges, startAim, set pact(v) { pact = v; }, get pact() { return pact; }, startOwnerEnding, get salMode() { return salMode; }, hiddenTalk, get hf() { return hiddenFight; }, set hf(v) { hiddenFight = v; }, get ownT() { return ownT; }, set ownT(v) { ownT = v; }, showEnding, refuseSmoke, startPact, acceptPact, get dlgOn() { return $('pact').classList.contains('on'); }, enemies, startStandoff, set hd(v) { hiddenDone = v; }, hitPart(kind, side = 1) { const nm = { head: 'Head', chest: 'Spine2', belly: 'Spine', arm: side > 0 ? 'LeftForeArm' : 'RightForeArm', leg: side > 0 ? 'LeftLeg' : 'RightLeg' }[kind]; const w = enemy.B[nm].getWorldPosition(new THREE.Vector3()); if (kind === 'head') w.y += .1; enemy.rotation.set(0, enemy.rotation.y, 0); partHitFx({ kind, name: kind === 'arm' ? (side > 0 ? 'armL' : 'armR') : kind, side, world: w, dmg: 1 }); }, get npcs() { return npcs; }, LOADCAM, DRUM, set shotT(v) { shotT = v; }, gbox() { const b = new THREE.Box3(); player.gun.updateMatrixWorld(true); const inv = player.gun.matrixWorld.clone().invert(); player.gun.traverse(o => { if (o.geometry) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.union(bb); } }); return [b.min.toArray(), b.max.toArray()]; }, probe() { const V = v => v.toArray().map(x => +x.toFixed(2)); return { gun: V(player.gun.getWorldPosition(new THREE.Vector3())), arm: V(player.gunArm.getWorldPosition(new THREE.Vector3())), cam: V(cam.position), look: V(camLook), pl: V(player.position), rot: player.rotation.y }; }, resetWorld, set cycle(v) { cycle = v; }, raise(r) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, r); }, tell(v) { enemy.tell = v; }, draw() { drawGun(player); player.gunArm.rotation.x = -1.5; }, get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, get qd() { return QD; }, inp, qdDown, qdUp, qdStart, qdReset, set perk2(v) { perk = v; perkUsed = false; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, startThrone, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, startAim, skip() { shotIdx = shotList.length - 1; shotT = 0; } };
 </script>
 </body>
 </html>
