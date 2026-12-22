@@ -229,7 +229,7 @@ export function buildVale(root) {
     line([[-19.5, 13], [-16.5, 20], [-9, 23.5], [-1, 24.2], [5.2, 23.6]]); line([[10.8, 21.2], [14.5, 17], [18, 11.5], [19.8, 6]]); line([[27, 5], [33, 1], [40, -7], [50, -14]]);
     inst(new THREE.CylinderGeometry(.045, .055, 1.25, 7).translate(0, .62, 0), iron, posts, true, false, { lay: 1 }); B.flush(root, true, 1); }
   // 소 떼
-  { const H = [holstein(), holstein()], N = brownHide(); V.cows = []; for (const [x, z, a, k, s] of [[16.5, 33.5, .5, 0, 1], [17.5, 25.5, 2.7, 1, 1], [22, 18.5, .3, 1, .95], [12.6, 26.6, 3.5, 2, .95], [33, 12.5, 2.2, 1, .9], [36, 10, .4, 1, .92], [-7, 33, 1.1, 0, 1]]) { const c = cow(k === 1 ? N : H[k ? 1 : 0], k === 1), y = ground(x, z), f = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)); c.position.set(x, y - .02, z); c.rotation.set(0, a, Math.atan2(ground(x + f.x * .6, z + f.z * .6) - ground(x - f.x * .6, z - f.z * .6), 1.2), 'YXZ'); c.scale.setScalar(s * 1.12); root.add(c); trunks.push([x, z, 1.5]); c.userData = { x, z, a, s: s * 1.12, q: c.quaternion.clone(), p: c.position.clone(), dead: false }; V.cows.push(c); }
+  { const H = [holstein(), holstein()], N = brownHide(); V.cows = []; V.mkCow = k => cow(k ? N : H[0], !!k);
     V.dead = []; V.flies = null; }
 
   // 하늘: 연한 파랑 + 뭉게구름, 해 쪽은 노랗게
@@ -244,18 +244,14 @@ export function buildVale(root) {
   // 빛 속에 떠다니는 꽃가루
   { const n = 420, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = rnd(-24, 38); p[i * 3 + 1] = rnd(1, 12); p[i * 3 + 2] = rnd(-12, 52); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ map: tex(32, 32, x => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 15); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }), color: 0xfff3c8, size: .06, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.frustumCulled = false; m.layers.set(1); root.add(m); V.motes = m; }
   { const n = 128, dd = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = clamp(-ground(-65 + (i + .5) / n * 130, -100 + (j + .5) / n * 150) / 2.2, 0, 1) * 255; dd.set([v, v, v, 255], (j * n + i) * 4); } const t = new THREE.DataTexture(dd, n, n); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; V.water = water(root, { depth: t }); }
-  // 죽은 횟수만큼 들판에 소·말이 쓰러져 있다. 홀수 번째는 풀을 뜯던 소가 그 자리에서, 짝수 번째는 말이 눕는다
+  // 기사와의 계약: 호숫가의 짐승 네 마리가 주인공 대신 목숨을 내놓는다. n = 이미 쓰러진 마리 수
   const lay = (o, x, z, a, s, thick, mid) => {      // 옆으로 눕힌다: 몸 길이는 비탈을 따라, 옆구리가 땅에 닿게
     const n = new THREE.Vector3(ground(x - .6, z) - ground(x + .6, z), 1.2, ground(x, z - .6) - ground(x, z + .6)).normalize(), t = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)); t.addScaledVector(n, -t.dot(n)).normalize(); const y = new THREE.Vector3().crossVectors(n, t);
     o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(t, y, n)); o.position.set(x, ground(x, z), z).addScaledVector(n, thick * s).addScaledVector(y, -mid * s); };
-  const SLOT = [[19.9, 12.6, 2.0], [20.9, 9.1, 4.4], [12.9, 38.6, 2.5], [26.2, 10.6, .7], [5.6, 34.2, .4], [19.4, 14.2, 3.6], [10.2, 31.6, 5.2], [27.6, 5.4, 2.2], [15.4, 41.8, 1.1], [24.6, 23.4, 4.1], [3.2, 41.2, 3.0], [29.6, 15.2, 5.5], [20.6, 30.2, 1.9], [30.8, 8.8, .2], [9.6, 27.2, 2.9], [22.4, 37.4, 4.6], [-2.4, 36.6, 1.4], [27.4, 29.6, .9], [33.4, 19.4, 3.3], [-6.2, 41.4, 5.0]], ORDER = [0, 2, 1, 3, 6, 4, 5];
+  const SLOT = [[19.9, 12.6, 2.0], [20.9, 9.1, 4.4], [26.2, 10.6, .7], [27.6, 5.4, 2.2]];
   V.setDead = (n, horse) => {
-    let ci = 0, hi = 0; const heads = [], H2 = [holstein, brownHide]; V.cows.forEach(c => { const u = c.userData; u.dead = false; c.quaternion.copy(u.q); c.position.copy(u.p); c.scale.setScalar(u.s); });
-    V.dead.forEach(o => o.visible = false);
-    for (let k = 0; k < Math.min(n, 25); k++) {
-      if (k % 2 === 0 && ci < V.cows.length) { const c = V.cows[ORDER[ci++]], u = c.userData; u.dead = true; lay(c, u.x, u.z, u.a, u.s, .3, 1.02); heads.push(new THREE.Vector3(u.x, ground(u.x, u.z), u.z)); continue; }
-      if (hi >= SLOT.length) break; const [x, z, a] = SLOT[hi]; let o = V.dead[hi]; if (!o) { o = V.dead[hi] = (hi % 3 === 2 ? cow(H2[hi & 1](), !!(hi & 1)) : horse(hi)); o.userData.h = hi % 3 !== 2; root.add(o); trunks.push([x, z, 1.35]); o.traverse(m => m.layers.set(1)); }
-      o.visible = true; const s = o.userData.h ? 1 : 1.08; if (!o.userData.h) o.scale.setScalar(s); lay(o, x, z, a, s, o.userData.h ? .3 : .3, o.userData.h ? 1.25 : 1.02); hi++; heads.push(new THREE.Vector3(x, ground(x, z), z)); }
+    if (!V.herd) V.herd = SLOT.map(([x, z, a], i) => { const h = !!(i & 1), o = h ? horse(i) : V.mkCow(i >> 1), s = h ? 1 : 1.1, f = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)); root.add(o); trunks.push([x, z, 1.35]); o.traverse(m => m.layers.set(1)); return { o, h, x, z, a, s, up: Math.atan2(ground(x + f.x * .6, z + f.z * .6) - ground(x - f.x * .6, z - f.z * .6), 1.2), dead: false }; });
+    const heads = []; V.herd.forEach((q, i) => { q.dead = i < n; if (q.o.stand) q.o.stand(!q.dead); q.o.scale.setScalar(q.s); if (q.dead) { lay(q.o, q.x, q.z, q.a, q.s, .3, q.h ? 1.25 : 1.02); heads.push(new THREE.Vector3(q.x, ground(q.x, q.z), q.z)); } else { q.o.position.set(q.x, ground(q.x, q.z) - .02 + (q.o.lift || 0) * q.s, q.z); q.o.rotation.set(0, q.a, q.up, 'YXZ'); } });
     if (V.flies) { V.flies.removeFromParent(); V.flies = null; } if (!heads.length) return;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(heads.length * 36), 3)); V.flies = new THREE.Points(g, new THREE.PointsMaterial({ color: 0x0b0a08, size: .028, transparent: true, opacity: .85 })); V.flies.frustumCulled = false; V.flies.layers.set(1); V.flies.userData.h = heads; root.add(V.flies); };
   V.shadowOnce = () => { V.sun.shadow.autoUpdate = false; V.sun.shadow.needsUpdate = true; };
@@ -264,6 +260,6 @@ export function buildVale(root) {
     for (const r of V.rays) { const u = r.userData; nrm.copy(cam.position).sub(r.position); right.crossVectors(u.dir, nrm).normalize(); nrm.crossVectors(right, u.dir).normalize(); r.matrixAutoUpdate = false; r.matrix.makeBasis(right, u.dir, nrm).setPosition(r.position); r.material.opacity = u.o * (.75 + .25 * Math.sin(V.t * .35 + u.s)); }
     const a = V.motes.geometry.attributes.position; for (let i = 0; i < a.count; i++) { a.array[i * 3] += Math.sin(V.t * .3 + i) * dt * .12; a.array[i * 3 + 1] += Math.sin(V.t * .22 + i * 2.3) * dt * .08; } a.needsUpdate = true;
     if (V.flies) { const a = V.flies.geometry.attributes.position, h = V.flies.userData.h; for (let i = 0; i < a.count; i++) { const q = h[(i / 12) | 0], w = V.t * (2.2 + (i % 5) * .5) + i * 1.7; a.setXYZ(i, q.x + Math.sin(w) * .55 + Math.sin(w * 2.7) * .15, q.y + .55 + Math.sin(w * 1.6 + i) * .28, q.z + Math.cos(w * 1.2) * .5); } a.needsUpdate = true; }
-    V.cows.forEach((c, i) => { if (c.userData.dead) return; c.children[0] && (c.scale.y = c.scale.x * (1 + Math.sin(V.t * 1.1 + i) * .006)); }); };
+    if (V.herd) V.herd.forEach((q, i) => { if (!q.dead) q.o.scale.y = q.s * (1 + Math.sin(V.t * 1.1 + i) * .006); }); };
   return V;
 }
