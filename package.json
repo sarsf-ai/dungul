@@ -23,6 +23,7 @@
       "preload.js",
       "vale.js",
       "saloon.js",
+      "vfx.js",
       "build/icon.png",
       "vendor/**",
       "models/**",
