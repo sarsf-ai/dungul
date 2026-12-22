@@ -89,7 +89,7 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 비밀무기(소총)는 저장하지 않는다. 이야기를 새로 시작하면 다시 찾아야 한다.
 
 ## 출처 표기 목록 (CC BY 4.0 모델)
-공개할 때 이 목록을 함께 보여 준다. 모두 게임에 맞게 고쳐 썼다(뼈대·재질·크기). 라이선스: https://creativecommons.org/licenses/by/4.0/
+게임 안에서는 Esc 설정 → '만든 사람들'에 나온다. 모델을 바꾸면 두 곳을 함께 고친다. 모두 게임에 맞게 고쳐 썼다(뼈대·재질·크기). 라이선스: https://creativecommons.org/licenses/by/4.0/
 
 | 모델 | 만든 사람 | 주소 |
 |---|---|---|

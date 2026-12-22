@@ -46,6 +46,7 @@ body.cine .bar{height:10.5vh}
 #menu button.sel{background:rgba(240,192,96,.24);border-color:#f0c060;color:#fff2cf}
 #menu button.warn{border-color:#c8452e;color:#ffb8a4}
 #menu .lb{margin:16px 0 8px;font-size:13px;letter-spacing:.12em;color:#b89f70}
+#menu .cr{display:none;width:min(720px,92vw)}#menu.cred .pn{display:none}#menu.cred .cr{display:block}#menu .ls{max-height:58vh;overflow-y:auto;margin-bottom:18px;padding-right:10px;scrollbar-width:thin;scrollbar-color:#8a6a3a transparent}#menu ul{list-style:none;margin:0;padding:0}#menu li{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:8px 0;border-bottom:1px solid rgba(243,227,195,.12);color:#e9d6ab;font-size:15px}#menu li b{font-weight:400}#menu li span{color:#f0c060}#menu li i{grid-column:1/-1;font:11px sans-serif;color:#8f7a55;overflow-wrap:anywhere;user-select:text}
 #menu .rw{display:flex;gap:10px;margin-bottom:16px}#menu .rw button{margin:0}
 body.pz *{animation-play-state:paused!important}
 #tut{white-space:nowrap}#tut.lo{top:auto;bottom:13vh}#tut.on{opacity:1}#tut h4{margin:0 0 4px;font-size:15px;letter-spacing:.2em;color:#f1dcb0}#tut div{color:#cdb98f}#tut div.ok{color:#b6ff8a}#tut div>b:first-child{display:inline-block;width:1.3em}#tut small{display:block;margin-top:4px;color:#9a8660;font-size:12px}
@@ -149,7 +150,7 @@ body.pz *{animation-play-state:paused!important}
 <div id="ending"><h1 id="endTitle"></h1><div id="endSub"></div><div id="endNote"></div><div class="rw"><button id="endRestart">처음부터 다시</button><button id="endMain" style="display:none">메인 화면으로</button></div></div>
 <div id="em"><div class="row"><div class="wp"><img src="./fx/w_revolver.png"><b><i>1</i>리볼버</b></div><div class="wp"><img src="./fx/w_rifle.png"><b><i>2</i>소총</b></div></div></div>
 <div id="flash"></div><div id="dead"></div><div id="roundHud"></div><div id="fade"></div><div id="prompt"></div>
-<div id="menu"><div class="pn"><h3>설정</h3><button id="mGo">계속하기</button><div class="lb">화면</div><div class="rw"><button id="mFull">전체화면 창모드</button><button id="mWin">창모드</button></div><button id="mNew">처음부터 시작</button><button id="mQuit">나가기</button></div></div>
+<div id="menu"><div class="pn"><h3>설정</h3><button id="mGo">계속하기</button><div class="lb">화면</div><div class="rw"><button id="mFull">전체화면 창모드</button><button id="mWin">창모드</button></div><button id="mNew">처음부터 시작</button><button id="mCred">만든 사람들</button><button id="mQuit">나가기</button></div><div class="pn cr"><h3>만든 사람들</h3><div class="ls"><div class="lb">3D 모델 — CC BY 4.0 (creativecommons.org/licenses/by/4.0) · 게임에 맞게 수정해 사용</div><ul><li><b>Bomb</b><span>Zambur</span><i>sketchfab.com/3d-models/bomb-f9a355d8d3ad41419d983aa6ecaa0f5c</i></li><li><b>cigarette - smoke on</b><span>kamiaraskaridesign</span><i>sketchfab.com/3d-models/cigarette-smoke-on-952f2a35aa444e2f8e7a093b9c806686</i></li><li><b>Cowboy Hat</b><span>Pieter Ferreira</span><i>sketchfab.com/3d-models/cowboy-hat-13943f326b8041c0a26ee19f41cabdb6</i></li><li><b>Dagger</b><span>Michael Belo</span><i>sketchfab.com/3d-models/dagger-0190eeb10fa74ea0a8408c402142ed91</i></li><li><b>Demon Hand</b><span>Ouail</span><i>sketchfab.com/3d-models/demon-hand-59c18cd66d24474580584bb10109d7a8</i></li><li><b>Frowning Skull (Game Model)</b><span>Michael Makivic</span><i>sketchfab.com/3d-models/frowning-skull-game-model-014e926cd0944429be350ca97f9022bb</i></li><li><b>Gunslinger</b><span>lautarosoumoulou</span><i>sketchfab.com/3d-models/gunslinger-7662070201db477fb3c5e3075e44e904</i></li><li><b>Horse</b><span>MAXDESIGN-3D</span><i>sketchfab.com/3d-models/horse-6d0f9c1ce82f41048a282b6c47a50684</i></li><li><b>Low poly Character animated - Elf guardian</b><span>Karthik Naidu</span><i>sketchfab.com/3d-models/low-poly-character-animated-elf-guardian-c3fbde75977e421bb78e0e7c7fd7a0a3</i></li><li><b>Low Poly Middle Eastern Merchants NPC</b><span>Nisa Nurul Azizah</span><i>sketchfab.com/3d-models/low-poly-middle-eastern-merchants-npc-f7627b98a48b493fbce8f68693b86a5e</i></li><li><b>Tactical Combat Gloves 3D Model</b><span>Exactly</span><i>sketchfab.com/3d-models/tactical-combat-gloves-3d-model-fda69c63c472449f8ded80a9e6d91562</i></li><li><b>Thief armor</b><span>fly4xy</span><i>sketchfab.com/3d-models/thief-armor-44ba30d83a17492a8104f554dbff177a</i></li></ul><div class="lb">그 밖의 모델 — CC0</div><ul><li><b>Wine Bottles 01</b><span>Poly Haven</span><i>polyhaven.com</i></li><li><b>기본 몸 메쉬</b><span>MakeHuman</span><i>makehumancommunity.org</i></li></ul><div class="lb">프로그램 — MIT</div><ul><li><b>three.js</b><span>three.js authors</span><i>threejs.org</i></li></ul></div><button id="mBack">돌아가기</button></div></div>
 <div id="end"><h2 id="endT"></h2><p id="endP"></p></div>
 <div id="start"><h1>hedĕra</h1><p id="loadmsg">불 러 오 는 중 …</p><div id="modes"><button id="mdStory">이야기</button><button id="mdEm">무한 대전</button></div><small id="startSub">소리 켜기 권장 · 마우스 왼쪽 버튼 + 스페이스바</small></div>
 
@@ -2563,7 +2564,7 @@ const walking = () => phase === 'slum' || phase === 'saloon' || phase === 'thron
 function menuOpen() {
   if (PZ.on) return; menuAt = Date.now(); for (const k in keys) keys[k] = false; inp.key = inp.mouse = false;
   if (phase === 'aim' && (QD.st === 'hold' || QD.st === 'go')) qdReset();                    // 조준 중에 멈췄다면 그 판의 신호는 처음부터 다시
-  PZ.pause(); if (AC) AC.suspend(); document.body.classList.add('pz'); $('mNew').textContent = EM.on ? '메인 화면으로' : '처음부터 시작'; $('mNew').classList.remove('warn'); menuMode(); $('menu').classList.add('on');
+  PZ.pause(); if (AC) AC.suspend(); document.body.classList.add('pz'); $('mNew').textContent = EM.on ? '메인 화면으로' : '처음부터 시작'; $('mNew').classList.remove('warn'); menuMode(); credShow(false); $('menu').classList.add('on');
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function menuClose() {
@@ -2572,11 +2573,12 @@ function menuClose() {
 }
 async function menuMode() { const full = desk ? (await desk.getMode()) === 'full' : !!document.fullscreenElement; $('mFull').classList.toggle('sel', full); $('mWin').classList.toggle('sel', !full); }
 async function setMode(full) { try { if (desk) await desk.setMode(full ? 'full' : 'window'); else if (full) await document.documentElement.requestFullscreen(); else if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {} menuMode(); }
+const credShow = on => { $('menu').classList.toggle('cred', on); if (on) document.querySelector('#menu .ls').scrollTop = 0; }; $('mCred').onclick = () => credShow(true); $('mBack').onclick = () => credShow(false);
 $('mGo').onclick = menuClose; $('mFull').onclick = () => setMode(true); $('mWin').onclick = () => setMode(false);
 $('mNew').onclick = () => { const b = $('mNew'); if (EM.on) { noSave = true; location.reload(); return; } if (!b.classList.contains('warn')) { b.classList.add('warn'); b.textContent = '코인·진행이 지워집니다 — 한 번 더 누르면 시작'; } else freshStart(); };
 if (desk) $('mQuit').onclick = () => desk.quit(); else $('mQuit').style.display = 'none';
 if (desk && desk.onMode) desk.onMode(menuMode);
-addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat) return; if (PZ.on) { if (Date.now() - menuAt > 250) menuClose(); } else if (phase !== 'shop') menuOpen(); });
+addEventListener('keydown', e => { if (e.code !== 'Escape' || e.repeat) return; if (PZ.on) { if ($('menu').classList.contains('cred')) credShow(false); else if (Date.now() - menuAt > 250) menuClose(); } else if (phase !== 'shop') menuOpen(); });
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) return; if (selfUnlock) { selfUnlock = false; return; } menuOpen(); });      // 시점 고정 중의 Esc 는 여기로 온다
 
 /* ---- 주점 ---- */
