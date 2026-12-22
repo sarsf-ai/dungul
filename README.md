@@ -58,6 +58,7 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 상인 NPC 모델: Sketchfab "Low poly Middle Eastern merchants NPC" (사용자 제공, 라이선스 확인 필요) — 모델 비율에 맞춰 직접 뼈대·스키닝 (tools/make_merchant.py).
 - 기사 모델(models/knight.glb, 현재 화면에는 쓰지 않음): OpenGameArt "Knight (Rigged - Mid Poly)" (CC0, Pomile).
 - 엘프 수호자 모델: "Low poly character animated - elf guardian" (사용자 제공, 라이선스 확인 필요) — 다리 위에서 계약하는 기사로 사용.
-- 스토리 분기: 4라운드 → 사망 후 담배 선택지에서 30초 기다리면 "피지 않는다"(숨은 선택지) → 계곡의 다리에서 기사와 계약 → 곧바로 숨은 보스(해골 주점 주인)와 싸움 → 이기면 주점 주인 엔딩.
+- 스토리 분기: 사망 후 담배 선택지에서 15초 기다리면 "피지 않는다"(숨은 선택지) → 계곡의 다리에서 기사와 계약 → 쓰러졌던 라운드로 복귀 → 계약한 채 2회전 4라운드까지 이기면 숨은 보스(해골 주점 주인) → 이기면 주점 주인 엔딩.
+- 쓰러진 뒤 악마의 불을 받으면 곧바로 같은 라운드의 결투로 돌아간다.
 - 진행: 1회전(4라운드) → 주점에서 술 구입 → 2회전(4라운드) → 끝. 게임을 켜면 항상 1회전부터(코인은 유지).
 - 계곡의 팔라디안 브릿지(`vale.js`): 설정화를 바탕으로 지형·다리·숲·소·텍스처를 모두 코드로 직접 제작. 물 반사는 three.js Reflector(MIT) 사용.
