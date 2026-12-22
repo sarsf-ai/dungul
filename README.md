@@ -14,7 +14,7 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 - **발사**: 마지막 종소리 뒤 스페이스바를 뗀다. 0.22초 안 = 헤드샷(즉사), 0.5초 안 = 가슴 명중(연타 성공 시 승리), 그 뒤 = 패배. 종소리 전에 떼면 반칙패. (모바일: 오른쪽 버튼)
 - **보스전** (4라운드 · 숨은 보스): 보스가 약 3초 동안 단검·폭탄을 던진다. 빛나는(가장 가까운) 숫자를 `1`~`4` 로 눌러 격추 → 보스가 빈틈을 보이면 3신호 결투로 피해를 준다(퍼펙트 2칸, 일반 1칸). 틀린 숫자는 0.18초 잠김, 폭탄을 맞히면 날아오던 것이 함께 터진다.
 - **빈민가**: WASD 이동, 마우스 시점(클릭으로 고정), Shift 달리기, 검은 비석 앞에서 `E` = 재도전
-- `F11` 전체화면 (Electron)
+- `Esc` 설정(일시정지 · 전체화면 창모드/창모드 · 처음부터 시작 · 나가기), `F11` 화면 전환 (Electron)
 
 ## 흐름
 인트로 없이 대치 컷(와이드 → 눈 → 내 손 → 적 손 → 종소리 → 총 뽑기) → 조준 → 승리 시 다음 라운드(5라운드 엔딩)
@@ -51,6 +51,7 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 술병 모델: Poly Haven "Wine Bottles 01" (CC0). 술은 조준 중 E키로 마십니다(하트 +1, 술 능력 발동).
 - 기사 모델: OpenGameArt "Knight (Rigged - Mid Poly)" (CC0, Pomile) — 어두운 재질로 바꾸고 왕좌에 앉은 자세로 만들어 사용. 왕좌의 방은 직접 제작.
 - 1인칭 장갑(양손) 모델: "Tactical Combat Gloves 3D Model" by Exactly (https://sketchfab.com/3d-models/tactical-combat-gloves-3d-model-fda69c63c472449f8ded80a9e6d91562), CC BY 4.0 — 손가락 마디에 뼈를 심어 사용 (tools/make_hands.py).
+- 주점 주인 모자 모델: "Cowboy Hat" by Pieter Ferreira (https://sketchfab.com/3d-models/cowboy-hat-13943f326b8041c0a26ee19f41cabdb6), CC BY 4.0.
 - 단검 모델: "Dagger" by Michael Belo (https://sketchfab.com/3d-models/dagger-0190eeb10fa74ea0a8408c402142ed91), CC BY 4.0.
 - 폭탄 모델: "Bomb" by Zambur (https://sketchfab.com/3d-models/bomb-f9a355d8d3ad41419d983aa6ecaa0f5c), CC BY 4.0.
 - 단검 격추음(sfx/parry.mp3): 사용자 제공(파일명 기준 Dragon Studio "Sword Breaking Sound Effect"), 라이선스 확인 필요.
