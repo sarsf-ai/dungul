@@ -845,7 +845,7 @@ function setRoundHud() { const h = $('roundHud'); h.textContent = hiddenFight ? 
 /* ================= 퀵드로우 결투 ================= */
 /* 마우스 왼쪽 + 스페이스바를 꾹 누른다 → 신호 3번(딸깍·딸깍·종소리, 2~3번 사이에 가짜 신호 40%) → 종소리 뒤 스페이스바를 뗀 시간으로 판정
    0.22초 이내 = 헤드샷(즉사) · 0.50초 이내 = 가슴 명중(연타 성공 시 승리) · 그 이후 = 패배 · 종소리 전에 떼면 반칙패 */
-const PERFECT_T = .22, BOSS_PERFECT_T = .12, LATE_T = .50;      // 보스는 0.1초 남짓 안에 쏴야 퍼펙트
+const PERFECT_T = .22, BOSS_PERFECT_T = .20, LATE_T = .50;      // 보스는 0.2초 안에 쏴야 퍼펙트
 const QD = { st: 'idle', armed: false, ever: 0, t0: 0, S1a: 0, S2a: 0, S3a: 0, fakeAt: 0, fakeDone: false, sig: 0, goAt: 0, zoomK: 0, slowK: 1, slowT: 0, hbNext: 0, bpm: 52, silent: false,
   mash: 0, need: 0, qteWin: 0, qteStart: 0, stagger: 0, foulT: -1, fakeT: -1, drawAt: 0, drawDur: .5 };
 let breathBuf = null, crowBuf = null, parryBuf = null, breathSrc = null, breathG = null;
