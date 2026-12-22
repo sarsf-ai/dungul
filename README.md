@@ -65,13 +65,13 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 폭탄 모델: "Bomb" by Zambur (https://sketchfab.com/3d-models/bomb-f9a355d8d3ad41419d983aa6ecaa0f5c), CC BY 4.0.
 - 단검 격추음(sfx/parry.mp3): 사용자 제공(파일명 기준 Dragon Studio "Sword Breaking Sound Effect"), 라이선스 확인 필요.
 - 도적 갑옷(일반 적) 모델: "Thief armor" by fly4xy (https://sketchfab.com/3d-models/thief-armor-44ba30d83a17492a8104f554dbff177a), CC-BY-4.0 — 모델의 관절 위치에 맞춰 직접 리깅 (tools/make_thief.py).
-- 상인 NPC 모델: Sketchfab "Low poly Middle Eastern merchants NPC" (사용자 제공, 라이선스 확인 필요) — 모델 비율에 맞춰 직접 뼈대·스키닝 (tools/make_merchant.py).
+- 상인 NPC 모델: Sketchfab "Low poly Middle Eastern merchants NPC" by Nisa Nurul Azizah, CC BY 4.0 — 모델 비율에 맞춰 직접 뼈대·스키닝 (tools/make_merchant.py).
 - 기사 모델(models/knight.glb, 현재 화면에는 쓰지 않음): OpenGameArt "Knight (Rigged - Mid Poly)" (CC0, Pomile).
-- 엘프 수호자 모델: "Low poly character animated - elf guardian" (사용자 제공, 라이선스 확인 필요) — 다리 위에서 계약하는 기사로 사용.
+- 엘프 수호자 모델: "Low poly character animated - elf guardian" by Karthik Naidu, CC BY 4.0 — 다리 위에서 계약하는 기사로 사용.
 - 스토리 분기: 사망 후 담배 앞에서 "피운다 / 피우지 않는다"를 고른다. 피우지 않는다 → "정말로 피우지 않으시겠습니까?" → 예 → 호숫가의 다리에서 엘프 기사와 계약 → 쓰러졌던 라운드로 복귀. 계약하면 호숫가의 짐승 네 마리(소 2·말 2)가 담보 목숨이 된다(화면 위 ◈). 죽을 때마다 한 마리가 대신 쓰러지고 호숫가에서 깨어난다. 네 목숨을 다 쓴 뒤 또 죽으면(히든보스전 포함) 몸이 먼지로 흩어지고 해골만 남는 배드 엔딩.
 - 담배 장면에서 악마의 손등에 박힌 눈알이 마우스 포인터를 따라 굴러간다.
 - 1회전 2라운드: 이겨도 등 뒤에서 다른 총잡이가 쏘는 컷신으로 한 번 죽는다 → 담배(악마)/기사 선택 → 3라운드로 이어진다. 이미 계약했다면 나오지 않는다.
-- 호숫가 음악: `sfx/shore.mp3` (사용자 제공, 60%). 물소리와 함께 호숫가 맵에서만 난다. 다리 동쪽 길을 따라 호수 뒤편 끝까지 가면(걸어서 약 40초) 해골과 쪽지가 있다(E).
+- 호숫가 음악: `sfx/shore.mp3` (제작자가 AI로 생성, 60%). 물소리와 함께 호숫가 맵에서만 난다. 다리 동쪽 길을 따라 호수 뒤편 끝까지 가면(걸어서 약 40초) 해골과 쪽지가 있다(E).
 - 비밀무기(소총, `models/rifle.glb`): 주점 계단으로 2층에 올라가 2호실 앞의 찢어진 쪽지를 줍는다(E) → 호수 끝 해골 옆에 총이 놓인다(E). 얻은 뒤로는 모든 라운드에서 리볼버 대신 총만 나오고, 늦지 않게 맞히면 언제나 퍼펙트. 쪽지 글은 `index.html` 의 `TORN_TXT` 에 넣는다. 소리: `sfx/rifle_shot.mp3`, `sfx/rifle_reload.mp3`.
 - 소총 탄창은 전투에 들어갈 때 한 번만 갈아 끼우고, 꽂히는 순간 리볼버와 같은 임팩트 프레임이 나온다.
 - 피격 소리 `sfx/hit.mp3`. 계약 뒤 목숨을 잃을 때마다 “제물이 희생되었다, 이제 N마리” 자막.
@@ -84,6 +84,24 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 계곡의 팔라디안 브릿지(`vale.js`): 설정화를 바탕으로 지형·다리·숲·소·텍스처를 모두 코드로 직접 제작. 물 반사는 three.js Reflector(MIT) 사용.
 - 주점 실내(`saloon.js`): 설정화를 바탕으로 만든 '시간이 멈춘' 디오라마. 2층 발코니·계단·거울 진열장·마차바퀴 샹들리에·문과 창에서 새어드는 빛기둥까지 모두 코드로 직접 제작. 움직이는 것은 해골 바텐더뿐.
 - 이펙트(`vfx.js`): 그림을 붙이지 않고 셰이더로 직접 계산. 검은 불꽃·폭발·연기는 부피 레이마칭, 불티는 정점 셰이더 입자, 부활은 윤곽 발광+노이즈 디졸브, 충격파·아지랑이는 화면 왜곡 패스.
-- 주점 음악(sfx/saloon.mp3): 사용자 제공 "the midnight border crossing", 라이선스 확인 필요.
+- 주점 음악(sfx/saloon.mp3): "the midnight border crossing", 제작자가 AI로 생성.
 - 호숫가의 말(`horse.js`, `models/horse.glb`): "Horse" by MAXDESIGN-3D (https://sketchfab.com/3d-models/horse-6d0f9c1ce82f41048a282b6c47a50684), CC BY 4.0. 모델에 든 애니메이션을 질주·걷기·머리 털기·앞발 구르기·둘러보기·풀 뜯기로 나눠 쓰고, 네 마리가 들판을 스스로 돌아다닌다. 네 마리가 곧 기사에게 담보로 잡힌 목숨이다.
 - 비밀무기(소총)는 저장하지 않는다. 이야기를 새로 시작하면 다시 찾아야 한다.
+
+## 출처 표기 목록 (CC BY 4.0 모델)
+공개할 때 이 목록을 함께 보여 준다. 모두 게임에 맞게 고쳐 썼다(뼈대·재질·크기). 라이선스: https://creativecommons.org/licenses/by/4.0/
+
+| 모델 | 만든 사람 | 주소 |
+|---|---|---|
+| Bomb | Zambur | https://sketchfab.com/3d-models/bomb-f9a355d8d3ad41419d983aa6ecaa0f5c |
+| cigarette - smoke on | kamiaraskaridesign | https://sketchfab.com/3d-models/cigarette-smoke-on-952f2a35aa444e2f8e7a093b9c806686 |
+| Cowboy Hat | Pieter Ferreira | https://sketchfab.com/3d-models/cowboy-hat-13943f326b8041c0a26ee19f41cabdb6 |
+| Dagger | Michael Belo | https://sketchfab.com/3d-models/dagger-0190eeb10fa74ea0a8408c402142ed91 |
+| Demon Hand | Ouail | https://sketchfab.com/3d-models/demon-hand-59c18cd66d24474580584bb10109d7a8 |
+| Frowning Skull (Game Model) | Michael Makivic | https://sketchfab.com/3d-models/frowning-skull-game-model-014e926cd0944429be350ca97f9022bb |
+| Gunslinger | lautarosoumoulou | https://sketchfab.com/3d-models/gunslinger-7662070201db477fb3c5e3075e44e904 |
+| Horse | MAXDESIGN-3D | https://sketchfab.com/3d-models/horse-6d0f9c1ce82f41048a282b6c47a50684 |
+| Low poly Character animated - Elf guardian | Karthik Naidu | https://sketchfab.com/3d-models/low-poly-character-animated-elf-guardian-c3fbde75977e421bb78e0e7c7fd7a0a3 |
+| Low Poly Middle Eastern Merchants NPC | Nisa Nurul Azizah | https://sketchfab.com/3d-models/low-poly-middle-eastern-merchants-npc-f7627b98a48b493fbce8f68693b86a5e |
+| Tactical Combat Gloves 3D Model | Exactly | https://sketchfab.com/3d-models/tactical-combat-gloves-3d-model-fda69c63c472449f8ded80a9e6d91562 |
+| Thief armor | fly4xy | https://sketchfab.com/3d-models/thief-armor-44ba30d83a17492a8104f554dbff177a |
