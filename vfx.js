@@ -142,3 +142,15 @@ export function smokeWisp(i) { const m = new THREE.Mesh(quad, new THREE.ShaderMa
 
 /* 떠다니는 먼지: 네모난 점 대신 가장자리가 부드러운 둥근 알갱이 */
 export const roundDots = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_particle_fragment>', '#include <map_particle_fragment>\ndiffuseColor.a *= smoothstep(.5, .12, length(gl_PointCoord - .5));'); }; return m; };
+
+/* ---------- 화약 연기: 총구에서 뿜어져 나와 공기에 막혀 멈추고, 뭉치다가 결이 풀리며 사라진다 (1인칭 총 전용) ---------- */
+const powderMat = () => new THREE.ShaderMaterial({ ...PRE, uniforms: { size: { value: .1 }, age: { value: 0 }, seed: { value: 0 }, op: { value: 0 }, glow: { value: 0 } }, vertexShader: BB,
+  fragmentShader: `varying vec2 vU; uniform float age, seed, op, glow;${NOISE} void main(){ float r = length(vU); if (r > 1. || op < .003) discard; vec3 q = vec3(vU * 1.25 + seed, seed * 1.7 + age * .9); vec2 w = vec2(fb2(q * 1.3), fb2(q * 1.3 + 11.)) - .5; vec3 p = vec3(vU * 1.7 + w * 1.5 + seed, seed + age * .7); float n = fbm(p), m = fb2(p + vec3(.22, .34, 0.));
+    float d = smoothstep(1., .05, r + (n - .5) * .9) * smoothstep(age * .62 - .1, age * .62 + .34, n); float lit = clamp(.74 + (n - m) * 1.9 + vU.y * .10, .4, 1.15); vec3 c = vec3(.60,.565,.52) * lit + vec3(1.9,.75,.18) * glow * (.4 + n); float a = d * op; gl_FragColor = vec4(c * a, a);${END}` });
+export function gunSmoke(root, n = 34) {
+  const P = Array.from({ length: n }, () => { const m = mesh(powderMat(), 41); root.add(m); return { m, t: 9, life: 1, v: new THREE.Vector3(), s0: 0, s1: 0, op: 0, drag: 5, up: 0, gl: 0, ph: 0 }; }); let ix = 0;
+  return { P,
+    add(p, v, s0, s1, life, op, o = {}) { const e = P[ix = (ix + 1) % n]; e.m.position.copy(p); e.v.copy(v); e.t = 0; e.life = life; e.s0 = s0; e.s1 = s1; e.op = op; e.drag = o.drag ?? 6; e.up = o.up ?? .05; e.gl = o.glow ?? 0; e.ph = Math.random() * 6.28; e.m.material.uniforms.seed.value = Math.random() * 30; e.m.visible = true; },
+    update(dt) { for (const e of P) { if (!e.m.visible) continue; e.t += dt; const k = e.t / e.life; if (k >= 1) { e.m.visible = false; continue; } e.v.multiplyScalar(Math.exp(-e.drag * dt)); e.m.position.addScaledVector(e.v, dt); e.m.position.y += e.up * dt * Math.min(1, e.t * 3); e.m.position.x += Math.sin(e.t * 3.1 + e.ph) * .018 * dt * (1 + e.t * 2); const U = e.m.material.uniforms; U.age.value = k; U.size.value = e.s0 + (e.s1 - e.s0) * (1 - Math.exp(-e.t * 4.2)) * (.85 + .15 * k); U.op.value = e.op * Math.min(1, e.t * 40) * Math.pow(1 - k, 1.35); U.glow.value = e.gl * Math.exp(-e.t * 26); } },
+    clear() { for (const e of P) e.m.visible = false; }, warm(on) { P[0].m.visible = on; } };
+}

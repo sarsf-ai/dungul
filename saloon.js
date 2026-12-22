@@ -94,6 +94,8 @@ export function buildHall(g, opt = {}) {
   place(leaf, [[x0 + .02, .6, 7.3 - .84, -PI / 2 + .1, .78], [x0 + .02, .6, 7.3 + .84, PI / 2 - .12, .78]].map(p => (p[2] = p[2], p)));
   B.add(M.dark, box(.1, 2.7, 1.8), x0 - .5, 1.3, 7.3); B.add(M.timber, beam(.3, .2, 2.2), x0, 2.7, 7.3); for (const s of [-1, 1]) B.add(M.timber, beam(.3, 2.6, .16), x0, 1.3, 7.3 + s * .93);
   const pdoor = proto(b => { b.add(M.panel, box(1.0, 2.15, .06, 1.6), 0, 1.075, 0); for (const y of [.55, 1.55]) for (const x of [-.23, .23]) { b.add(M.walnut, box(.34, .72, .04, 1.5), x, y, .04); b.add(M.timber, beam(.24, .58, .03), x, y, .065); } for (const s of [-1, 1]) b.add(M.timber, beam(.14, 2.3, .14), s * .57, 1.15, .02); b.add(M.timber, beam(1.4, .17, .18), 0, 2.32, .03); b.add(M.brass, new THREE.SphereGeometry(.035, 10, 8), .4, 1.02, .1); });
+  // 방 번호: 바 위쪽 복도의 문 셋이 1·2·3 호 (계단에서 가까운 쪽부터), 안쪽 벽이 4·5 호
+  [[x0 + .06, 3.8, PI / 2], [x0 + .06, -1.2, PI / 2], [x0 + .06, -6.2, PI / 2], [-4.6, z1 - .06, PI], [-1.7, z1 - .06, PI]].forEach(([x, z, r], i) => { const t = tex(128, 160, (c, w, h) => { const q = c.createLinearGradient(0, 0, w, h); q.addColorStop(0, '#d9b060'); q.addColorStop(.5, '#a87a34'); q.addColorStop(1, '#6f4d1e'); c.fillStyle = q; c.fillRect(0, 0, w, h); c.strokeStyle = '#4a3010'; c.lineWidth = 7; c.strokeRect(9, 9, w - 18, h - 18); c.fillStyle = '#2a1808'; c.font = 'bold 116px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), w / 2, h / 2 + 6); }); const m = new THREE.Mesh(new THREE.BoxGeometry(.13, .165, .012), std({ map: t, roughness: .42, metalness: .35 })); m.position.set(x + Math.sin(r) * .095, MY + 1.62, z + Math.cos(r) * .095); m.rotation.y = r; g.add(m); });
   place(pdoor, [[x0 + .06, MY, -6.2, PI / 2], [x0 + .06, MY, -1.2, PI / 2], [x0 + .06, MY, 3.8, PI / 2], [-1.7, MY, z1 - .06, PI], [-4.6, MY, z1 - .06, PI]]);
 
   /* ---------- 바 카운터 ---------- */
@@ -189,3 +191,15 @@ export function buildHall(g, opt = {}) {
   const c = new THREE.Vector3(); V.update = cam => { for (const b of V.beams) { g.worldToLocal(c.copy(cam.position)).applyMatrix4(b.userData.inv); const e = .04, i = Math.abs(c.x) < 1 + e && Math.abs(c.y) < 1 + e && c.z > -e && c.z < 1 + e, s = i ? THREE.BackSide : THREE.FrontSide; if (b.material.side !== s) { b.material.side = s; b.material.depthTest = !i; } } };
   return V;
 }
+
+/* ---------- 2층까지 걸어 다니기: 계단과 발코니에서 발 딛는 높이. 난간 안쪽만 밟을 수 있다 ---------- */
+const UP = [[.58, 4.05, 1.67, 6.98], [-4.3, 6.28, 1.67, 6.97], [-5.75, 6.2, -4.2, 9.1], [-8.62, -9.1, -5.72, 9.1], [-8.62, 7.72, 8.6, 9.1]];
+const upH = (x, z) => x < -3.9 || z > 7.35 ? HALL.MY : z < 6.05 ? Math.min(1, Math.max(0, (z - 4.35) / 1.6)) : x > .3 ? 1 : 1 + Math.min(1, (.3 - x) / 4.2) * (HALL.MY - 1);
+/* s = { x, z, up } 를 (nx, nz) 로 옮겨도 되면 true. 계단 발치에서만 위아래가 이어진다 */
+export function hallStep(s, nx, nz, blocked) {
+  const inU = UP.some(r => nx >= r[0] && nx <= r[2] && nz >= r[1] && nz <= r[3]);
+  if (s.up) { if (inU) { if (nz < 4.2 && nx > .3) s.up = !blocked(nx, nz) ? false : true; return true; } if (nx > .3 && nz < 4.3 && !blocked(nx, nz)) { s.up = false; return true; } return false; }
+  if (!blocked(nx, nz)) return true;
+  if (nx >= .58 && nx <= 1.67 && nz >= 4.05 && nz < 4.6) { s.up = true; return true; } return false;
+}
+export const hallHeight = s => s.up ? upH(s.x, s.z) : 0;
