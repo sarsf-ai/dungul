@@ -21,6 +21,7 @@
       "index.html",
       "main.js",
       "preload.js",
+      "vale.js",
       "vendor/**",
       "models/**",
       "sfx/**",
