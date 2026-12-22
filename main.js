@@ -19,7 +19,7 @@ app.whenReady().then(() => {
   // 화면 방식(전체화면 창모드 / 창모드)은 기억해 두었다가 다음 실행 때 그대로 연다
   const cfgFile = path.join(app.getPath('userData'), 'screen.json');
   let mode = 'window'; try { if (JSON.parse(fs.readFileSync(cfgFile, 'utf8')).mode === 'full') mode = 'full'; } catch (e) {}
-  const win = new BrowserWindow({ width: 1600, height: 900, fullscreen: mode === 'full', backgroundColor: '#000', autoHideMenuBar: true, title: 'hedĕra', webPreferences: { contextIsolation: true, preload: path.join(__dirname, 'preload.js') } });
+  const win = new BrowserWindow({ width: 1600, height: 900, fullscreen: mode === 'full', backgroundColor: '#000', autoHideMenuBar: true, title: 'hedĕra', icon: path.join(__dirname, 'build', 'icon.png'), webPreferences: { contextIsolation: true, preload: path.join(__dirname, 'preload.js') } });
   win.setMenu(null);
   const changed = m => { mode = m; try { fs.writeFileSync(cfgFile, JSON.stringify({ mode })); } catch (e) {} if (!win.isDestroyed()) win.webContents.send('mode', mode); };
   win.on('enter-full-screen', () => changed('full')); win.on('leave-full-screen', () => changed('window'));

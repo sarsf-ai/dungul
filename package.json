@@ -22,6 +22,7 @@
       "main.js",
       "preload.js",
       "vale.js",
+      "build/icon.png",
       "vendor/**",
       "models/**",
       "sfx/**",
@@ -29,7 +30,9 @@
       "!models/*_preview.png",
       "!models/detective.glb"
     ],
+    "afterPack": "tools/set_icon.js",
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         "portable"
       ],

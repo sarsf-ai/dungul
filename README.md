@@ -36,7 +36,7 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 리볼버 방향/크기는 `index.html` 의 `REVOLVER`, 손에 쥐는 위치는 `GUN_MOUNT` 로 조정.
 
 ## 크레딧
-- 적(`models/outlaw.glb`) · 2회차 보스(`models/gunslinger.glb`) · 바텐더 해골(`models/skull.glb`): 직접 가져온 모델. 뼈대는 `tools/rig_humanoid.py` + C++ `tools/skinweights.cpp`로 입혔고, 동작은 코드로 만든다
+- 적(`models/outlaw.glb`) · 2회전 보스(`models/gunslinger.glb`) · 바텐더 해골(`models/skull.glb`): 직접 가져온 모델. 뼈대는 `tools/rig_humanoid.py` + C++ `tools/skinweights.cpp`로 입혔고, 동작은 코드로 만든다
 - 연기·불꽃 그림: C++ `tools/fxgen.cpp`가 구워낸 `fx/*.png`
 - 총소리/라이터 소리: 사용자 제공 mp3 (`sfx/`)
 - 빈민가·주점·짐마차·NPC·바텐더는 코드로 직접 생성, 형사·리볼버·비석은 직접 제작한 모델
@@ -59,4 +59,5 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 기사 모델(models/knight.glb, 현재 화면에는 쓰지 않음): OpenGameArt "Knight (Rigged - Mid Poly)" (CC0, Pomile).
 - 엘프 수호자 모델: "Low poly character animated - elf guardian" (사용자 제공, 라이선스 확인 필요) — 다리 위에서 계약하는 기사로 사용.
 - 스토리 분기: 4라운드 → 사망 후 담배 선택지에서 30초 기다리면 "피지 않는다"(숨은 선택지) → 계곡의 다리에서 기사와 계약 → 곧바로 숨은 보스(해골 주점 주인)와 싸움 → 이기면 주점 주인 엔딩.
+- 진행: 1회전(4라운드) → 주점에서 술 구입 → 2회전(4라운드) → 끝. 게임을 켜면 항상 1회전부터(코인은 유지).
 - 계곡의 팔라디안 브릿지(`vale.js`): 설정화를 바탕으로 지형·다리·숲·소·텍스처를 모두 코드로 직접 제작. 물 반사는 three.js Reflector(MIT) 사용.
