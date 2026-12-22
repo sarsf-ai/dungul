@@ -58,7 +58,7 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 ## 크레딧
 - 적(`models/outlaw.glb`) · 2회전 보스(`models/gunslinger.glb`) · 바텐더 해골(`models/skull.glb`): 직접 가져온 모델. 뼈대는 `tools/rig_humanoid.py` + C++ `tools/skinweights.cpp`로 입혔고, 동작은 코드로 만든다
 - 연기·불꽃 그림: C++ `tools/fxgen.cpp`가 구워낸 `fx/*.png`
-- 총소리/라이터 소리: 사용자 제공 mp3 (`sfx/`)
+- 총소리/라이터 소리: Pixabay (Pixabay Content License)
 - 빈민가·주점·짐마차·NPC·바텐더는 코드로 직접 생성, 형사·리볼버·비석은 직접 제작한 모델
 
 ## 추가 에셋 출처
@@ -73,7 +73,7 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 주점 주인 모자 모델: "Cowboy Hat" by Pieter Ferreira (https://sketchfab.com/3d-models/cowboy-hat-13943f326b8041c0a26ee19f41cabdb6), CC BY 4.0.
 - 단검 모델: "Dagger" by Michael Belo (https://sketchfab.com/3d-models/dagger-0190eeb10fa74ea0a8408c402142ed91), CC BY 4.0.
 - 폭탄 모델: "Bomb" by Zambur (https://sketchfab.com/3d-models/bomb-f9a355d8d3ad41419d983aa6ecaa0f5c), CC BY 4.0.
-- 단검 격추음(sfx/parry.mp3): 사용자 제공(파일명 기준 Dragon Studio "Sword Breaking Sound Effect"), 라이선스 확인 필요.
+- 단검 격추음(sfx/parry.mp3): Pixabay, Dragon Studio "Sword Breaking Sound Effect" (Pixabay Content License).
 - 도적 갑옷(일반 적) 모델: "Thief armor" by fly4xy (https://sketchfab.com/3d-models/thief-armor-44ba30d83a17492a8104f554dbff177a), CC-BY-4.0 — 모델의 관절 위치에 맞춰 직접 리깅 (tools/make_thief.py).
 - 상인 NPC 모델: Sketchfab "Low poly Middle Eastern merchants NPC" by Nisa Nurul Azizah, CC BY 4.0 — 모델 비율에 맞춰 직접 뼈대·스키닝 (tools/make_merchant.py).
 - 기사 모델(models/knight.glb, 현재 화면에는 쓰지 않음): OpenGameArt "Knight (Rigged - Mid Poly)" (CC0, Pomile).
