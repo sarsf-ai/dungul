@@ -27,6 +27,12 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 - 회전마다 나오는 순서가 다르고, 장면·버릇·옷 색으로 미리 알아볼 수 있다. 설정은 `STYLE_SEQ` · `qdRhythm`.
 - 쓰러지는 동작(`ragdoll.js`): 미리 만든 동작이 아니라 뼈대에 무게·관절 한계·바닥 마찰을 계산하는 물리. 머리를 맞으면 그대로 무너지고, 가슴을 맞으면 버티다 주저앉는다.
 
+## 의뢰 「풀려난 채무자」 (지하던전)
+주점 바텐더 앞에서 `F` → 2층 5번 방 → 지하던전. 방마다 한 명씩 있는 채무자 여섯을 실시간으로 처리하고 심장(`E`)을 모아 안쪽 던전지기에게 건네면 주점으로 돌아와 술 세 병(코냑·데킬라·하이볼)을 받는다.
+- 왼쪽 클릭 발사, `R` 장전(탄창 9발), 몸통 세 발 · 머리 두 발. 붙잡히면 스페이스를 누르고 있다가 원이 겹칠 때 떼어 뿌리치고 속사.
+- 쓰러지면 입구에서 다시 시작(거둔 심장은 그대로). 입구 문 `E` = 주점으로 나가기.
+- `dungeon.js` 던전 짓기·빛 굽기·길찾기 / `debtor.js` 인물 재질·움직임 / `dungeonplay.js` 전투·퀘스트. 돌 무늬는 `tools/make_dungeon_tex.py`, 뼈대는 `tools/rig_tpose.py`.
+
 ## 무한 대전
 일반 엔딩이나 진엔딩을 보면 메인 화면에 열린다(`hedera_clear`). 일반 적과 보스(5판마다 1~3판)가 무작위로 섞여 10판. 무기(리볼버/소총)는 5판마다 한 번, 1판과 6판 앞에서 고른다. 해골 보스는 진엔딩을 본 뒤에만 나온다. 이야기 저장·코인에는 영향이 없다.
 
@@ -105,3 +111,4 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 | Low Poly Middle Eastern Merchants NPC | Nisa Nurul Azizah | https://sketchfab.com/3d-models/low-poly-middle-eastern-merchants-npc-f7627b98a48b493fbce8f68693b86a5e |
 | Tactical Combat Gloves 3D Model | Exactly | https://sketchfab.com/3d-models/tactical-combat-gloves-3d-model-fda69c63c472449f8ded80a9e6d91562 |
 | Thief armor | fly4xy | https://sketchfab.com/3d-models/thief-armor-44ba30d83a17492a8104f554dbff177a |
+- 던전지기(`models/keeper.glb`) · 풀려난 채무자(`models/debtor.glb`): 사용자 제공 모델. 던전 음악(`sfx/dungeon.mp3`): 사용자가 AI로 만든 곡.
