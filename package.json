@@ -24,6 +24,7 @@
       "vale.js",
       "saloon.js",
       "vfx.js",
+      "ragdoll.js",
       "build/icon.png",
       "vendor/**",
       "models/**",
