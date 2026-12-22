@@ -2,6 +2,7 @@
    1 = 1m, 물 표면 y = 0, 다리는 x 축을 따라 놓이고 가운데가 원점, 플레이어는 남쪽(+z) 목초지 언덕에서 내려온다 */
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { makeHerd } from './horse.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 let seed = 7; export const reseed = v => { seed = v; };
@@ -35,14 +36,14 @@ export const floorY = (x, z) => onBridge(x, z) ? Math.max(deckY(x), Math.abs(x) 
 const PATH = [[10, 54], [8.5, 46], [2, 38], [1.5, 31], [8, 26], [16.5, 21.5], [22, 14], [23.5, 6.5], [21.5, 1.6], [18, 0]], PATH2 = [[-18, 0], [-22, 1], [-27, 5], [-31, 12]], PATH4 = [[23.5, 6.5], [27, -3], [31, -14], [33, -22], [35.5, -29], [42.5, -34.8], [48.5, -40.5], [51.8, -47], [52.6, -56], [51.4, -65], [46.5, -71], [40, -75.6], [33.4, -78.4]], PATH3 = [[23.5, 6.5], [27, -3], [31, -14], [37, -24], [47, -31], [60, -36]];
 const polyD = (P, x, z) => { let m = 1e9; for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], dx = P[i + 1][0] - ax, dz = P[i + 1][1] - az, u = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1); m = Math.min(m, Math.hypot(x - ax - dx * u, z - az - dz * u)); } return m; };
 const trailClear = (x, z) => polyD(PATH4, x, z) > 3.6 && !(z < -73 && z > -87 && x > 21 && x < 44);      // 길과 호수 끝 물가는 비워 둔다
-const trunks = [], fenceSeg = [];
+const trunks = [], fenceSeg = [], beasts = [];      // beasts = 말이 서 있는 자리 (움직일 때마다 바뀐다)
 export function walkable(x, z, guard) {
   if (Math.hypot(x - guard.x, z - guard.z) < 1.5) return false;
   if (onBridge(x, z)) { const a = Math.abs(x); if (a > END - .5) return Math.abs(z) < 2.0; return Math.abs(z) < (a < 9.3 && a > 4 ? .95 : 1.75); }
   if (Math.abs(x) < END + .1 && Math.abs(z) < 3.6) return false;
   if (z < -13) { if (x < 16 || x > 58 || z < -86 || !(polyD(PATH4, x, z) < 6 || (z < -72 && x < 48)) || ground(x, z) > 6.5 || Math.hypot(x - 31.6, z + 81.0) < 1.15) return false; } else if (x > 44) return false;
   if (x < -30 || z > 57 || lakeD(x, z) < .7) return false; if (ground(x, z) > 17.5) return false;
-  for (const t of trunks) if (Math.hypot(x - t[0], z - t[1]) < t[2]) return false;
+  for (const l of [trunks, beasts]) for (const t of l) if (Math.hypot(x - t[0], z - t[1]) < t[2]) return false;
   for (const [a, b] of fenceSeg) { const dx = b[0] - a[0], dz = b[1] - a[1], u = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(x - a[0] - dx * u, z - a[1] - dz * u) < .35) return false; }
   return true;
 }
@@ -144,18 +145,6 @@ function treeGeo(n, blobs, size) {                              // 잎 다발 �
 function trunkGeo(h, r, limbs) { const l = [new THREE.CylinderGeometry(r * .55, r, h, 9, 3).translate(0, h / 2, 0), new THREE.CylinderGeometry(r, r * 1.7, h * .1, 9).translate(0, h * .05, 0)]; for (let i = 0; i < limbs; i++) { const a = i / limbs * 6.283 + rnd(.5), len = h * rnd(.45, .7), g = new THREE.CylinderGeometry(r * .16, r * .42, len, 6).translate(0, len / 2, 0); g.rotateZ(rnd(.5, .95)); g.rotateY(a); g.translate(0, h * rnd(.62, .95), 0); l.push(g); } return mergeGeometries(l.map(g => g.toNonIndexed())); }
 const cloudBlobs = (R, H, n) => { const b = [[0, H, 0, R * .72], [rnd(-.3, .3) * R, H + R * .85, rnd(-.3, .3) * R, R * .46]]; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rnd(.6), k = rnd(.45, .75), y = rnd(-.75, .7); b.push([Math.cos(a) * R * k * (1 - Math.max(0, y) * .5), H + y * R, Math.sin(a) * R * k * (1 - Math.max(0, y) * .5), R * rnd(.26, .52), rnd(.6, .95)]); } return b; };
 
-/* ---------- 소 ---------- */
-function cow(tx, horn) {
-  const g = new THREE.Group(), hide = new THREE.MeshStandardMaterial({ map: tx, roughness: .9 }), pink = new THREE.MeshStandardMaterial({ color: 0xc99a86, roughness: .8 }), dark = new THREE.MeshStandardMaterial({ color: 0x2a221c, roughness: .8 }), bone = new THREE.MeshStandardMaterial({ color: 0xd8ccb0, roughness: .6 }), B = new Bag();
-  const ell = (mat, x, y, z, a, b, c, rz = 0) => B.add(mat, new THREE.SphereGeometry(1, 20, 14).scale(a, b, c), x, y, z, 0, rz), limb = (mat, p, q, r0, r1) => { const a = new THREE.Vector3(...p), b = new THREE.Vector3(...q), d = b.clone().sub(a), l = d.length(), c = new THREE.CylinderGeometry(r0, r1, l, 10); c.translate(0, -l / 2, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.normalize())); B.add(mat, c, ...p); };
-  ell(hide, 0, 1.08, 0, .82, .40, .34); ell(hide, .52, 1.12, 0, .36, .40, .30); ell(hide, -.58, 1.14, 0, .34, .37, .32); ell(hide, -.05, .96, 0, .62, .36, .36); ell(hide, .1, 1.4, 0, .66, .1, .09);
-  for (const s of [-1, 1]) { limb(hide, [.56, .95, s * .17], [.55, .5, s * .17], .12, .065); limb(hide, [.55, .52, s * .17], [.55, .08, s * .17], .058, .045); limb(hide, [-.66, 1.02, s * .2], [-.62, .56, s * .19], .16, .075); limb(hide, [-.62, .58, s * .19], [-.68, .08, s * .19], .062, .046); for (const x of [.55, -.68]) B.add(dark, new THREE.CylinderGeometry(.06, .072, .1, 10), x, .05, s * (x > 0 ? .17 : .19)); }
-  limb(hide, [.74, 1.2, 0], [1.12, .62, 0], .23, .13); ell(hide, 1.2, .44, 0, .12, .24, .115, .35); ell(pink, 1.27, .235, 0, .085, .09, .085, .3); for (const s of [-1, 1]) { ell(hide, 1.08, .6, s * .17, .05, .035, .11); ell(dark, 1.24, .5, s * .1, .02, .025, .012); if (horn) limb(bone, [1.08, .67, s * .07], [1.16, .76, s * .17], .026, .008); }
-  ell(pink, -.42, .7, 0, .17, .12, .14); limb(hide, [-.9, 1.3, 0], [-.97, .62, 0], .028, .016); ell(dark, -.975, .54, 0, .035, .11, .035); B.flush(g, true, 1); return g;
-}
-const holstein = () => tex(256, 128, (x, w, h) => { x.fillStyle = '#ece6da'; x.fillRect(0, 0, w, h); x.fillStyle = '#1d1a19'; for (let i = 0; i < 9; i++) { const px = rnd(w), py = rnd(h); x.beginPath(); for (let k = 0; k <= 14; k++) { const t = k / 14 * 6.283, r = rnd(13, 27); x.lineTo(px + Math.cos(t) * r * 1.2, py + Math.sin(t) * r); } x.fill(); } });
-const brownHide = () => tex(128, 128, (x, w, h) => { x.fillStyle = '#7d5032'; x.fillRect(0, 0, w, h); grain(x, w, h, 120, ['#6b4229', '#8f6242', '#553420'], 4, 20, .3); x.fillStyle = 'rgba(236,224,204,.8)'; x.fillRect(0, h * .86, w, h * .14); });
-
 /* ---------- 물 ---------- */
 function water(root, R) {
   const g = new THREE.PlaneGeometry(130, 150), sh = { name: 'ValeWater', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, time: { value: 0 }, sun: { value: SUN.clone().normalize() }, fogC: { value: new THREE.Color(0xc3d0b4) }, dm: { value: R.depth } },
@@ -234,9 +223,7 @@ export function buildVale(root) {
   { const line = (pts) => { const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1]))), n = Math.round(cv.getLength() / 1.9); let q = null; for (let i = 0; i <= n; i++) { const c = cv.getPointAt(i / n), y = ground(c.x, c.z); posts.push([c.x, y - .1, c.z, 1, rnd(6)]); if (q) { fenceSeg.push([[q.x, q.z], [c.x, c.z]]); const y0 = ground(q.x, q.z), L = Math.hypot(c.x - q.x, c.z - q.z); for (const h of [.42, .72, 1.0]) { const g = new THREE.BoxGeometry(Math.hypot(L, y - y0), .045, .035), a = Math.atan2(-(c.z - q.z), c.x - q.x); B.add(iron, g, (q.x + c.x) / 2, (y + y0) / 2 + h, (q.z + c.z) / 2, a, Math.atan2(y - y0, L)); } } q = c.clone(); } }, posts = [], B = new Bag(), iron = std({ color: 0x3b3630, roughness: .8, metalness: .2 });
     line([[-19.5, 13], [-16.5, 20], [-9, 23.5], [-1, 24.2], [5.2, 23.6]]); line([[10.8, 21.2], [14.5, 17], [18, 11.5], [19.8, 6]]); line([[27, 5], [33, 1], [40, -7], [50, -14]]);
     inst(new THREE.CylinderGeometry(.045, .055, 1.25, 7).translate(0, .62, 0), iron, posts, true, false, { lay: 1 }); B.flush(root, true, 1); }
-  // 소 떼
-  { const H = [holstein(), holstein()], N = brownHide(); V.cows = []; V.mkCow = k => cow(k ? N : H[0], !!k);
-    V.dead = []; V.flies = null; }
+  seed = 262931600; V.flies = null;
 
   // 하늘: 연한 파랑 + 뭉게구름, 해 쪽은 노랗게
   { const c = tex(1024, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#4f86b8'); g.addColorStop(.30, '#8fb6d2'); g.addColorStop(.50, '#efe8c8'); g.addColorStop(1, '#cfd9bd'); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < 34; i++) { const cx = rnd(w), cy = rnd(h * .1, h * .44), s = rnd(18, 60); for (let k = 0; k < 16; k++) { const px = cx + rnd(-s * 1.9, s * 1.9), py = cy + rnd(-s * .35, s * .3), r = s * rnd(.3, .8), rg = x.createRadialGradient(px, py - r * .2, 0, px, py, r); rg.addColorStop(0, 'rgba(255,252,240,.30)'); rg.addColorStop(1, 'rgba(255,250,235,0)'); x.fillStyle = rg; for (const o of [-w, 0, w]) { x.setTransform(1, 0, 0, 1, o, 0); x.fillRect(px - r, py - r, 2 * r, 2 * r); } x.setTransform(1, 0, 0, 1, 0, 0); } } }); const d = new THREE.Mesh(new THREE.SphereGeometry(320, 32, 20), new THREE.MeshBasicMaterial({ map: c, side: THREE.BackSide, fog: false, depthWrite: false })); d.renderOrder = -5; root.add(d); V.dome = d; }
@@ -251,21 +238,22 @@ export function buildVale(root) {
   { const n = 420, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = rnd(-24, 38); p[i * 3 + 1] = rnd(1, 12); p[i * 3 + 2] = rnd(-12, 52); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ map: tex(32, 32, x => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 15); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }), color: 0xfff3c8, size: .06, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.frustumCulled = false; m.layers.set(1); root.add(m); V.motes = m; }
   { const n = 128, dd = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = clamp(-ground(-65 + (i + .5) / n * 130, -100 + (j + .5) / n * 150) / 2.2, 0, 1) * 255; dd.set([v, v, v, 255], (j * n + i) * 4); } const t = new THREE.DataTexture(dd, n, n); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; V.water = water(root, { depth: t }); }
   // 기사와의 계약: 호숫가의 짐승 네 마리가 주인공 대신 목숨을 내놓는다. n = 이미 쓰러진 마리 수
-  const lay = (o, x, z, a, s, thick, mid) => {      // 옆으로 눕힌다: 몸 길이는 비탈을 따라, 옆구리가 땅에 닿게
-    const n = new THREE.Vector3(ground(x - .6, z) - ground(x + .6, z), 1.2, ground(x, z - .6) - ground(x, z + .6)).normalize(), t = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)); t.addScaledVector(n, -t.dot(n)).normalize(); const y = new THREE.Vector3().crossVectors(n, t);
-    o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(t, y, n)); o.position.set(x, ground(x, z), z).addScaledVector(n, thick * s).addScaledVector(y, -mid * s); };
   const SLOT = [[19.9, 12.6, 2.0], [20.9, 9.1, 4.4], [26.2, 10.6, .7], [30.2, 9.0, 1.7]];
-  V.setDead = (n, horse) => {
-    if (!V.herd) V.herd = SLOT.map(([x, z, a], i) => { const h = !!(i & 1), o = h ? horse(i) : V.mkCow(i >> 1), s = h ? 1 : 1.1, f = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)); root.add(o); trunks.push([x, z, 1.35]); o.traverse(m => m.layers.set(1)); return { o, h, x, z, a, s, up: Math.atan2(ground(x + f.x * .6, z + f.z * .6) - ground(x - f.x * .6, z - f.z * .6), 1.2), dead: false }; });
-    const heads = []; V.herd.forEach((q, i) => { q.dead = i < n; if (q.o.stand) q.o.stand(!q.dead); q.o.scale.setScalar(q.s); if (q.dead) { lay(q.o, q.x, q.z, q.a, q.s, .3, q.h ? 1.25 : 1.02); heads.push(new THREE.Vector3(q.x, ground(q.x, q.z), q.z)); } else { q.o.position.set(q.x, ground(q.x, q.z) - .02 + (q.o.lift || 0) * q.s, q.z); q.o.rotation.set(0, q.a, q.up, 'YXZ'); } });
+  const clear = (x, z, pad = 0) => {                              // 말이 다닐 수 있는 곳: 호수 동쪽 평지와 그 위 언덕
+    if (x < 19 || x > 50 || z < 5 || z > 38 || (x < 24 && z > 19) || lakeD(x, z) < 1.5 + pad) return false;
+    for (const t of trunks) if (Math.hypot(x - t[0], z - t[1]) < t[2] + pad + .3) return false;
+    for (const [a, b] of fenceSeg) { const dx = b[0] - a[0], dz = b[1] - a[1], u = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(x - a[0] - dx * u, z - a[1] - dz * u) < .6 + pad) return false; } return true; };
+  V.addHorses = (tpl, onHoof, onSnort) => { V.herd = makeHerd({ root, tpl, slots: SLOT, ground, clear, sun: SUN.clone().sub(V.sun.target.position), onHoof, onSnort }); beasts.length = 0; for (const h of V.herd.list) beasts.push(h.tr); };
+  V.setDead = n => {
+    if (V.herd) V.herd.set(n); const heads = SLOT.slice(0, n).map(([x, z]) => new THREE.Vector3(x, ground(x, z), z));
     if (V.flies) { V.flies.removeFromParent(); V.flies = null; } if (!heads.length) return;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(heads.length * 36), 3)); V.flies = new THREE.Points(g, new THREE.PointsMaterial({ color: 0x0b0a08, size: .028, transparent: true, opacity: .85 })); V.flies.frustumCulled = false; V.flies.layers.set(1); V.flies.userData.h = heads; root.add(V.flies); };
   V.shadowOnce = () => { V.sun.shadow.autoUpdate = false; V.sun.shadow.needsUpdate = true; };
-  const right = new THREE.Vector3(), nrm = new THREE.Vector3();
+  const right = new THREE.Vector3(), nrm = new THREE.Vector3(), me = { x: 0, z: 0, fast: false, v: 0 };
   V.update = (dt, cam) => { V.t += dt; V.sway.value = V.t; V.water.material.uniforms.time.value = V.t; V.dome.position.copy(cam.position); for (const q of V.cells) q.m.visible = Math.hypot(q.c.x - cam.position.x, q.c.z - cam.position.z) - q.r < q.far; V.dome.rotation.y += dt * .0016;
     for (const r of V.rays) { const u = r.userData; nrm.copy(cam.position).sub(r.position); right.crossVectors(u.dir, nrm).normalize(); nrm.crossVectors(right, u.dir).normalize(); r.matrixAutoUpdate = false; r.matrix.makeBasis(right, u.dir, nrm).setPosition(r.position); r.material.opacity = u.o * (.75 + .25 * Math.sin(V.t * .35 + u.s)); }
     const a = V.motes.geometry.attributes.position; for (let i = 0; i < a.count; i++) { a.array[i * 3] += Math.sin(V.t * .3 + i) * dt * .12; a.array[i * 3 + 1] += Math.sin(V.t * .22 + i * 2.3) * dt * .08; } a.needsUpdate = true;
     if (V.flies) { const a = V.flies.geometry.attributes.position, h = V.flies.userData.h; for (let i = 0; i < a.count; i++) { const q = h[(i / 12) | 0], w = V.t * (2.2 + (i % 5) * .5) + i * 1.7; a.setXYZ(i, q.x + Math.sin(w) * .55 + Math.sin(w * 2.7) * .15, q.y + .55 + Math.sin(w * 1.6 + i) * .28, q.z + Math.cos(w * 1.2) * .5); } a.needsUpdate = true; }
-    if (V.herd) V.herd.forEach((q, i) => { if (!q.dead) q.o.scale.y = q.s * (1 + Math.sin(V.t * 1.1 + i) * .006); }); };
+if (V.herd) { const d = Math.hypot(cam.position.x - me.x, cam.position.z - me.z) / Math.max(dt, .001); me.v += ((d > 20 ? 0 : d) - me.v) * Math.min(1, dt * 8); me.fast = me.v > 3.4; me.x = cam.position.x; me.z = cam.position.z; V.herd.update(dt, me); } };
   return V;
 }

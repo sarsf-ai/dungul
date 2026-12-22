@@ -25,6 +25,7 @@
       "saloon.js",
       "vfx.js",
       "ragdoll.js",
+      "horse.js",
       "build/icon.png",
       "vendor/**",
       "models/**",
