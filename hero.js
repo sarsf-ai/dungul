@@ -17,6 +17,7 @@ export function makeHero(glb, BODY) {
   const names = Object.keys(B), rest = {}, restP = {}, baseQ = {}, baseP = {}, W0 = {}, P0 = {}; for (const n of names) { rest[n] = B[n].quaternion.clone(); restP[n] = B[n].position.clone(); baseQ[n] = rest[n].clone(); baseP[n] = restP[n].clone(); W0[n] = B[n].getWorldQuaternion(Q()); P0[n] = B[n].getWorldPosition(new THREE.Vector3()); }
   // 팔: 양옆으로 곧게 뻗은 자세를 0 으로 삼아 장면의 팔 회전을 그대로 받는다
   const arm = {}; for (const [sd, s] of [[-1, 'Right'], [1, 'Left']]) { const d = P0[s + 'LowerArm'].clone().sub(P0[s + 'UpperArm']).normalize(), t = Q().setFromUnitVectors(d, new THREE.Vector3(sd, 0, 0)), a = arm[sd] = { s, q: {}, rest: Q().setFromEuler(new THREE.Euler(.06, 0, -sd * 1.42)), k: 1 }; for (const n of ['UpperArm', 'LowerArm', 'Hand']) a.q[n] = t.clone().multiply(W0[s + n]); }
+  S.rest = { W: W0, P: P0 }; S.hook = null; S.turn = (n, ax, a) => turn(n, _q.setFromAxisAngle(ax, a));
   S.shoulder = sd => P0[arm[sd].s + 'UpperArm'];
   const mx = new THREE.AnimationMixer(rig), clip = n => THREE.AnimationClip.findByName(glb.animations, n); if (clip('Idle')) mx.clipAction(clip('Idle')).play();
   const grip = {}; { const c = clip('Attack'); if (c) for (const tr of c.tracks) { const m = tr.name.match(/^(Right(?:Fingers|Index|Thumb)\w*)\.quaternion$/); if (m) grip[m[1]] = Q().fromArray(tr.createInterpolant().evaluate(Math.min(1.2, c.duration * .4))); } }
@@ -38,6 +39,8 @@ export function makeHero(glb, BODY) {
       const f = clamp(hp, 0, 1.4), bk = clamp(-hp + kn * .25, 0, .8); turn(s + 'CoatFront1', rx(-f * .72)); turn(s + 'CoatFront2', rx(f * .22)); turn(s + 'CoatBack1', rx(bk * .55)); }
     // 팔
     for (const sd of [-1, 1]) { const a = arm[sd], R = g.arms[sd].quaternion, an = R.angleTo(a.rest), k = 1 - w * (1 - ease(clamp((an - .02) / .30, 0, 1))); if (k > .001) { _b.setFromAxisAngle(X, bend).multiply(R); const H = _b.clone(); for (const n of ['UpperArm', 'LowerArm', 'Hand']) aim(a.s + n, _q.copy(H).multiply(a.q[n]), k); } }
+    if (S.gl) for (const sd of [1, -1]) S.gl[sd].pose(sd < 0 && g.gun.parent !== g.holster ? S.gripPose : S.easy);
+    if (S.hook) S.hook();
     // 총: 총집에 든 총은 모델의 것, 뽑으면 손에 든 리볼버
     const out = g.gun.parent !== g.holster; g.gun.visible = out; if (B.Gun) B.Gun.scale.setScalar(out ? 1e-4 : 1); if (out) for (const n in grip) B[n].quaternion.copy(grip[n]);
     if (lids && lids.morphTargetInfluences) { S.blink -= dt; if (S.blink < -.16) S.blink = 1.6 + Math.random() * 3.6; lids.morphTargetInfluences.fill(S.shut > 0 ? S.shut : down ? 1 : S.blink < 0 ? Math.sin(clamp(-S.blink / .16, 0, 1) * Math.PI) : 0); }
@@ -45,6 +48,11 @@ export function makeHero(glb, BODY) {
   };
   /* 머리에 붙은 점 (모델 좌표) → 월드 */
   S.onHead = (g, out, x, y, z) => { S.update(g, 0); g.updateMatrixWorld(true); _p.copy(W0.Head).invert(); _w.set(x, y, z).sub(P0.Head).applyQuaternion(_p); return B.Head.localToWorld(out.copy(_w)); };
+  /* 가죽 장갑: 마디마다 뼈가 있는 손을 손목에 끼우고, 모델에 붙어 있던 뭉툭한 손은 걷어낸다 */
+  S.easy = { Index: [.30, .38, .22], Middle: [.38, .46, .28], Ring: [.46, .52, .30], Pinky: [.52, .55, .32], Thumb: [[.25, 0, 0], [.08, -.15, 0], [0, -.15, 0]] };
+  S.glove = (hs, set, gripPose) => { S.gripPose = gripPose; S.gl = {}; const M4 = new THREE.Matrix4();
+    for (const [sd, s] of [[1, 'Left'], [-1, 'Right']]) { const h = hs[s], f = P0[s + 'Fingers1'].clone().sub(P0[s + 'Hand']).normalize(), n = new THREE.Vector3(0, 0, 1).cross(f).multiplyScalar(-sd).normalize(), x = new THREE.Vector3().crossVectors(n.clone().negate(), f).normalize(), q = Q().setFromRotationMatrix(M4.makeBasis(x, n.clone().negate(), f)); h.position.copy(P0[s + 'Hand']).addScaledVector(f, -.004); h.quaternion.copy(q); S.pin(h, s + 'Hand'); h.pose = p => set(h, p); S.gl[sd] = h; }
+    rig.traverse(o => { if (!o.isSkinnedMesh || !/^Gunslinger$/.test(o.material.name)) return; const ids = new Set(o.skeleton.bones.map((b, i) => /^(Left|Right)(Hand|Fingers|Index|Thumb)/.test(b.name) ? i : -1).filter(i => i >= 0)), A = o.geometry.attributes, I = o.geometry.index, w = i => { let v = 0; for (let k = 0; k < 4; k++) if (ids.has(A.skinIndex.getComponent(i, k))) v += A.skinWeight.getComponent(i, k); return v; }, out = [], W = Float32Array.from({ length: A.position.count }, (_, i) => w(i)); for (let i = 0; i < I.count; i += 3) { const a = I.getX(i), b = I.getX(i + 1), c = I.getX(i + 2); if (W[a] + W[b] + W[c] < 1.5) out.push(a, b, c); } const ng = new THREE.BufferGeometry(); for (const k in A) ng.setAttribute(k, A[k]); ng.setIndex(out); o.geometry = ng; }); };
   S.pin = (o, n) => { const q = W0[n].clone().invert(); o.position.sub(P0[n]).applyQuaternion(q); o.quaternion.premultiply(q); B[n].add(o); };      // 모델 좌표에 놓인 물건을 뼈에 붙인다
   return S;
 }

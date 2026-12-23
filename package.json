@@ -36,6 +36,7 @@
       "daughter.js",
       "skullfight.js",
       "lakefx.js",
+      "porch.js",
       "hero.js",
       "build/icon.png",
       "vendor/**",

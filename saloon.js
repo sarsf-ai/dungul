@@ -11,7 +11,7 @@ const SUN = new THREE.Vector3(-.72, -.40, -.50).normalize();       // 햇빛이 
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 
 /* ---------- 텍스처 ---------- */
-function wood(base, dark, light, n, o = {}) {      // 나뭇결은 세로 방향. n = 널 수 (1 = 통나무 면)
+export function wood(base, dark, light, n, o = {}) {      // 나뭇결은 세로 방향. n = 널 수 (1 = 통나무 면)
   return (bump) => tex(1024, 1024, (x, w, h) => {
     const bw = w / n; for (let i = 0; i < n; i++) { const X = i * bw, v = rnd(-1, 1) * (o.vary ?? 12); x.save(); x.beginPath(); x.rect(X, 0, bw, h); x.clip();
       const c = base.map(q => clamp(q + v, 0, 255)); x.fillStyle = bump ? '#9a9a9a' : `rgb(${c})`; x.fillRect(X, 0, bw, h);
@@ -31,9 +31,9 @@ const paint = k => tex(256, 192, (x, w, h) => { const S = [['#d9a860', '#a8683a'
 const cardTex = () => tex(512, 128, (x, w, h) => { const s = [['A', '♠'], ['K', '♥'], ['8', '♣'], ['Q', '♦'], ['8', '♠'], ['A', '♣'], ['J', '♥'], ['', '']]; s.forEach(([a, b], i) => { const X = i * 64; x.fillStyle = '#efe6cf'; x.fillRect(X, 0, 64, h); if (!a) { x.fillStyle = '#7b2420'; x.fillRect(X + 5, 5, 54, h - 10); x.strokeStyle = '#e4c9a0'; for (let k = -128; k < 64; k += 9) { x.beginPath(); x.moveTo(X + 5 + Math.max(0, k), 5 + Math.max(0, -k)); x.lineTo(X + 5 + Math.min(54, k + 118), 5 + Math.min(118, 54 - k)); x.stroke(); } return; } x.fillStyle = /[♥♦]/.test(b) ? '#a3231c' : '#1d1814'; x.font = 'bold 22px serif'; x.fillText(a, X + 5, 24); x.font = '20px serif'; x.fillText(b, X + 5, 44); x.font = '44px serif'; x.fillText(b, X + 18, 88); }); });
 
 /* 긴 쪽으로 나뭇결이 흐르는 각재 */
-function beam(w, h, d, ts = 1.6) { const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, D = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]], ou = rnd(), ov = rnd(); for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v, a = uv.getX(i) * D[f][0] / ts, b = uv.getY(i) * D[f][1] / ts; D[f][0] > D[f][1] ? uv.setXY(i, b + ou, a + ov) : uv.setXY(i, a + ou, b + ov); } return g; }
+export function beam(w, h, d, ts = 1.6) { const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, D = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]], ou = rnd(), ov = rnd(); for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v, a = uv.getX(i) * D[f][0] / ts, b = uv.getY(i) * D[f][1] / ts; D[f][0] > D[f][1] ? uv.setXY(i, b + ou, a + ov) : uv.setXY(i, a + ou, b + ov); } return g; }
 const cyl = (r0, r1, h, n = 10, open = false) => new THREE.CylinderGeometry(r0, r1, h, n, 1, open);
-function rod(a, b, r0, r1 = r0, n = 8) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), l = d.length(), g = cyl(r1, r0, l, n); g.translate(0, l / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.translate(...a); return g; }
+export function rod(a, b, r0, r1 = r0, n = 8) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), l = d.length(), g = cyl(r1, r0, l, n); g.translate(0, l / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.translate(...a); return g; }
 
 export function buildHall(g, opt = {}) {
   reseed(11); const { x0, x1, z0, z1, H, MY, mx, mz, door } = HALL, W = x1 - x0, D = z1 - z0, cols = [], V = { cols, metal: [], beams: [], lights: [] };
