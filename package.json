@@ -42,8 +42,7 @@
       "sfx/**",
       "fx/**",
       "!models/*_preview.png",
-      "!models/detective.glb",
-      "!models/hands.glb"
+      "!models/detective.glb"
     ],
     "afterPack": "tools/set_icon.js",
     "win": {
