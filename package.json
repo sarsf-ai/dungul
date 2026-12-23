@@ -38,6 +38,7 @@
       "lakefx.js",
       "porch.js",
       "hero.js",
+      "agent.js",
       "build/icon.png",
       "vendor/**",
       "models/**",

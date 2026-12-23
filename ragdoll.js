@@ -30,10 +30,10 @@ export function makeRagdoll({ g, B, rotQ, onThud }) {
     R.leg = [L(hL, aL), L(hR, aR)]; R.rest = true;
   };
   /* kind = 'head' 즉사: 온몸의 힘이 한꺼번에 풀린다 / 'chest': 버티다가 무릎이 꺾인다 */
-  R.start = (kind, eny) => {
+  R.start = (kind, eny, back) => {
     grab(out); for (let i = 0; i < CNT; i++) g.localToWorld(out[i]); g.rotation.set(0, eny, 0); g.position.y = 0; g.updateMatrixWorld(true);
     for (let i = 0; i < CNT; i++) { p[i].copy(g.worldToLocal(out[i])); q[i].copy(p[i]); out[i].copy(p[i]); }
-    R.on = true; R.t = R.acc = 0; R.land = 0; R.kind = kind; R.kn = 0; R.str = [rnd(.55, .95), rnd(.55, .95)]; const sd = R.sd = Math.random() < .5 ? -1 : 1, v = (i, x, y, z) => q[i].addScaledVector(a.set(x, y, z), -STEP), sx = sd * rnd(.2, .7);
+    R.on = true; R.t = R.acc = 0; R.land = 0; R.kind = kind; R.kn = 0; R.str = [rnd(.55, .95), rnd(.55, .95)]; const sd = R.sd = Math.random() < .5 ? -1 : 1, v = (i, x, y, z) => q[i].addScaledVector(a.set(x, y, back ? -z : z), -STEP), sx = sd * rnd(.2, .7);
     if (kind === 'head') {
       R.fold = 0; R.t0 = [rnd(.02, .07), rnd(.02, .07)]; if (sd > 0) R.t0[0] += .05; else R.t0[1] += .05; R.T = .26;
       v(H, sx * 1.4, .7, -4.6); v(N, sx, .1, -2.1); v(sL, sx * .7, 0, -1.3 - sd * .35); v(sR, sx * .7, 0, -1.3 + sd * .35); v(S, sx * .3, 0, -.55); for (const i of [wL, wR]) v(i, rnd(-.3, .3), rnd(.6, 1.3), rnd(.2, .8));
