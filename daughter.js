@@ -64,13 +64,15 @@ const lit = () => ({ L: { value: new THREE.Color(0, 0, 0) }, D: { value: V3(0, 1
 
 /* world = 'dungeon' 이면 던전 재질, 아니면 원래 재질 그대로 */
 export function makeDaughter(glb, base) {
-  const S = body(glb, n => n), H = 1.80, k = H / 1.769; S.m.scale.setScalar(k); S.U = lit(); S.t = 0; S.lk = 0; S.lp = 0; S.act = {};
+  const S = body(glb, n => n), H = 1.80, k = H / 1.769; S.m.scale.setScalar(k); S.U = lit(); S.t = 0; S.lk = 0; S.lp = 0; S.vk = 0; S.vp = 0; S.act = {};
   for (const n of glb.animations) S.act[n.name] = S.mixer.clipAction(n);
   for (const o of S.meshes) { const s = o.material, cut = /Cloth|Lining/.test(s.name); for (const t of [s.map, s.emissiveMap, s.roughnessMap]) if (t) { t.anisotropy = 8; t.needsUpdate = true; }
     if (base) o.material = dgMat({ ...base, lit: S.U, cut, map: s.map, em: cut ? null : s.emissiveMap, mr: cut ? null : s.roughnessMap, tint: cut ? [1.25, 1.12, 1.12] : [1, 1, 1], ro: .85 }); else { const q = o.material = s.clone(); o.castShadow = true; o.receiveShadow = true; if (cut) { q.alphaTest = .5; q.side = THREE.DoubleSide; q.color.setScalar(cut && /Cloth/.test(s.name) ? 2.2 : 1.6); } else { q.envMapIntensity = .6; q.emissiveIntensity = 1.1; q.metalness = .22; q.color.setScalar(2.1); q.onBeforeCompile = h => { h.fragmentShader = h.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .10 * (.4 + .6 * max(dot(normal, normalize(vViewPosition)), 0.));'); }; } } }
   S.play = (n, fd = .3) => { if (S.cur === n) return; const p = S.act[S.cur], q = S.act[n]; q.reset().play(); if (p) { q.crossFadeFrom(p, fd); } S.cur = n; }; S.play('Idle', 0);
   /* 왕좌: 한쪽으로 기대앉아 다리를 꼬고 턱을 괸 채 내려다본다 */
-  const T = THRONE, p = V3(), q = V3(), pole = V3();
+  const T = THRONE, p = V3(), q = V3(), pole = V3(), H0 = new THREE.Quaternion(), HQ = new THREE.Quaternion(); S.g.updateMatrixWorld(true); S.B.Head.getWorldQuaternion(H0).invert();
+  const face = o => { S.B.Head.getWorldQuaternion(HQ).multiply(H0); return o.set(0, 0, 1).applyQuaternion(HQ); };      // 얼굴이 지금 보는 방향
+  S.face = face;
   S.sit = (dt, eye, talk = 0) => {
     S.t += dt; S.g.position.set(T.x, T.y, T.z); S.g.rotation.set(0, 0, 0); S.tick(dt); const br = Math.sin(S.t * 1.25), X = T.x, sy = T.y + T.seat;
     S.hips(p.set(X + .045, sy + .135, T.z + .26)); S.turn('Hips', RX, -.20); S.turn('Hips', UP, -.07); S.turn('Spine', FZ, .10); S.turn('Spine', RX, .05); S.turn('Chest', FZ, .07); S.turn('Chest', RX, .09 + br * .006); S.turn('Chest', UP, .06);
@@ -78,9 +80,11 @@ export function makeDaughter(glb, base) {
     S.limb('LeftUpperLeg', 'LeftLowerLeg', 'LeftFoot', p.set(X + .17, T.y + .10, T.z + .86), pole.set(.10, .8, 1)); S.foot('Left', .10, 0);
     S.aim('RightUpperLeg', 'RightLowerLeg', p.set(.36, .19, .92)); S.aim('RightLowerLeg', 'RightFoot', p.set(.30, -.86, .42 + Math.sin(S.t * .9) * .025)); S.foot('Right', .28, -.42);
     // 팔걸이에 괸 팔 (오른손이 턱으로) · 늘어뜨린 팔
-    S.aim('Head', 'Head', UP); const dx = eye ? eye.x - X : 0, dz = eye ? eye.z - T.z : 5, dy = eye ? eye.y - (sy + .95) : 0, yw = clamp(Math.atan2(dx, dz), -.75, .75), pt = clamp(-Math.atan2(dy, Math.hypot(dx, dz)), -.25, .45); S.lk += (yw - S.lk) * Math.min(1, dt * 1.7); S.lp += (pt - S.lp) * Math.min(1, dt * 1.7);
-    S.turn('Neck', FZ, -.05); S.turn('Head', FZ, -.02 - .03 * talk); S.look(S.lk, S.lp - .10, .4);
-    S.wp('Head', p); q.set(-.140, -.070, .062).applyAxisAngle(UP, S.lk).add(p); S.limb('RightUpperArm', 'RightLowerArm', 'RightHand', q, pole.set(-.75, -1, .1)); S.wp('RightHand', a); S.aim('RightHand', 'RightFingers1', p.set(.30, .92, .10).applyAxisAngle(UP, S.lk)); for (const n of ['RightFingers1', 'RightFingers2']) S.curl(n, 'Right', .95);
+    S.aim('Head', 'Head', UP); S.wp('Head', p); p.y += .07; const dx = eye ? eye.x - p.x : 0, dz = eye ? eye.z - p.z : 5, dy = eye ? eye.y - p.y : 0, yw = clamp(Math.atan2(dx, dz), -.85, .85), pt = clamp(-Math.atan2(dy, Math.hypot(dx, dz)), -.25, .45); { const w = lerp(1.35, 3.2, talk), h = Math.min(dt, .05); S.vk += ((yw - S.lk) * w * w - S.vk * 2 * w) * h; S.vp += ((pt - S.lp) * w * w - S.vp * 2 * w) * h; S.lk += S.vk * h; S.lp += S.vp * h; }      // 천천히 따라온다
+    S.turn('Neck', FZ, -.05); S.turn('Head', FZ, -.02 - .03 * talk); S.look(S.lk, S.lp, .4);
+    // 눈이 정확히 상대를 향하도록 남은 차이를 고개로 맞춘다
+    face(p); q.set(Math.sin(S.lk) * Math.cos(S.lp), -Math.sin(S.lp), Math.cos(S.lk) * Math.cos(S.lp)); S.rot('Head', Q.setFromUnitVectors(p, q));
+    S.wp('Head', p); q.set(-.150, -.115, .040).applyAxisAngle(UP, S.lk).add(p); S.limb('RightUpperArm', 'RightLowerArm', 'RightHand', q, pole.set(-.75, -1, .1)); S.wp('RightHand', a); S.aim('RightHand', 'RightFingers1', p.set(.10, .98, .12).applyAxisAngle(UP, S.lk)); for (const n of ['RightFingers1', 'RightFingers2']) S.curl(n, 'Right', .95);
     S.limb('LeftUpperArm', 'LeftLowerArm', 'LeftHand', p.set(X + .50, T.y + T.arm + .07, T.z + .47), pole.set(.9, -.35, -.5)); S.aim('LeftHand', 'LeftFingers1', p.set(.05, -.34, .94)); S.aim('LeftFingers1', 'LeftFingers2', p.set(0, -.85, .5));
     // 망토는 등 뒤로 떨어져 왕좌 옆으로 흐른다
     for (const [s, x] of [['C', 0], ['L', .16], ['R', -.16]]) for (let i = 1; i < 4; i++) if (S.B['Cape' + s + i]) S.aim('Cape' + s + i, 'Cape' + s + (i + 1), p.set(x * (i < 2 ? .6 : 1.6), -1, i < 2 ? -.02 : .05));
