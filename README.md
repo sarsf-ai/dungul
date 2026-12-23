@@ -106,6 +106,7 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 계곡의 팔라디안 브릿지(`vale.js`): 설정화를 바탕으로 지형·다리·숲·소·텍스처를 모두 코드로 직접 제작. 물 반사는 three.js Reflector(MIT) 사용.
 - 주점 실내(`saloon.js`): 설정화를 바탕으로 만든 '시간이 멈춘' 디오라마. 2층 발코니·계단·거울 진열장·마차바퀴 샹들리에·문과 창에서 새어드는 빛기둥까지 모두 코드로 직접 제작. 움직이는 것은 해골 바텐더뿐.
 - 이펙트(`vfx.js`): 그림을 붙이지 않고 셰이더로 직접 계산. 검은 불꽃·폭발·연기는 부피 레이마칭, 불티는 정점 셰이더 입자, 부활은 윤곽 발광+노이즈 디졸브, 충격파·아지랑이는 화면 왜곡 패스.
+- 전투 음악(sfx/battle.mp3): Pixabay, nickpanek "Slow Rise (Cinematic Tense Cello)" (Pixabay Content License). 일반 결투는 앞 20초만 되풀이하고 보스전·호수 결투는 곡 전체가 나온다. 총을 쥐고 신호를 기다리는 동안은 밖에서 들리듯 먹먹하게 작아진다.
 - 주점 음악(sfx/saloon.mp3): "the midnight border crossing", 제작자가 AI로 생성.
 - 호숫가의 말(`horse.js`, `models/horse.glb`): "Horse" by MAXDESIGN-3D (https://sketchfab.com/3d-models/horse-6d0f9c1ce82f41048a282b6c47a50684), CC BY 4.0. 모델에 든 애니메이션을 질주·걷기·머리 털기·앞발 구르기·둘러보기·풀 뜯기로 나눠 쓰고, 네 마리가 들판을 스스로 돌아다닌다. 네 마리가 곧 기사에게 담보로 잡힌 목숨이다.
 - 비밀무기(소총)는 저장하지 않는다. 이야기를 새로 시작하면 다시 찾아야 한다.
