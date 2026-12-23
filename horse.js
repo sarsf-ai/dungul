@@ -13,7 +13,7 @@ const HOOF = ['LeftFingerBase_028', 'RightFingerBase_035', 'LeftFootHoof_041', '
 /* 살아 있을 때 처음 서 있는 자리 (쓰러진 자리와 다르다) */
 const LIVE = [[27.5, 14.8, .6], [24.8, 9.6, 3.6], [33.5, 12.5, 2.4], [40, 21.5, 2.2]];
 /* 털빛: 회색으로 빼는 정도 · 곱하는 색 · 갈기 색 */
-const COAT = [{ g: .0, c: [1.25, 1.2, 1.15], h: [1.3, 1.3, 1.3] }, { g: .92, c: [3.3, 3.2, 3.05], h: [1.6, 1.6, 1.62] }, { g: .55, c: [.62, .55, .53], h: [.9, .9, .9] }, { g: .62, c: [3.15, 2.2, 1.22], h: [3.6, 3.0, 2.2] }];
+const COAT = [{ g: .3, c: [1.2, 1.16, 1.12], h: [1.3, 1.3, 1.3] }, { g: .92, c: [3.3, 3.2, 3.05], h: [1.6, 1.6, 1.62] }, { g: .55, c: [.62, .55, .53], h: [.9, .9, .9] }, { g: .62, c: [3.15, 2.2, 1.22], h: [3.6, 3.0, 2.2] }];
 
 export function makeHerd({ root, tpl, slots, ground, clear, sun, onHoof, onSnort }) {
   const src = tpl.animations[0], clips = {}; L0.copy(sun).normalize();
@@ -111,15 +111,19 @@ export function makeHerd({ root, tpl, slots, ground, clear, sun, onHoof, onSnort
     const [x, z, a] = h.home, n = new THREE.Vector3(ground(x - .8, z) - ground(x + .8, z), 1.6, ground(x, z - .8) - ground(x, z + .8)).normalize(), t = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)); t.addScaledVector(n, -t.dot(n)).normalize(); const y = new THREE.Vector3().crossVectors(n, t);
     h.o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(t, y, n)); h.o.position.set(x, ground(x, z), z).addScaledVector(n, .26).addScaledVector(y, -1.1); h.o.updateMatrixWorld(true);
   }
+  const WAY = new THREE.CatmullRomCurve3([[24.6, 21], [24, 13.6], [24.2, 6.5], [27, -3], [31, -14], [33, -22], [35.5, -29], [42.5, -34.8], [48.5, -40.5], [51.8, -47], [52.6, -56]].map(p => new THREE.Vector3(p[0], 0, p[1]))), WL = WAY.getLength(), _wp = new THREE.Vector3(), _wt = new THREE.Vector3();
+  const onWay = (s, off) => { const u = clamp(s / WL, 0, 1); WAY.getPointAt(u, _wp); WAY.getTangentAt(u, _wt); return [_wp.x + _wt.z * off, _wp.z - _wt.x * off, Math.atan2(-_wt.z, _wt.x)]; };
   return {
     list: herd, bits,
     set(n) { herd.forEach((h, i) => { h.dead = i < n; for (const s of h.sh) s.visible = !h.dead; for (const q of h.meshes) q.castShadow = h.dead; const [x, z, a] = h.dead ? h.home : LIVE[i]; h.x = x; h.z = z; h.a = a; h.v = 0; h.look = 0; h.bank = 0;
       if (h.dead) { layDown(h); h.tr[2] = 1.35; } else { h.mix.stopAllAction(); for (const k in h.A) { h.A[k].reset().play(); h.w[k] = k === 'stand' ? 1 : 0; h.A[k].setEffectiveWeight(h.w[k]); } act(h, i === 1 ? 'paw' : i === 0 ? 'graze' : 'calm'); if (i === 3) { h.st = 'run'; h.tk = 6; h.lap = 34; h.v = GAL * 1.2; h.w.gallop = 1; h.w.stand = 0; } place(h); } }); },
+    /* 풀려난 말들: 호숫가 길을 따라 한 줄로 천천히 반대편으로 걸어간다. s0 = 앞장선 말이 지나온 거리 */
+    amble(s0) { this.set(0); herd.forEach((h, i) => { h.st = 'amble'; h.act = null; h.s = s0 - i * 3.5 - [0, .5, -.2, .7][i]; h.sv = WALK * [1.42, 1.38, 1.46, 1.40][i]; h.off = [.25, -.55, .5, -.2][i]; h.v = h.sv; h.w.walk = 1; h.w.stand = 0; h.w.gallop = 0; h.A.walk.time = i * .31; const p = onWay(h.s, h.off); h.x = p[0]; h.z = p[1]; h.a = p[2]; h.bank = 0; place(h); }); },
     update(dt, me) {
       dt = Math.min(dt, .05); for (const h of herd) { if (h.dead) continue; h.t += dt; const D = Math.hypot(me.x - h.x, me.z - h.z);
         if (h.st === 'stand' && h.t > h.len) think(h, me);
         h.spook = Math.max(0, h.spook - dt); if (me.fast && D < 4.6 && h.st === 'stand' && !h.spook) { h.spook = 9; h.st = 'run'; h.act = null; let b = 0, bd = -9; TRACK.forEach((p, i) => { const ux = p[0] - h.x, uz = p[1] - h.z, l = Math.hypot(ux, uz), s = -((me.x - h.x) * ux + (me.z - h.z) * uz) / (l * D) - Math.abs(l - 9) * .1; if (s > bd) { bd = s; b = i; } }); h.tk = b; h.lap = rnd(3, 6) | 0;}      // 뛰어서 다가가면 놀라 달아난다
-        move(h, dt, me); blend(h, dt); place(h); turnHead(h, me, dt); hooves(h);
+        if (h.st === 'amble') { h.s += h.sv * dt; const p = onWay(h.s, h.off); h.x = p[0]; h.z = p[1]; h.a += wrap(p[2] - h.a) * Math.min(1, dt * 1.6); h.v = h.sv; } else move(h, dt, me); blend(h, dt); place(h); turnHead(h, me, dt); hooves(h);
         h.tr[0] = h.x; h.tr[1] = h.z; const r = h.v < .1 ? 1.0 : 0; h.tr[2] = r && D > r + .15 ? r : D > 1.2 ? r : 0; }
       bits.step(dt); }
   };
