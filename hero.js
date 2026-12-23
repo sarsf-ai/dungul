@@ -12,7 +12,7 @@ export function heroClone() { const r = skClone(heroTpl.glb.scene), bones = {}; 
 export function makeHero(glb, BODY) {
   heroTpl.glb = glb; const { rig, bones: B } = heroClone(), lids = rig.getObjectByName('Eyelids'), S = { rig, bones: B, w: 1, blink: 2, t: 0, gun: false, shut: 0, nod: 0 };
   if (lids) lids.visible = true; const hip = B.Hips; rig.updateMatrixWorld(true);
-  rig.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o !== lids; o.receiveShadow = true; if (o !== lids) { o.material = o.material.clone(); o.material.side = THREE.DoubleSide; }      // 모자 속까지 보이게
+  rig.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o !== lids; o.receiveShadow = true; if (o !== lids) { o.material = o.material.clone(); if (!/Head/.test(o.material.name)) o.material.side = THREE.DoubleSide; }      // 코트 안쪽은 보이게, 겹쳐 놓은 머리카락은 앞면만
      if (o.material.transparent && /hair/i.test(o.material.name)) { o.material = o.material.clone(); o.material.transparent = false; o.material.alphaTest = .4; } } });
   const names = Object.keys(B), rest = {}, restP = {}, baseQ = {}, baseP = {}, W0 = {}, P0 = {}; for (const n of names) { rest[n] = B[n].quaternion.clone(); restP[n] = B[n].position.clone(); baseQ[n] = rest[n].clone(); baseP[n] = restP[n].clone(); W0[n] = B[n].getWorldQuaternion(Q()); P0[n] = B[n].getWorldPosition(new THREE.Vector3()); }
   // 팔: 양옆으로 곧게 뻗은 자세를 0 으로 삼아 장면의 팔 회전을 그대로 받는다
