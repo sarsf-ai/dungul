@@ -185,6 +185,14 @@ export function buildHall(g, opt = {}) {
   A(x0 - 1, z0 - 1, x0, z1 + 1); A(x1 - .05, z0 - 1, x1 + 1, z1 + 1); A(x0 - 1, z0 - 1, x1 + 1, z0); A(x0 - 1, z1, x1 + 1, z1 + 1);
   // 밤: 바깥이 핏빛 어둠으로 바뀌고 햇살이 꺼진다. 문 앞의 등은 문밖에서 비추는 붉은 불빛이 된다
   V.night = () => { V.outM[0].color.set(.085, .018, .010); V.outM[1].color.set(.022, .005, .003); V.outM[2].color.set(.02, .006, .004); V.sun.intensity = 0; for (const b of V.beams) b.visible = false; for (const o of g.children) if (o.isHemisphereLight) o.intensity = .34; V.lights.forEach((l, i) => l.intensity *= i === 2 ? 1 : .75); const l = V.lights[2]; l.color.set(0xff5a2c); l.intensity = 62; l.distance = 22; l.position.set(x1 + 6.4, 3.4, door + 1.2); V.red = l; };
+  // 불 끄기: k = 1 평소 → 0 칠흑. 0 일 때는 등 자리를 옮겨(put) 떠도는 푸른 불이나 하나 남은 등으로 쓴다. 개수가 그대로라 셰이더를 다시 짜지 않는다
+  let OFF = null; const hs = g.children.filter(o => o.isHemisphereLight);
+  V.dim = k => {
+    if (k >= 1 && !OFF) return; if (!OFF) OFF = { h: hs.map(o => o.intensity), s: V.sun.intensity, l: V.lights.map(l => [l.intensity, l.color.clone(), l.position.clone(), l.distance]), o: V.outM.map(m => m.color.clone()), b: V.beams.map(b => [b.visible, b.material.uniforms.k.value]), f: M.flame.color.clone(), c: M.chimney.emissiveIntensity, g: glowM.opacity, e: V.metal.map(m => m.envMapIntensity) };
+    const q = Math.max(0, Math.min(1, k)); hs.forEach((o, i) => o.intensity = OFF.h[i] * (.035 + .965 * q)); V.sun.intensity = OFF.s * q; V.lights.forEach((l, i) => { const a = OFF.l[i]; l.intensity = a[0] * q; if (q > 0) { l.color.copy(a[1]); l.position.copy(a[2]); l.distance = a[3]; } }); V.outM.forEach((m, i) => m.color.copy(OFF.o[i]).multiplyScalar(.004 + .996 * q));
+    V.beams.forEach((b, i) => { b.visible = OFF.b[i][0] && q > .01; b.material.uniforms.k.value = OFF.b[i][1] * q; }); M.flame.color.copy(OFF.f).multiplyScalar(q); M.chimney.emissiveIntensity = OFF.c * q; M.chimney.opacity = .34 * (.3 + .7 * q); glowM.opacity = OFF.g * q; V.metal.forEach((m, i) => m.envMapIntensity = OFF.e[i] * (.03 + .97 * q)); if (k >= 1) OFF = null;
+  };
+  const pv = new THREE.Vector3(); V.put = (i, x, y, z, col, n, d) => { const l = V.lights[i]; g.worldToLocal(pv.set(x, y, z)); l.position.copy(pv); l.color.set(col); l.intensity = n; l.distance = d; };
   V.shadowOnce = () => { V.sun.shadow.autoUpdate = false; V.sun.shadow.needsUpdate = true; };
   V.envFrom = (renderer, scene) => {      // 황동·유리·광낸 나무에 비칠 실내 모습을 한 번 찍어 둔다
     const pm = new THREE.PMREMGenerator(renderer), y = g.position.y; V.mirror.visible = false; g.position.y = -2.1; g.updateMatrixWorld(true); const rt = pm.fromScene(scene, .02, .1, 60); g.position.y = y; g.updateMatrixWorld(true); V.mirror.visible = true; for (const m of V.metal) { m.envMap = rt.texture; m.needsUpdate = true; } pm.dispose(); };
