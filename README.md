@@ -98,6 +98,9 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 호숫가의 말(`horse.js`, `models/horse.glb`): "Horse" by MAXDESIGN-3D (https://sketchfab.com/3d-models/horse-6d0f9c1ce82f41048a282b6c47a50684), CC BY 4.0. 모델에 든 애니메이션을 질주·걷기·머리 털기·앞발 구르기·둘러보기·풀 뜯기로 나눠 쓰고, 네 마리가 들판을 스스로 돌아다닌다. 네 마리가 곧 기사에게 담보로 잡힌 목숨이다.
 - 비밀무기(소총)는 저장하지 않는다. 이야기를 새로 시작하면 다시 찾아야 한다.
 
+- 설정(Esc): 전체 소리·음악·마우스 속도·화질(높음/보통/낮음). `localStorage.hedera_set` 에 진행과 따로 저장. 화질은 `QUAL` 표(해상도·계단 줄이기·그림자 크기)로 조정.
+- 글꼴: `vendor/fonts` 에 Noto Serif KR·Noto Sans KR·나눔손글씨 펜을 넣어 배포한다 (SIL OFL 1.1, 라이선스 파일 동봉).
+
 ## 출처 표기 목록 (CC BY 4.0 모델)
 게임 안에서는 Esc 설정 → '만든 사람들'에 나온다. 모델을 바꾸면 두 곳을 함께 고친다. 모두 게임에 맞게 고쳐 썼다(뼈대·재질·크기). 라이선스: https://creativecommons.org/licenses/by/4.0/
 
