@@ -91,8 +91,49 @@ export function makeDaughter(glb, base) {
   };
   S.foot = (s, pit, yaw) => { S.aim(s + 'Foot', s + 'Toes', p.set(Math.sin(yaw) * -1, -.32 - pit, Math.cos(yaw)).applyAxisAngle(UP, S.g.rotation.y)); };
   S.curl = (n, s, k) => { S.wp(s + 'Hand', a); d.set(1, 0, 0).applyAxisAngle(UP, S.lk); S.turn(n, d, -k * .7); };
-  /* 서 있기 · 걷기 */
-  S.stand = (dt, x, y, z, ry, name = 'Idle', yaw = 0, pit = 0) => { S.t += dt; S.play(name); S.g.position.set(x, y, z); S.g.rotation.set(0, ry, 0); S.tick(dt); if (yaw || pit) S.look(yaw, pit, .35); };
+  /* 서 있기 · 걷기. 걸음은 클립을 쓰지 않고 움직인 거리로 만든다: 두 발을 한 줄 위에 놓고, 앞다리를 곧게 뻗어 뒤꿈치부터 딛고,
+     디딘 쪽으로 골반을 실었다가 뒤꿈치를 높이 들며 민다. 등은 곧고 머리는 흔들리지 않으며, 팔은 몸 가까이서 가볍게 흔들린다 */
+  const W = { ph: 0, v: 0, on: false, x: 0, z: 0, n: 0, rest: null }, hp = V3(), fz = V3(), rx = V3(), A0 = V3(), A1 = V3(), c0 = V3(), TAU = Math.PI * 2;
+  S.gait = W; S.onStep = null;
+  const L2W = (o, x, y, z) => o.set(0, 0, 0).addScaledVector(rx, x).addScaledVector(fz, z).setY(y).add(S.g.position);
+  S.stand = (dt, x, y, z, ry, name = 'Idle', yaw = 0, pit = 0) => {
+    S.t += dt; S.play('Idle', 0); const jump = Math.hypot(x - W.x, z - W.z); if (dt > 0) { const v = jump > .5 ? 0 : jump / dt; W.v += (v - W.v) * (jump > .5 ? 1 : 1 - Math.exp(-dt * 9)); } W.x = x; W.z = z;
+    S.g.position.set(x, y, z); S.g.rotation.set(0, ry, 0); S.tick(dt); const w = sm(W.v / .55); if (w < .004) { W.on = false; if (yaw || pit) S.look(yaw, pit, .35); return; }
+    fz.set(Math.sin(ry), 0, Math.cos(ry)); rx.set(Math.cos(ry), 0, -Math.sin(ry));
+    if (!W.rest) { W.rest = {}; for (const s of ['Left', 'Right']) { S.wp(s + 'Foot', a); S.wp(s + 'Toes', b); const q = W.rest[s] = { h: a.y - y, l: Math.hypot(b.x - a.x, b.z - a.z), d: a.y - b.y }; q.r = Math.hypot(q.l, q.d); q.a = Math.atan2(q.d, q.l); S.wp(s + 'UpperLeg', A0); S.wp(s + 'LowerLeg', A1); q.L = A0.distanceTo(A1) + A1.distanceTo(a); q.hy = A0.y; } W.up = W.rest.Left.h + W.rest.Left.L * .990 - (W.rest.Left.hy - y); }
+    if (!W.on) { W.on = true; W.ph = .5; }      // 왼발부터 내딛는다
+    const st = .67 * Math.sqrt(clamp(W.v / 1.05, .25, 1.6)), p0 = W.ph; W.ph += (jump > .5 ? 0 : jump) / (2 * st); if (Math.floor(W.ph * 2) !== Math.floor(p0 * 2)) { W.n++; S.onStep && S.onStep(w); }
+    const c = TAU * W.ph, side = Math.cos(c - TAU * .30), tw = Math.cos(c);      // side: +1 = 왼발에 온몸을 실음 · tw: +1 = 왼발이 맨 앞
+    // 골반: 디딘 쪽으로 실리고, 뜬 쪽이 살짝 내려가고, 앞발 쪽이 앞으로 나간다
+    S.wp('Hips', hp); hp.addScaledVector(rx, (.030 * side) * w).addScaledVector(fz, .012 * w); hp.y += (W.up - .012 + .016 * Math.cos(2 * (c - TAU * .30))) * w;      // 디딘 다리가 곧게 펴지는 높이
+    S.hips(hp);
+    S.turn('Hips', UP, -.17 * tw * w); S.turn('Hips', fz, -.105 * side * w);
+    S.turn('Spine', fz, .085 * side * w); S.turn('Spine', UP, .15 * tw * w); S.turn('Spine', rx, -.035 * w); S.turn('Chest', fz, .055 * side * w); S.turn('Chest', UP, .13 * tw * w); S.turn('Chest', rx, -.045 * w);
+    S.turn('Neck', UP, -.07 * tw * w); S.turn('Neck', fz, -.022 * side * w); S.turn('Head', UP, -.04 * tw * w); S.turn('Head', fz, -.013 * side * w); S.turn('Neck', rx, .05 * w); S.turn('Head', rx, .03 * w);
+    for (const [s, k] of [['Left', 1], ['Right', -1]]) {
+      const R = W.rest[s], u = ((W.ph + (k > 0 ? 0 : .5)) % 1 + 1) % 1, ST = .60; let zf, pt, lift = 0, out = 0;      // zf = 발볼 자리(골반 기준 앞뒤) · pt = 발끝을 내린 각
+      if (u < ST) { const q = u / ST; zf = lerp(.60, -.60, q) * st * 2 * ST / 1.2; pt = u < .11 ? lerp(-.36, 0, sm(u / .11)) : u > .33 ? .98 * Math.pow((u - .33) / (ST - .33), 1.55) : 0; }
+      else { const q = (u - ST) / (1 - ST), e = q * q * (3 - 2 * q) * .75 + q * .25; zf = lerp(-.60, .60, e) * st * 2 * ST / 1.2; pt = q < .55 ? lerp(.98, .10, sm(q / .55)) : lerp(.10, -.36, sm((q - .55) / .45)); lift = .055 * Math.sin(Math.PI * Math.min(1, q * 1.12)); out = .022 * Math.sin(Math.PI * q); }
+      // 뒤꿈치로 딛을 땐 뒤꿈치가, 밀 땐 발끝이 바닥에 붙어 있다
+      const an = R.a + pt, toeY = R.h - R.d + lift + Math.max(0, -pt) * R.l * .92, xb = k * (.030 + out), zb = zf + R.l * .5 + .055, az = zb - Math.cos(an) * R.r, ay = toeY + Math.sin(an) * R.r;
+      S.wp(s + 'Foot', A0); L2W(A1, xb, ay, az); A0.lerp(A1, w); S.limb(s + 'UpperLeg', s + 'LowerLeg', s + 'Foot', A0, pole.set(0, 0, 0).addScaledVector(fz, 1).addScaledVector(rx, k * .04)); p.set(0, -Math.sin(an), 0).addScaledVector(fz, Math.cos(an)).addScaledVector(rx, k * .07 * Math.cos(an)); S.wp(s + 'Foot', a); S.wp(s + 'Toes', b); b.sub(a).normalize(); p.lerp(b, 1 - w); S.aim(s + 'Foot', s + 'Toes', q.copy(p));
+      // 팔: 반대쪽 다리와 엇갈려 가볍게. 앞으로 나올 때만 팔꿈치가 굽고, 손목은 힘을 뺀다
+      const sw = -k * Math.cos(c - .25), fw = sw * .30 - .07, el = .16 + .34 * Math.max(0, sw); S.wp(s + 'UpperArm', a); S.wp(s + 'LowerArm', b); b.sub(a).normalize(); p.set(0, -Math.cos(fw), 0).addScaledVector(fz, Math.sin(fw)).addScaledVector(rx, k * .17); p.normalize().lerp(b, 1 - w); S.aim(s + 'UpperArm', s + 'LowerArm', q.copy(p));
+      S.wp(s + 'LowerArm', a); S.wp(s + 'Hand', b); b.sub(a).normalize(); p.set(0, -Math.cos(fw + el), 0).addScaledVector(fz, Math.sin(fw + el)).addScaledVector(rx, k * .05); p.normalize().lerp(b, 1 - w); S.aim(s + 'LowerArm', s + 'Hand', q.copy(p));
+      const wr = fw + el - .10 - .16 * Math.sin(c + (k > 0 ? 0 : Math.PI)); S.wp(s + 'Hand', a); S.wp(s + 'Fingers1', b); b.sub(a).normalize(); p.set(0, -Math.cos(wr), 0).addScaledVector(fz, Math.sin(wr)).addScaledVector(rx, k * .14); p.normalize().lerp(b, 1 - w); S.aim(s + 'Hand', s + 'Fingers1', q.copy(p));
+    }
+    // 망토와 허리띠는 뒤로 흘러 한 박자 늦게 흔들린다
+    for (const [s, x0] of [['C', 0], ['L', .10], ['R', -.10]]) for (let i = 1; i < 4; i++) if (S.B['Cape' + s + i]) { const l = c - .5 - i * .55; S.wp('Cape' + s + i, a); S.wp('Cape' + s + (i + 1), b); b.sub(a).normalize(); p.set(0, -1, 0).addScaledVector(fz, -(.10 + .05 * i + .035 * Math.cos(2 * l)) * Math.min(1.3, W.v)).addScaledVector(rx, x0 + .055 * i * Math.cos(l)); p.normalize().lerp(b, 1 - w); S.aim('Cape' + s + i, 'Cape' + s + (i + 1), q.copy(p)); }
+    if (yaw || pit) S.look(yaw, pit, .35);
+  };
+  /* 손짓: 오른손을 천천히 들어 → 손끝을 튕기듯 내리긋고(fl) → 움켜쥐어 당긴다(pull). stand 다음에 부른다 */
+  S.gesture = (up, fl = 0, pull = 0) => {
+    const ry = S.g.rotation.y; fz.set(Math.sin(ry), 0, Math.cos(ry)); rx.set(Math.cos(ry), 0, -Math.sin(ry)); const at = (x, y, z, o) => o.set(0, S.g.position.y + y, 0).addScaledVector(rx, x).addScaledVector(fz, z).add(A1.set(S.g.position.x, 0, S.g.position.z)), k = sm(up);
+    S.turn('Chest', UP, .16 * k); S.turn('Neck', UP, -.10 * k); S.wp('RightHand', A0); at(lerp(lerp(-.26, -.16, fl), -.24, pull), lerp(lerp(1.58, 1.36, fl), 1.30, pull), lerp(lerp(.34, .52, fl), .36, pull), hp); hp.lerpVectors(A0, hp, k); S.limb('RightUpperArm', 'RightLowerArm', 'RightHand', hp, pole.set(0, -1, 0).addScaledVector(rx, -.55).addScaledVector(fz, -.1));
+    S.wp('RightHand', a); S.wp('RightFingers1', b); b.sub(a).normalize(); p.set(0, lerp(lerp(.86, -.10, fl), .35, pull), 0).addScaledVector(fz, lerp(lerp(.42, 1, fl), .9, pull)).addScaledVector(rx, .12); p.normalize().lerp(b, 1 - k); S.aim('RightHand', 'RightFingers1', q.copy(p));
+    // 손가락: 편 채로 들었다가 마지막에 쥔다 (대기 자세가 주먹이라 풀어 준다)
+    for (const [n, m] of [['RightFingers1', 'RightFingers2']]) { S.wp('RightHand', a); S.wp(n, b); b.sub(a).normalize(); S.wp(n, a); S.wp(m, c0); c0.sub(a).normalize(); c0.lerp(b, k * (1 - pull)); S.aim(n, m, q.copy(c0)); }
+  };
   /* 던전 불빛을 읽는다. key = 얼굴 쪽에 더하는 빛 */
   S.light = (probe, dt, y = 1.3, key = 0) => { S.lt = (S.lt || 0) - dt; const o = S.g.position; if (S.lt <= 0) { S.lt = .15; probe(o.x, o.y + y, o.z + .3, S.Lt || (S.Lt = new THREE.Color()), S.Dt || (S.Dt = V3())); } const j = 1 - Math.exp(-dt * 6); S.U.L.value.lerp(S.Lt, j); S.U.D.value.lerp(S.Dt, j); S.U.L2.value.setRGB(1.05 * key, .80 * key, .56 * key, THREE.LinearSRGBColorSpace); };
   return S;
