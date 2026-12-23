@@ -184,7 +184,8 @@ export function buildHall(g, opt = {}) {
 
   A(x0 - 1, z0 - 1, x0, z1 + 1); A(x1 - .05, z0 - 1, x1 + 1, z1 + 1); A(x0 - 1, z0 - 1, x1 + 1, z0); A(x0 - 1, z1, x1 + 1, z1 + 1);
   // 밤: 바깥이 핏빛 어둠으로 바뀌고 햇살이 꺼진다. 문 앞의 등은 문밖에서 비추는 붉은 불빛이 된다
-  V.night = () => { V.outM[0].color.set(.085, .018, .010); V.outM[1].color.set(.022, .005, .003); V.outM[2].color.set(.02, .006, .004); V.sun.intensity = 0; for (const b of V.beams) b.visible = false; for (const o of g.children) if (o.isHemisphereLight) o.intensity = .34; V.lights.forEach((l, i) => l.intensity *= i === 2 ? 1 : .75); const l = V.lights[2]; l.color.set(0xff5a2c); l.intensity = 62; l.distance = 22; l.position.set(x1 + 6.4, 3.4, door + 1.2); V.red = l; };
+  let DAYS = null; V.day = () => { if (!DAYS) return; for (const f of DAYS) f(); DAYS = null; };      // night() 이전의 아침 빛으로
+  V.night = () => { if (!DAYS) { DAYS = [...V.outM.map(m => { const c = m.color.clone(); return () => m.color.copy(c); }), ...[V.sun, ...g.children.filter(o => o.isHemisphereLight), ...V.lights].map(l => { const i = l.intensity, c = l.color.clone(), p = l.position.clone(), d = l.distance; return () => { l.intensity = i; l.color.copy(c); l.position.copy(p); if (d !== undefined) l.distance = d; }; }), ...V.beams.map(b => { const v = b.visible; return () => { b.visible = v; }; })]; } V.outM[0].color.set(.085, .018, .010); V.outM[1].color.set(.022, .005, .003); V.outM[2].color.set(.02, .006, .004); V.sun.intensity = 0; for (const b of V.beams) b.visible = false; for (const o of g.children) if (o.isHemisphereLight) o.intensity = .34; V.lights.forEach((l, i) => l.intensity *= i === 2 ? 1 : .75); const l = V.lights[2]; l.color.set(0xff5a2c); l.intensity = 62; l.distance = 22; l.position.set(x1 + 6.4, 3.4, door + 1.2); V.red = l; };
   // 불 끄기: k = 1 평소 → 0 칠흑. 0 일 때는 등 자리를 옮겨(put) 떠도는 푸른 불이나 하나 남은 등으로 쓴다. 개수가 그대로라 셰이더를 다시 짜지 않는다
   let OFF = null; const hs = g.children.filter(o => o.isHemisphereLight);
   V.dim = k => {
