@@ -5,10 +5,17 @@ import { makeRagdoll } from './ragdoll.js';
 const PI = Math.PI, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k, sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, rnd = (a, b) => a + Math.random() * (b - a);
 /* ---------- 재질: 서 있는 자리의 횃불빛(색 + 방향)을 받는다 ---------- */
 export function actorMat(o) {
-  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, defines: o.flat ? { FLAT: 1 } : {}, uniforms: { map: { value: o.map || null }, nor: { value: o.nor || null }, L: { value: new THREE.Color(0, 0, 0) }, D: { value: V3(0, 1, 0) }, fl: o.fl, fogC: { value: o.fogC }, tint: { value: new THREE.Color(...(o.tint || [1, 1, 1])) }, G: { value: new THREE.Vector4(o.gloss ?? .2, o.metal ?? 0, o.n ?? 1, 0) }, hurt: { value: 0 }, base: { value: 0 }, t: o.t },
+  return new THREE.ShaderMaterial({ side: THREE.DoubleSide, defines: { ...(o.flat ? { FLAT: 1 } : {}), ...(o.gore ? { GORE: 1 } : {}) }, uniforms: { gone: { value: 0 }, neck: { value: V3(0, 9, 0) }, hb: { value: -1 }, wd: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) }, map: { value: o.map || null }, nor: { value: o.nor || null }, L: { value: new THREE.Color(0, 0, 0) }, D: { value: V3(0, 1, 0) }, fl: o.fl, fogC: { value: o.fogC }, tint: { value: new THREE.Color(...(o.tint || [1, 1, 1])) }, G: { value: new THREE.Vector4(o.gloss ?? .2, o.metal ?? 0, o.n ?? 1, 0) }, hurt: { value: 0 }, base: { value: 0 }, t: o.t },
     vertexShader: `#include <common>
       #include <skinning_pars_vertex>
-      varying vec3 vP, vN, vO; varying vec2 vU; void main(){ vU = uv; vO = position;
+      varying vec3 vP, vN, vO; varying vec2 vU;
+      #ifdef GORE
+        uniform float hb; varying float vH;
+      #endif
+      void main(){ vU = uv; vO = position;
+      #ifdef GORE
+        vH = dot(skinWeight, vec4(1.) - step(vec4(.5), abs(skinIndex - vec4(hb))));
+      #endif
       #include <beginnormal_vertex>
       #include <skinbase_vertex>
       #include <skinnormal_vertex>
@@ -17,21 +24,34 @@ export function actorMat(o) {
       vec4 w = modelMatrix * vec4(transformed, 1.); vP = w.xyz; vN = mat3(modelMatrix) * objectNormal; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `uniform sampler2D map, nor; uniform vec3 L, D, fogC, tint; uniform vec4 fl, G; uniform float hurt, base, t; varying vec3 vP, vN, vO; varying vec2 vU;
       float h3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float ns(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
-      void main(){ vec3 Ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), N = Ng, V = normalize(cameraPosition - vP), al;
+      #ifdef GORE
+        uniform vec4 wd[8]; uniform float gone; uniform vec3 neck; varying float vH;
+      #endif
+      void main(){ float wet = 0.;
+      #ifdef GORE
+        float hy = vO.y - neck.y + (ns(vO * 34.) - .5) * .055 + (ns(vO * 90.) - .5) * .02; if (gone > .5 && vH > .25 && hy > 0.) discard;
+      #endif
+      vec3 Ng = normalize(vN) * (gl_FrontFacing ? 1. : -1.), N = Ng, V = normalize(cameraPosition - vP), al;
       #ifdef FLAT
         float v = ns(vO * 5.), wv = abs(ns(vO * 2.6 + 4.) - .5); al = tint * (.65 + .6 * v); al = mix(al, vec3(.30, .20, .13), smoothstep(.62, .85, ns(vO * 2.4)) * .35); al = mix(al, vec3(.05, .012, .05), 1. - smoothstep(0., .045, wv)) * vec3(1.);
       #else
         al = texture2D(map, vU).rgb * tint; vec2 nm = (texture2D(nor, vU).xy * 2. - 1.) * G.z; vec3 q0 = dFdx(vP), q1 = dFdy(vP); vec2 s0 = dFdx(vU), s1 = dFdy(vU); vec3 a = cross(q1, Ng), b = cross(Ng, q0), T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float im = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); N = normalize(T * im * nm.x + B * im * nm.y + Ng);
       #endif
+      #ifdef GORE
+        /* 맞은 자리: 가운데는 뚫린 구멍, 둘레는 찢긴 살, 바깥은 아래로 흘러내린 피 */
+        float hole = 0., rim = 0.; for (int i = 0; i < 8; i++) { if (wd[i].w < .001) continue; vec3 q = vO - wd[i].xyz; float R = wd[i].w, nz = ns(vO * 38. + float(i) * 7.) - .5, n2 = ns(vec3(vO.x * 60., vO.y * 7., vO.z * 60.)) - .5, e = length(q); wet = max(wet, smoothstep(R * 3.4, R * 1.5, e + nz * R * 2.4)); if (q.y < 0.) wet = max(wet, smoothstep(R * 1.3, R * .5, length(q.xz) + n2 * R * 1.5) * smoothstep(-R * 9., -R * 3., q.y + nz * R * 4.)); rim = max(rim, smoothstep(R * .95, R * .5, e + nz * R * .8)); hole = max(hole, smoothstep(R * .48, R * .30, e + nz * R * .5)); }
+        if (gone > .5) { float g = vO.y - neck.y + .17 + (ns(vec3(vO.x * 50., vO.y * 9., vO.z * 50.)) - .5) * .22; wet = max(wet, smoothstep(0., .09, g) * step(.02, vH + step(length(vO.xz - neck.xz), .16))); rim = max(rim, smoothstep(-.035, -.005, hy) * step(.2, vH)); if (!gl_FrontFacing && vH > .05) { rim = 1.; wet = 1.; } }
+        al = mix(al, al * vec3(.34, .035, .03) + vec3(.040, .0016, .0014), wet * .93); al = mix(al, mix(vec3(.115, .008, .006), vec3(.26, .085, .05), ns(vO * 120.) * ns(vO * 40.)), rim); al = mix(al, vec3(.010, .001, .001), hole);
+      #endif
         float dr = length(D); vec3 Dn = D / max(dr, 1e-3); float nl = dot(N, Dn), w = mix(.55, max(nl * .85 + .15, 0.), clamp(dr, 0., 1.)); vec3 li = L * (w * 1.25 + .10) + vec3(.020, .036, .039) * (.7 + .3 * N.y);
-        float ft = clamp((vP.y - base) / .5, 0., 1.); li *= .55 + .45 * ft; vec3 f0 = mix(vec3(.6), al * 4., G.y);
+        float ft = clamp((vP.y - base) / .5, 0., 1.); li *= .55 + .45 * ft; vec3 f0 = mix(vec3(.6), al * 4., G.y); f0 = mix(f0, vec3(.55, .30, .28), wet * .8);
         #ifdef FLAT
           f0 = vec3(.10); li *= .55;
         #endif
-        float sp = pow(max(dot(N, normalize(Dn + V)), 0.), mix(12., 90., G.x)) * mix(.12, 2.2, G.x) * step(0., nl) * dr; float fr = pow(1. - max(dot(N, V), 0.), 3.5);
+        float sp = pow(max(dot(N, normalize(Dn + V)), 0.), mix(12., 90., max(G.x, wet * .75))) * mix(.12, 2.2, max(G.x, wet * .42)) * step(0., nl) * dr; float fr = pow(1. - max(dot(N, V), 0.), 3.5);
         vec3 col = al * li * (1. - G.y * .4) + L * f0 * sp * .5 + (L * .10 + vec3(.010, .030, .034)) * fr * (.25 + G.x);
         if (fl.w > .001) { vec3 d = fl.xyz - vP; float d2 = dot(d, d); d *= inversesqrt(d2); col += (al * max(dot(N, d), 0.) + f0 * pow(max(dot(N, normalize(d + V)), 0.), 40.) * G.x) * vec3(1., .66, .34) * fl.w / (d2 * 1.4 + 2.2); }
-        col += vec3(.12, .008, .004) * hurt * (.3 + fr); float z = length(cameraPosition - vP); col = mix(col, fogC, 1. - exp(-z * .024 - z * z * .0006)); gl_FragColor = vec4(max(col, 0.), 1.);
+        col += vec3(.12, .008, .004) * hurt * (.12 + fr * .5); float z = length(cameraPosition - vP); col = mix(col, fogC, 1. - exp(-z * .024 - z * z * .0006)); gl_FragColor = vec4(max(col, 0.), 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
