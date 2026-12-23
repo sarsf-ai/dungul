@@ -33,6 +33,7 @@
       "twin.js",
       "dgpuzzle.js",
       "knight.js",
+      "daughter.js",
       "build/icon.png",
       "vendor/**",
       "models/**",
