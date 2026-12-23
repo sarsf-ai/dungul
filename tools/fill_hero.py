@@ -17,6 +17,19 @@ def put(i, arr, target):
 p = next(p for m in j['meshes'] for p in m['primitives'] if j['materials'][p['material']]['name'] == 'Gunslinger')
 A = {n: acc(i) for n, i in p['attributes'].items()}; I = acc(p['indices']).reshape(-1, 3).astype(np.int64)
 P = A['POSITION']; key, inv = np.unique(np.round(P, 5), axis=0, return_inverse=True); inv = inv.ravel(); F = inv[I]
+# 소맷단 끝에 묻어 있던 살색 얼룩: 소맷단 전체를 코트 등판의 깨끗한 천으로 다시 입힌다
+par = list(range(len(key)))
+def find(x):
+    while par[x] != x: par[x] = par[par[x]]; x = par[x]
+    return x
+for t in F: par[find(t[1])] = find(t[0]); par[find(t[2])] = find(t[0])
+root = np.array([find(v) for v in inv]); nm = [j['nodes'][q]['name'] for q in j['skins'][0]['joints']]; own = A['JOINTS_0'][np.arange(len(P)), A['WEIGHTS_0'].argmax(1)]
+for side in ('Right', 'Left'):
+    ids = [r for r in set(root) if (own[root == r] == nm.index(side + 'LowerArm')).mean() > .95]
+    for r in ids:
+        m = root == r; Q = P[m].astype(float); c = Q.mean(0); hand = P[own == nm.index(side + 'Hand')].mean(0); z = hand - c; z /= np.linalg.norm(z)
+        x = np.cross(z, [0, 0, 1.]); x /= np.linalg.norm(x); y = np.cross(z, x); h = (Q - c) @ z; th = np.abs(np.arctan2((Q - c) @ y, (Q - c) @ x)) / np.pi
+        A['TEXCOORD_0'][m] = np.stack([(334 + 53 * th) / 1100, (635 + 50 * (h - h.min()) / np.ptp(h)) / 1100], 1); print(side, '소맷단', m.sum())
 E = {}
 for t, o in zip(F, I):
     if len(set(t)) == 3:

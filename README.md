@@ -80,7 +80,8 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 폰: 가로 모드, 가로 화면 그대로 폰을 기울여(자이로) 조준, 오른쪽 아래 `발 사` 버튼, 왼쪽 조이스틱으로 걷기.
 
 - 술병 모델: Poly Haven "Wine Bottles 01" (CC0). 술은 조준 중 E키로 마십니다(하트 +1, 술 능력 발동).
-- 1인칭 장갑(양손) 모델: "Tactical Combat Gloves 3D Model" by Exactly (https://sketchfab.com/3d-models/tactical-combat-gloves-3d-model-fda69c63c472449f8ded80a9e6d91562), CC BY 4.0 — 손가락 마디에 뼈를 심어 사용 (tools/make_hands.py).
+- 1인칭 팔·손: 주인공 모델의 팔을 떼어 다듬어 쓴다 (`hero.js` 의 `heroArm`)
+- (지금은 쓰지 않음, 실행 파일에도 넣지 않음) 옛 1인칭 장갑 모델: "Tactical Combat Gloves 3D Model" by Exactly (https://sketchfab.com/3d-models/tactical-combat-gloves-3d-model-fda69c63c472449f8ded80a9e6d91562), CC BY 4.0 — 손가락 마디에 뼈를 심어 사용 (tools/make_hands.py).
 - 주점 주인 모자 모델: "Cowboy Hat" by Pieter Ferreira (https://sketchfab.com/3d-models/cowboy-hat-13943f326b8041c0a26ee19f41cabdb6), CC BY 4.0.
 - 단검 모델: "Dagger" by Michael Belo (https://sketchfab.com/3d-models/dagger-0190eeb10fa74ea0a8408c402142ed91), CC BY 4.0.
 - 폭탄 모델: "Bomb" by Zambur (https://sketchfab.com/3d-models/bomb-f9a355d8d3ad41419d983aa6ecaa0f5c), CC BY 4.0.
@@ -128,6 +129,6 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 | Horse | MAXDESIGN-3D | https://sketchfab.com/3d-models/horse-6d0f9c1ce82f41048a282b6c47a50684 |
 | Low poly Character animated - Elf guardian | Karthik Naidu | https://sketchfab.com/3d-models/low-poly-character-animated-elf-guardian-c3fbde75977e421bb78e0e7c7fd7a0a3 |
 | Low Poly Middle Eastern Merchants NPC | Nisa Nurul Azizah | https://sketchfab.com/3d-models/low-poly-middle-eastern-merchants-npc-f7627b98a48b493fbce8f68693b86a5e |
-| Tactical Combat Gloves 3D Model | Exactly | https://sketchfab.com/3d-models/tactical-combat-gloves-3d-model-fda69c63c472449f8ded80a9e6d91562 |
+| Tactical Combat Gloves 3D Model (지금은 쓰지 않음) | Exactly | https://sketchfab.com/3d-models/tactical-combat-gloves-3d-model-fda69c63c472449f8ded80a9e6d91562 |
 | Thief armor | fly4xy | https://sketchfab.com/3d-models/thief-armor-44ba30d83a17492a8104f554dbff177a |
 - 던전지기(`models/keeper.glb`) · 풀려난 채무자(`models/debtor.glb`): 사용자 제공 모델. 던전 음악(`sfx/dungeon.mp3`): 사용자가 AI로 만든 곡.
