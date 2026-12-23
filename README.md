@@ -54,7 +54,8 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 | 파일 | 설명 |
 |---|---|
 | `models/detective.glb` | 원본(T자세, 스킨 없음) |
-| `models/detective_rigged.glb` | `tools/rig_detective.py` 로 리깅 (Body / UpperArm / LowerArm, 어깨 부드러운 가중치) |
+| `models/hero.glb` | 플레이어. 직접 제작한 모델을 `tools/fill_hero.py` 로 뚫린 곳을 메운 것. `hero.js` 가 뼈·눈꺼풀을 움직인다 |
+| `models/detective_rigged.glb` | (옛 플레이어, 지금은 던전 쌍둥이의 얼굴에만 쓰임) `tools/rig_detective.py` 로 리깅 (Body / UpperArm / LowerArm, 어깨 부드러운 가중치) |
 | `models/slum_collision.json` | `tools/bake_slum_collision.py` 로 구운 2D 충돌 그리드 |
 | `models/revolver.glb`, `monolith.glb`, `slum.glb` | Meshy 원본 (최적화 없음) |
 
@@ -69,7 +70,7 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 적(`models/outlaw.glb`) · 2회전 보스(`models/gunslinger.glb`) · 바텐더 해골(`models/skull.glb`): 직접 가져온 모델. 뼈대는 `tools/rig_humanoid.py` + C++ `tools/skinweights.cpp`로 입혔고, 동작은 코드로 만든다
 - 연기·불꽃 그림: C++ `tools/fxgen.cpp`가 구워낸 `fx/*.png`
 - 총소리/라이터 소리: Pixabay (Pixabay Content License)
-- 빈민가·주점·짐마차·NPC·바텐더는 코드로 직접 생성, 형사·리볼버·비석은 직접 제작한 모델
+- 빈민가·주점·짐마차·NPC·바텐더는 코드로 직접 생성, 주인공·리볼버·비석은 직접 제작한 모델
 
 ## 추가 에셋 출처
 - 주민/손님 모델: MakeHuman 커뮤니티 기본 몸 메쉬 (CC0) → `tools/make_civilian.py` 로 뼈대·스키닝·부위별 재질 처리
