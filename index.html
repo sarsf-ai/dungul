@@ -141,6 +141,43 @@ body.pz *{animation-play-state:paused!important}
 #qte .bar{height:12px;border:1px solid rgba(243,227,195,.6);background:rgba(20,10,4,.6);margin-top:10px;position:relative;overflow:hidden}#qte .bar i{display:block;height:100%;background:#ffd98a;width:0}
 #qte .bar.t{height:5px;margin-top:6px}#qte .bar.t i{background:#ff5a3a;width:100%}
 @keyframes beat2{50%{transform:scale(1.12)}}
+/* ---- 화면 글자 크기 ----  1080p 화면의 1px = var(--u). 창이 커지면 같이 커지고, 작아져도 읽을 수 있는 크기 아래로는 안 내려간다 */
+:root{--u:max(.7px,min(calc(100vw/1920),calc(100vh/1080)));--ink:0 0 3px rgba(0,0,0,.95),0 2px 5px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.6)}
+#start p{font-size:calc(26*var(--u))}#start small{font-size:calc(21*var(--u));color:#dcc598;text-shadow:var(--ink);letter-spacing:.05em}
+#modes{gap:calc(24*var(--u));margin-top:calc(26*var(--u))}#modes button{min-width:calc(270*var(--u));padding:calc(18*var(--u)) calc(34*var(--u));font-size:calc(30*var(--u));background:rgba(20,10,4,.74);border-color:rgba(232,194,122,.7);color:#ffeec8}
+#sub{font-size:calc(40*var(--u));letter-spacing:.08em;text-shadow:var(--ink)}
+#hint{left:calc(30*var(--u));top:calc(26*var(--u));font-size:calc(23*var(--u));color:#f6e4bf;text-shadow:var(--ink);line-height:1.6;letter-spacing:.02em}#hint.on{opacity:1}
+#roundHud,#coinHud,#perkHud{right:0;padding:0 calc(34*var(--u)) 0 calc(90*var(--u));height:calc(42*var(--u));line-height:calc(42*var(--u));font-size:calc(25*var(--u));font-weight:600;letter-spacing:.08em;white-space:pre;text-shadow:var(--ink);background:linear-gradient(90deg,transparent,rgba(14,7,2,.66) 34%)}
+#roundHud{top:calc(24*var(--u));color:#fbe8c4}#coinHud{top:calc(68*var(--u));color:#ffdc7c}#perkHud{top:calc(112*var(--u));color:#b4ecff;letter-spacing:.03em}#roundHud.on,#coinHud.on,#perkHud.on{opacity:1}
+#prompt{bottom:15vh;font-size:calc(34*var(--u));font-weight:600;letter-spacing:.05em;color:#fff1d2;text-shadow:var(--ink);display:flex;justify-content:center;gap:calc(56*var(--u))}
+#prompt span{display:inline-flex;align-items:center;gap:calc(16*var(--u));padding:calc(9*var(--u)) calc(28*var(--u)) calc(9*var(--u)) calc(12*var(--u));border-radius:calc(32*var(--u));background:rgba(14,7,2,.7);border:1px solid rgba(240,205,140,.36)}#prompt span.k{padding:calc(9*var(--u)) calc(12*var(--u))}#prompt span.n{padding:calc(9*var(--u)) calc(28*var(--u))}
+#prompt i{display:inline-flex;align-items:center;justify-content:center;min-width:calc(46*var(--u));height:calc(46*var(--u));border-radius:50%;border:2px solid #f0c878;font:700 calc(26*var(--u)) Arial,sans-serif;letter-spacing:0;color:#ffeec8;background:rgba(0,0,0,.45);text-shadow:none}
+#tut{padding:calc(22*var(--u)) calc(38*var(--u)) calc(20*var(--u));font-size:calc(26*var(--u));line-height:1.85;background:rgba(18,9,3,.84);border-color:rgba(243,227,195,.45)}#tut h4{font-size:calc(27*var(--u));margin-bottom:calc(8*var(--u));letter-spacing:.14em}#tut div{color:#efdfb9}#tut b{color:#ffe09a}#tut div.ok,#tut div.ok b{color:#b6ff8a}#tut small{font-size:calc(20*var(--u));margin-top:calc(8*var(--u));color:#cbb688}
+#tut:not(.lo){left:calc(30*var(--u));top:calc(28*var(--u));transform:none;padding:calc(18*var(--u)) calc(28*var(--u));font-size:calc(24*var(--u))}#tut:not(.lo) small{font-size:calc(18*var(--u))}body:has(#tut.on) #hint{opacity:0}
+#qdTxt{font-size:calc(35*var(--u));font-weight:600;letter-spacing:.1em;color:#fff0cd;text-shadow:var(--ink)}#qdTxt.on{opacity:1}
+#sig{gap:calc(28*var(--u));top:7.5vh}#sig i{width:calc(26*var(--u));height:calc(26*var(--u));border-width:3px;border-color:rgba(255,240,208,.85);background:rgba(20,10,4,.72);box-shadow:0 0 0 3px rgba(0,0,0,.32)}#sig i.on{box-shadow:0 0 calc(26*var(--u)) #ffb04a,0 0 0 3px rgba(0,0,0,.32)}
+#qte{width:calc(640*var(--u));bottom:15vh}#qte b{font-size:calc(66*var(--u));color:#ff8a58;text-shadow:0 0 calc(26*var(--u)) rgba(255,70,20,.8),var(--ink)}#qte .bar{height:calc(24*var(--u));margin-top:calc(16*var(--u));border-width:2px;background:rgba(14,7,2,.78)}#qte .bar.t{height:calc(11*var(--u));margin-top:calc(9*var(--u))}
+#bf .pips{gap:calc(10*var(--u))}#bf .pips i{height:calc(17*var(--u));border-width:2px;background:rgba(14,7,2,.72)}#bfBossHp i{width:calc(132*var(--u))}#bfMyHp{left:calc(40*var(--u));top:calc(36*var(--u))}#bfMyHp i{width:calc(62*var(--u))}
+#smokeP,#smokeP2{gap:calc(20*var(--u));margin-left:calc(60*var(--u))}#smokeP{top:57.5%}#smokeP2{top:67%}#smokeP .ring,#smokeP2 .ring{width:calc(68*var(--u));height:calc(68*var(--u));font-size:calc(33*var(--u))}#smokeP .t,#smokeP2 .t{padding:calc(9*var(--u)) calc(24*var(--u));font-size:calc(29*var(--u));letter-spacing:.06em;background:rgba(0,0,0,.76)}#smokeP .bar{height:calc(8*var(--u));margin-top:calc(7*var(--u))}
+#smkAsk{top:49%;margin-left:calc(148*var(--u));font-size:calc(36*var(--u));padding:calc(6*var(--u)) calc(20*var(--u));background:rgba(0,0,0,.55);letter-spacing:.03em}
+#cap{bottom:13vh}#capWho{font-size:calc(23*var(--u));letter-spacing:.3em;text-indent:.3em;color:#f0b950;text-shadow:var(--ink)}#capTxt{font-size:calc(40*var(--u));letter-spacing:.03em;text-shadow:var(--ink)}
+#pact{width:min(660px,90vw);width:calc(640*var(--u));padding:calc(26*var(--u)) calc(34*var(--u)) calc(24*var(--u))}#pactWho{font-size:calc(22*var(--u))}#pactTxt{font-size:calc(31*var(--u))}#pactBtns{gap:calc(26*var(--u));margin-top:calc(14*var(--u))}#pactBtns button{padding:calc(15*var(--u)) calc(48*var(--u));font-size:calc(31*var(--u));letter-spacing:.06em;border:2px solid #c08a4c;color:#fff0cf;background:rgba(74,26,20,.94);box-shadow:0 4px 18px rgba(0,0,0,.5)}
+#end h2{font-size:calc(110*var(--u))}#end p{font-size:calc(28*var(--u));letter-spacing:.14em;color:#ffe9bd;text-shadow:var(--ink)}
+#endTitle{font-size:calc(124*var(--u))}#endSub{font-size:calc(34*var(--u));letter-spacing:.34em}#endNote{font-size:calc(28*var(--u));letter-spacing:.06em}#endRestart,#endMain{padding:calc(15*var(--u)) calc(40*var(--u));font-size:calc(27*var(--u));letter-spacing:.1em;color:#f6e3b4;border-color:rgba(232,211,160,.75)}#ending .rw{gap:calc(24*var(--u))}
+#em .row{gap:calc(32*var(--u))}#em .wp{width:calc(430*var(--u));padding:calc(20*var(--u)) calc(24*var(--u)) calc(18*var(--u));background:rgba(16,8,3,.8);opacity:.84}#em .wp b{font-size:calc(31*var(--u));letter-spacing:.1em;margin-top:calc(12*var(--u))}#em .wp i{font-size:calc(23*var(--u));width:calc(36*var(--u));line-height:calc(33*var(--u));margin-right:calc(14*var(--u))}#em .wp.sel{opacity:1;background:rgba(72,40,12,.86)}
+#menu .pn{width:calc(600*var(--u));padding:calc(40*var(--u)) calc(46*var(--u)) calc(34*var(--u))}#menu h3{font-size:calc(36*var(--u));margin-bottom:calc(26*var(--u))}#menu button{padding:calc(18*var(--u)) calc(20*var(--u));font-size:calc(27*var(--u));margin-bottom:calc(14*var(--u));color:#f6e6c0;border-color:rgba(243,227,195,.34)}#menu .lb{font-size:calc(22*var(--u));margin:calc(20*var(--u)) 0 calc(11*var(--u));color:#dcc28c;letter-spacing:.05em}#menu .rw{gap:calc(14*var(--u));margin-bottom:calc(22*var(--u))}#menu .rw button{margin:0}
+#menu .cr{width:calc(1120*var(--u))}#menu .ls{max-height:62vh}#menu li{font-size:calc(26*var(--u));padding:calc(12*var(--u)) 0}#menu li i{font-size:calc(19*var(--u));color:#c0a878}
+#menu .bk{width:calc(1160*var(--u))}#menu .bk h3{margin-bottom:calc(8*var(--u))}#bkTxt{font-size:calc(30*var(--u));line-height:1.85;height:64vh;padding:0 calc(40*var(--u)) 0 calc(24*var(--u))}#menu .bk .nav{gap:calc(16*var(--u))}
+#shopT,#shopCoins{font-size:calc(42*var(--u))}#drinks{width:30vw;top:19vh;gap:calc(10*var(--u))}.drink{height:calc(124*var(--u));grid-template-columns:calc(62*var(--u)) 1fr;column-gap:calc(20*var(--u))}.drink img{height:calc(98*var(--u));width:calc(62*var(--u))}.drink b{font-size:calc(33*var(--u));font-weight:600;color:#fff2d6}.drink small{font-size:calc(26*var(--u));color:#e6d6b4;margin-top:calc(6*var(--u))}.drink em{color:#ffdf9c}.drink{opacity:.94;text-shadow:var(--ink)}
+#sDet s{display:none}#sDet .sbt{font-size:calc(27*var(--u));padding:calc(8*var(--u)) calc(7*var(--u));white-space:nowrap}#sDet{top:19vh;right:1.4vw;width:calc(570*var(--u));text-shadow:var(--ink)}#sDet h3{font-size:calc(46*var(--u))}#sDet p{font-size:calc(28*var(--u));color:#f4e8cc;margin-top:calc(12*var(--u))}#sDet .fx{font-size:calc(31*var(--u));color:#ffd894}#sDet .fx svg{width:calc(25*var(--u));height:calc(25*var(--u))}#sDet .hd{font-size:calc(25*var(--u));color:#e2d3b2}
+.sbt{font-size:calc(28*var(--u));padding:calc(8*var(--u)) calc(10*var(--u));color:#fff2d6}.kc{min-width:calc(42*var(--u));height:calc(42*var(--u));border-radius:calc(21*var(--u));padding:0 calc(11*var(--u));margin-right:calc(12*var(--u));font-size:calc(23*var(--u));border-width:2px;vertical-align:0}#shopLine{font-size:calc(30*var(--u));padding:calc(14*var(--u)) calc(28*var(--u));border-radius:calc(8*var(--u));background:rgba(6,4,3,.82)}#shopK{gap:calc(34*var(--u));bottom:2.4vh}
+#dgHud .dgp{left:calc(52*var(--u));bottom:calc(46*var(--u));gap:calc(22*var(--u))}#dgHud .dgp i{width:calc(38*var(--u));height:calc(38*var(--u))}#dgHud .dgp i::after{width:calc(14*var(--u));height:calc(14*var(--u))}#dgHud .dgb{width:calc(470*var(--u))}#dgHud .dgb small{font-size:calc(23*var(--u));letter-spacing:.14em;margin-bottom:calc(8*var(--u));color:#fbeac6;text-shadow:var(--ink)}#dgHud .dgb div{height:calc(19*var(--u));border:2px solid rgba(232,212,168,.6);background:rgba(10,6,4,.8)}
+#dgAmmo{right:calc(52*var(--u));bottom:calc(36*var(--u));font-size:calc(33*var(--u));color:#f0dfb8;text-shadow:var(--ink)}#dgAmmo b{font-size:calc(78*var(--u))}
+#dgHud .ht{right:0;top:calc(28*var(--u));padding:calc(8*var(--u)) calc(46*var(--u)) calc(8*var(--u)) calc(100*var(--u));gap:calc(15*var(--u));font-size:calc(36*var(--u));font-weight:600;text-shadow:var(--ink);background:linear-gradient(90deg,transparent,rgba(10,5,2,.62) 34%)}#dgHud .ht svg{width:calc(40*var(--u));height:calc(40*var(--u))}#dgHud .ht em{font-size:calc(26*var(--u));letter-spacing:.05em;color:#f0dfb8;margin-right:calc(10*var(--u))}
+#dgRing{width:calc(400*var(--u));height:calc(400*var(--u))}#dgRing span{padding:calc(12*var(--u)) calc(28*var(--u));font-size:calc(28*var(--u));font-weight:700;letter-spacing:.04em}
+body:has(#shop.on) :is(#coinHud,#perkHud,#roundHud),body:has(#ending.on) :is(#coinHud,#perkHud,#roundHud){opacity:0}
+#dgTitle small{font-size:calc(27*var(--u));color:#f0b950;margin-bottom:calc(18*var(--u))}#dgTitle b{font-size:calc(86*var(--u));letter-spacing:.14em;text-indent:.14em}
+#dgGift{gap:calc(44*var(--u))}#dgGift div{font-size:calc(30*var(--u));letter-spacing:.05em;text-shadow:var(--ink)}#dgGift img{height:calc(320*var(--u));margin-bottom:calc(14*var(--u))}
 </style>
 </head>
 <body>
@@ -804,6 +841,8 @@ const ENY = Math.atan2(PL.x - EN.x, PL.z - EN.z);
 let perk = null, perkUsed = false; const DRINK_LEN = 3.0; let drinkT = 0, bottlesGLB = null;
 const camBase = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3();
 
+/* 아래쪽 안내: 'E  —  바텐더          F  —  일거리' → 동그란 자판 그림 + 글 */
+function ask(s) { const el = $('prompt'); if (el.dataset.s === s) return; el.dataset.s = s; if (!s) return; el.innerHTML = s.split(/ {6,}/).map(q => { const m = /^([A-Z])(?:\s+—\s+(.*))?$/.exec(q); return m ? `<span class="${m[2] ? '' : 'k'}"><i>${m[1]}</i>${m[2] || ''}</span>` : `<span class="n">${q}</span>`; }).join(''); }
 function setCam(pos, look, fov) { camBase.copy(pos); camLook.copy(look); cam.fov = fov; cam.updateProjectionMatrix(); }
 const W = v => v.clone();
 
@@ -822,12 +861,13 @@ function shotWide(t, d) {
   setCam(new THREE.Vector3(2.5, 1.72, lerp(3.0, 1.9, k)), new THREE.Vector3(-.2 - k * .2, 1.5, -26), 33);
   fill.intensity = 0;
 }
+const EYE_SHOT = { thief: [1.76, 1.74, 1.45, 15], outlaw: [1.61, 1.67, 1.9, 21, 5], boss: [1.55, 1.55, 1.9, 21, 0] };      // [카메라 높이, 보는 높이, 거리, 화각, 얼굴 조명]
 function shotEyes(t, d) {
   if (t > lookT) { lookT = t + rnd(.35, .7); lookTarget = rnd(-1, 1); }
   for (const e of enemy.eyes) e.position.x += ((Math.sign(e.position.x) * .047 + lookTarget * .013) - e.position.x) * .25;
-  const k = t / d; const p = enemy.localToWorld(new THREE.Vector3(.04, 1.76, lerp(1.45, 1.0, k)));
-  setCam(p, enemy.localToWorld(new THREE.Vector3(0, 1.74, 0)), 15);
-  fill.position.copy(enemy.localToWorld(new THREE.Vector3(.5, 2.0, 1.4))); fill.intensity = 14;
+  const k = t / d, f = EYE_SHOT[enemy === enemies.outlaw ? 'outlaw' : enemy === enemies.boss ? 'boss' : 'thief'], p = enemy.localToWorld(new THREE.Vector3(.04, f[0], lerp(f[2], f[2] - .45, k)));
+  setCam(p, enemy.localToWorld(new THREE.Vector3(0, f[1], 0)), f[3]);
+  fill.position.copy(enemy.localToWorld(new THREE.Vector3(.5, 2.0, 1.4))); fill.intensity = f[4] ?? 14;
 }
 function shotPlayerHand(t, d) {
   const k = t / d;
@@ -1182,12 +1222,12 @@ function sfxHurt() { if (!AC || sfxHit(1)) return; const t = AC.currentTime; noi
 function bfPips(el, n, max, cls) { let h = ''; for (let i = 0; i < max; i++) h += `<i class="${i < n ? 'on' : ''}"></i>`; el.innerHTML = h; el.className = cls + ' pips'; }
 function bfHpHud() { bfPips($('bfBossHp'), BF.hp, BF.max, 'b'); bfPips($('bfMyHp'), BF.php, BF.pmax, 'm'); }
 function bfBadges() {                // 투사체 위에 숫자를 붙인다 (카메라가 정해진 뒤 매 프레임)
-  const box = $('bfNums').children, tg = bfTarget(); cam.updateMatrixWorld(); let i = 0; const W = innerWidth, H = innerHeight, base = clamp(H * .078, 36, 84);
+  const box = $('bfNums').children, tg = bfTarget(); cam.updateMatrixWorld(); let i = 0; const W = innerWidth, H = innerHeight, base = clamp(H * .09, 44, 150);
   if (BF.st === 'wave' && phase === 'aim') for (const p of BF.list) {
     if (p.st !== 'pre' && p.st !== 'fly') continue; const e = box[i++]; if (!e) break;
     const v = _b1.copy(p.pos).project(cam), u = p.st === 'fly' ? p.u : 0, hot = u >= BF_ZONE[0] && u <= BF_ZONE[1], sz = base * (p.st === 'pre' ? .82 : 1 + u * .55), spread = p.lane * .062 * W * (1 - clamp(u / .45, 0, 1));
     const x = clamp((v.x * .5 + .5) * W + spread, sz * .7, W - sz * .7), y = clamp((-v.y * .5 + .5) * H - sz * (.95 + u * .35), sz * .7, H - sz), pc = u * 100;
-    e.style.display = 'flex'; e.style.width = e.style.height = sz + 'px'; e.style.fontSize = sz * .56 + 'px'; e.style.transform = `translate(${x - sz / 2}px,${y - sz / 2}px) scale(${p === tg ? (hot ? 1.18 + Math.sin(T * 40) * .05 : 1.1) : .92})`; e.style.zIndex = p === tg ? 9 : 5;
+    e.style.display = 'flex'; e.style.width = e.style.height = sz + 'px'; e.style.fontSize = sz * .62 + 'px'; e.style.transform = `translate(${x - sz / 2}px,${y - sz / 2}px) scale(${p === tg ? (hot ? 1.18 + Math.sin(T * 40) * .05 : 1.1) : .92})`; e.style.zIndex = p === tg ? 9 : 5;
     const fill = hot ? '#ff3b22' : p === tg ? '#ffe09a' : '#b9a888', z = 'rgba(255,50,30,.75)', tr = 'rgba(30,16,8,.75)';
     e.firstChild.style.background = pc < 80 ? `conic-gradient(${fill} 0 ${pc}%,${tr} ${pc}% 80%,${z} 80% 95%,${tr} 95%)` : pc < 95 ? `conic-gradient(${fill} 0 ${pc}%,${z} ${pc}% 95%,${tr} 95%)` : `conic-gradient(${fill} 0 ${pc}%,${tr} ${pc}%)`;
     e.className = 'bfn' + (p === tg ? ' t' : '') + (hot ? ' hot' : '') + (p.st === 'pre' ? ' pre' : '') + (p.bomb ? ' bomb' : '') + (p === tg && BF.lockT > 0 ? ' lock' : ''); if (e.lastChild.textContent !== String(p.num)) e.lastChild.textContent = p.num;
@@ -1460,12 +1500,22 @@ function vmBuild() { if (vm.gun) return; vmHands(); const holder = { gun: makeGu
   vm.flash = flareMesh(.42); vm.flash.visible = false; vm.gun.tip.add(vm.flash); }
 const DRINK_COL = { cognac: 0xb8661a, tequila: 0xe8d48a, highball: 0xd8a04a };
 const BOTTLE_OF = { cognac: 'bordeaux', tequila: 'alsace', highball: 'burgundy' };
+function bottleEnv() {                 // 유리에 비칠 술집 불빛
+  const room = new THREE.Scene(); room.background = new THREE.Color(0x1a100a); for (const [x, y, z, w, h, c] of [[-3, 1.5, 1.5, 1.1, 3, 5], [3, 1.2, 2, .6, 3, 7], [0, 3, 0, 2, .3, 3]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .82, .56).multiplyScalar(c) })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m); }
+  const pm = new THREE.PMREMGenerator(renderer), e = pm.fromScene(room, .02).texture; pm.dispose(); return e;
+}
+function bottleSkin(id, o, env) {      // 유리·술·상표 재질
+  const n = o.material.name || '', hue = new THREE.Color(DRINKS.find(d => d.id === id).col), c = id === 'cognac';
+  if (/_glass_/.test(n)) { o.material = new THREE.MeshPhysicalMaterial({ color: hue.clone().lerp(new THREE.Color(1, 1, 1), .2), normalMap: o.material.normalMap, roughness: .1, transparent: true, opacity: c ? .22 : .32, clearcoat: 1, clearcoatRoughness: .05, depthWrite: false, envMap: env }); o.renderOrder = 2; }
+  else if (/_wine_/.test(n)) o.material = new THREE.MeshStandardMaterial({ color: c ? 0x7a3a06 : hue.clone().multiplyScalar(.6), emissive: c ? 0x241000 : hue.clone().multiplyScalar(.07), roughness: .2, envMap: env, transparent: true, opacity: c ? .92 : .62 });
+  else { o.material = o.material.clone(); o.material.metalness = 0; o.material.roughness = .8; }
+}
 function vmDrinkBuild() {
-  if (vm.drink) return; const g = new THREE.Group(); vm.drink = g; vmScene.add(g); vm.bottles = {};
+  if (vm.drink) return; const g = new THREE.Group(); vm.drink = g; vmScene.add(g); vm.bottles = {}; const env = bottlesGLB && bottleEnv();
   if (bottlesGLB) for (const [perkId, nm] of Object.entries(BOTTLE_OF)) {
     let src = null; bottlesGLB.scene.traverse(o => { if (o.name && o.name.includes(nm) && !src) src = o; }); if (!src) continue;
     const c = src.clone(true); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(1);
-    c.traverse(o => { if (o.isMesh) { if (/cork|seal/.test((o.material && o.material.name) || '')) o.visible = false; o.frustumCulled = false; } });
+    c.traverse(o => { if (o.isMesh) { if (/cork|seal/.test((o.material && o.material.name) || '')) o.visible = false; else bottleSkin(perkId, o, env); o.frustumCulled = false; } });
     const h = new THREE.Group(); c.position.y = -.15; h.add(c); h.scale.setScalar(.95); h.visible = false; g.add(h);
     if (handsGLB) { const hd = makeHand('Right', HAND.bottle); hd.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1))); hd.position.set(.05, -.05, .085); h.hg = new THREE.Group(); h.hd = hd; h.hg.add(hd); h.add(h.hg); } vm.bottles[perkId] = h;
   }
@@ -2141,7 +2191,7 @@ function updateRoam(dt) {
     moveRoam(dt);
     roam.x = clamp(roam.x, -9.6, 9.6); roam.z = clamp(roam.z, -46, 60);
     const dx = roam.x - MONO_P.x, dz = roam.z - MONO_P.z, d = Math.hypot(dx, dz), near = d < 5;
-    $('prompt').textContent = near ? 'E' : ''; $('prompt').classList.toggle('on', near);
+    ask(near ? 'E' : ''); $('prompt').classList.toggle('on', near);
   }
   const eye = new THREE.Vector3(roam.x, 1.65 + Math.sin(roam.bob) * .035, roam.z);
   setCam(eye, eye.clone().add(lookDir(roam.yaw, roam.pitch)), 70);
@@ -2200,8 +2250,8 @@ function updateSaloon(dt) {
   else {
     if (!thr.read) moveRoam(dt); roam.h += (hallHeight(roam) - roam.h) * clamp(dt * 12, 0, 1); const low = roam.h < .5, nearTorn = !RF.torn && roam.h > 3 && Math.hypot(roam.x - TORN.x, roam.z - TORN.z) < 1.9; roam.x = clamp(roam.x, HALL.x0 + .4, HALL.x1 - .4); roam.z = clamp(roam.z, HALL.z0 + .4, HALL.z1 - .4);
     const nearBar = low && roam.x < -3.9 && Math.abs(roam.z - BAR_P.z) < 2.8, nearDoor = low && !wager && roam.x > 6.6 && Math.abs(roam.z - DOOR_P.z) < 1.7;
-    $('prompt').textContent = nearBar ? 'E  —  바텐더' : nearDoor ? 'E  —  나간다' : nearTorn ? 'E  —  찢어진 쪽지' : ''; const near5 = quest === 1 && roam.h > 3 && Math.hypot(roam.x + 1.7, roam.z - 9.1) < 1.5; if (nearBar && !quest && !wager && DG) $('prompt').textContent = 'E  —  바텐더          F  —  일거리'; if (near5) $('prompt').textContent = 'E  —  5번 방'; $('prompt').classList.toggle('on', !thr.read && (nearBar || nearDoor || nearTorn || near5));
-    if (nearBar && wager) $('prompt').textContent = 'E'; saloon.userData.near = nearBar ? 'bar' : nearDoor ? 'door' : near5 ? 'room5' : nearTorn ? 'torn' : '';
+    const near5 = quest === 1 && roam.h > 3 && Math.hypot(roam.x + 1.7, roam.z - 9.1) < 1.5; ask(near5 ? 'E  —  5번 방' : nearBar ? (wager ? 'E' : !quest && DG ? 'E  —  바텐더          F  —  일거리' : 'E  —  바텐더') : nearDoor ? 'E  —  나간다' : nearTorn ? 'E  —  찢어진 쪽지' : ''); $('prompt').classList.toggle('on', !thr.read && (nearBar || nearDoor || nearTorn || near5));
+    saloon.userData.near = nearBar ? 'bar' : nearDoor ? 'door' : near5 ? 'room5' : nearTorn ? 'torn' : '';
   }
   const eye = new THREE.Vector3(roam.x, 1.65 + (roam.h || 0) + Math.sin(roam.bob) * .035, roam.z);
   if (phase === 'cut') { /* 카메라는 컷신이 잡는다 */ } else if (phase === 'shop' || phase === 'sdlg') { const bp = bartender.position; shopT = Math.min(1, shopT + dt * 1.6); const e = ease(shopT); renderer.toneMappingExposure = lerp(1.15, .80, e); setCam(eye.clone().lerp(new THREE.Vector3(bp.x + 3.02, 1.92, bp.z + .62), e), new THREE.Vector3(eye.x, eye.y, eye.z).add(lookDir(roam.yaw, roam.pitch)).lerp(new THREE.Vector3(bp.x, 1.60, bp.z - .02), e), lerp(70, 42, e)); } else setCam(eye, eye.clone().add(lookDir(roam.yaw, roam.pitch)), 70);
@@ -2520,7 +2570,7 @@ function updateThrone(dt) {
     thr.wk += dt; roam.pitch = lerp(.9, -.06, ease(clamp((thr.wk - .9) / 2.2, 0, 1))); thr.near = false;
   } else if (phase === 'throne') {
     const px = roam.x, pz = roam.z; if (!thr.read) moveRoam(dt); if (!walkable(roam.x, roam.z, GUARD)) { const nx = roam.x, nz = roam.z; roam.x = px; roam.z = pz; if (walkable(nx, pz, GUARD)) roam.x = nx; else if (walkable(px, nz, GUARD)) roam.z = nz; }
-    const near = Math.hypot(roam.x - GUARD.x, roam.z - GUARD.z) < 6 && Math.abs(roam.z) < 2.6; const nn = thr.nearNote = Math.hypot(roam.x - NOTE.x, roam.z - NOTE.z) < 3.4, off = o => { const a = Math.atan2(-(o.x - roam.x), -(o.z - roam.z)) - roam.yaw; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); }, ng = thr.nearGun = nn && RF.torn && !RF.got && !!RF.lake && off(RF.lakeP) < off(NOTE); $('prompt').textContent = ng ? 'E  —  총' : nn ? 'E  —  쪽지' : near ? (pact ? 'E  —  돌아간다' : 'E') : ''; $('prompt').classList.toggle('on', (near || nn) && !thr.read); thr.near = near;
+    const near = Math.hypot(roam.x - GUARD.x, roam.z - GUARD.z) < 6 && Math.abs(roam.z) < 2.6; const nn = thr.nearNote = Math.hypot(roam.x - NOTE.x, roam.z - NOTE.z) < 3.4, off = o => { const a = Math.atan2(-(o.x - roam.x), -(o.z - roam.z)) - roam.yaw; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); }, ng = thr.nearGun = nn && RF.torn && !RF.got && !!RF.lake && off(RF.lakeP) < off(NOTE); ask(ng ? 'E  —  총' : nn ? 'E  —  쪽지' : near ? (pact ? 'E  —  돌아간다' : 'E') : ''); $('prompt').classList.toggle('on', (near || nn) && !thr.read); thr.near = near;
   }
   thr.fy += (floorY(roam.x, roam.z) - thr.fy) * clamp(dt * 10, 0, 1); _te.set(roam.x, lerp(.38, 1.65, ease(clamp((thr.wk - 1.1) / 2.0, 0, 1))) + thr.fy + Math.sin(roam.bob) * .035, roam.z); if (thr.mixer) thr.mixer.update(dt);
   { let da = Math.atan2(roam.x - GUARD.x, roam.z - GUARD.z) - thr.tg.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); thr.tg.rotation.y += da * clamp(dt * 1.4, 0, 1); }        // 기사는 플레이어 쪽으로 천천히 몸을 돌린다
@@ -2575,7 +2625,7 @@ function dgGun(dt) {
   vm.flash.visible = !!(vm.hot && vm.kick > .62); if (vm.flash.visible) { const U = vm.flash.material.uniforms; if (vm.kick > .97) U.seed.value = Math.random() * 90; U.u.value = clamp((1 - vm.kick) / .38, 0, 1); }
 }
 function dgInit(kg, dg) {
-  if (!kg || !dg) return; const g = makeDungeonGame({ scene, cam, roam, keys, $, lookDir, setCam, move: moveRoam, AC: () => AC, master: () => master, rifle: rfOn, rifleReload, shot: playerShot, fan: () => { BF.fanT = 1; if (rfOn()) rifleFire(); else { sfxFan(); vm.kick = 1; } }, slow: t => { QD.slowT = Math.max(QD.slowT, t); }, step: v => footThud(v), sfxHit, sfxHurt, sfxEmpty, sfxClick, sfxCock, sfxSpin, sfxLeather, sfxImpact: () => sfxHit(.8), sfxParry: () => sfxParry(true), fade: fadeTo, say: capt, unlock: () => { document.exitPointerLock && document.exitPointerLock(); }, leave: leaveDungeon });
+  if (!kg || !dg) return; const g = makeDungeonGame({ ask, scene, cam, roam, keys, $, lookDir, setCam, move: moveRoam, AC: () => AC, master: () => master, rifle: rfOn, rifleReload, shot: playerShot, fan: () => { BF.fanT = 1; if (rfOn()) rifleFire(); else { sfxFan(); vm.kick = 1; } }, slow: t => { QD.slowT = Math.max(QD.slowT, t); }, step: v => footThud(v), sfxHit, sfxHurt, sfxEmpty, sfxClick, sfxCock, sfxSpin, sfxLeather, sfxImpact: () => sfxHit(.8), sfxParry: () => sfxParry(true), fade: fadeTo, say: capt, unlock: () => { document.exitPointerLock && document.exitPointerLock(); }, leave: leaveDungeon });
   g.build(kg, dg); DG = g;
 }
 /* ---- 대화창 ---- */
