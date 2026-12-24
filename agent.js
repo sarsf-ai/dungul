@@ -263,14 +263,14 @@ export function makeAgent(C) {
     return L;
   };
   /* 로딩 때 엔딩의 무대를 한 번씩 그려 둔다 (장면이 바뀔 때 끊기지 않게) */
-  K.warmAll = draw => {
+  K.warmAll = function* (draw) {
     K.begin(); mask.visible = true; S.mk = 1; fl.visible = true; for (const e of wisps) e.m.visible = true;
     for (const [w, p, k, pose] of [['waste', waste, 'skull', null], ['night', C.night.g, C.CAST[0], kneelPose], ['saloon', C.saloon, C.CAST[1], barPose], ['dungeon', C.dgroot(), C.CAST[2], handsUp], ['duel', C.home, C.CAST[3], null]]) {
       if (!p) continue; const D = w === 'dungeon', o = D ? V3(C.DUNG.x, C.DUNG.y, C.DUNG.z) : w === 'night' ? V3(-3.4, -.42, -.5) : w === 'saloon' ? V3(-2.3, 0, -.7) : V3(); C.setWorld(w); if (D) C.dlight(true, o.clone().add(V3(0, 2, 0))); yard.visible = w === 'night'; if (F) { F.g.visible = w === 'saloon'; F.sit(.016, {}); } if (w === 'saloon') { p.add(glass); glass.visible = true; glass.position.copy(o).add(V3(0, 1, .4)); }
-      p.add(player); player.visible = true; player.position.copy(o); player.rotation.set(0, 0, 0); mask.position.copy(o).add(V3(.3, 1.4, .5)); fl.position.copy(o).setY(o.y + 1.3); wisps.forEach(e => e.m.position.copy(fl.position)); cast(k, p, o.clone().add(V3(.8, 0, .8)), PI, pose); V.soldierUpdate(.016); draw(o.clone().add(V3(-1.2, 1.5, 3.4)), o.clone().add(V3(.3, 1.1, 0))); dismiss(); if (D) C.dlight(false);
+      p.add(player); player.visible = true; player.position.copy(o); player.rotation.set(0, 0, 0); mask.position.copy(o).add(V3(.3, 1.4, .5)); fl.position.copy(o).setY(o.y + 1.3); wisps.forEach(e => e.m.position.copy(fl.position)); cast(k, p, o.clone().add(V3(.8, 0, .8)), PI, pose); V.soldierUpdate(.016); yield* draw(o.clone().add(V3(-1.2, 1.5, 3.4)), o.clone().add(V3(.3, 1.1, 0))); dismiss(); if (D) C.dlight(false);
     }
     fl.visible = false; for (const e of wisps) e.m.visible = false; K.end();
-    for (const c of K.cuts()) { c.warm = true; if (c.on) c.on(); c.up(.05, .01, .016); if (V) V.soldierUpdate(.016); hero.update(player, .016); draw(); if (c.off) c.off(); }      // 실제 컷의 카메라로도 한 번씩
+    for (const c of K.cuts()) { c.warm = true; if (c.on) c.on(); c.up(.05, .01, .016); if (V) V.soldierUpdate(.016); hero.update(player, .016); yield* draw(); if (c.off) c.off(); }      // 실제 컷의 카메라로도 한 번씩
     K.end(); };
   return K;
 }

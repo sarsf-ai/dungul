@@ -65,19 +65,13 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 ## 에셋 파이프라인 (Blender / bpy)
 | 파일 | 설명 |
 |---|---|
-| `models/detective.glb` | 원본(T자세, 스킨 없음) |
 | `models/hero.glb` | 플레이어. 직접 제작한 모델을 `tools/fill_hero.py` 로 뚫린 곳을 메운 것. `hero.js` 가 뼈·눈꺼풀을 움직인다 |
 | `models/sesia.glb` | 세시아. 주점에서 일하는 딸. 받은 모델 그대로 쓰고, 일하기·자세·피와 옷의 변화는 `heir.js` 가 만든다 |
 | `models/father.glb` | 세시아의 아버지(사용자 제공, AI로 만든 모델). 바에 앉아 술을 마신다. 앉은 자세·한 모금·엔딩의 죽음은 `father.js` 가 만든다 |
-| `models/detective_rigged.glb` | (옛 플레이어, 지금은 던전 쌍둥이의 얼굴에만 쓰임) `tools/rig_detective.py` 로 리깅 (Body / UpperArm / LowerArm, 어깨 부드러운 가중치) |
-| `models/slum_collision.json` | `tools/bake_slum_collision.py` 로 구운 2D 충돌 그리드 |
-| `models/revolver.glb`, `monolith.glb`, `slum.glb` | Meshy 원본 (최적화 없음) |
+| `models/twinface.glb` | 던전 쌍둥이의 얼굴 (옛 플레이어 모델에서 얼굴만 남긴 것) |
+| `models/revolver.glb`, `monolith.glb` | Meshy 원본 |
 
-```bash
-pip install bpy numpy pillow
-python tools/rig_detective.py models/detective.glb models/detective_rigged.glb
-python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
-```
+모델의 그림은 `tools/opt_models.py` 로 화소 손실 없이 WebP로 바꿔 담았다.
 리볼버 방향/크기는 `index.html` 의 `REVOLVER`, 손에 쥐는 위치는 `GUN_MOUNT` 로 조정.
 
 ## 크레딧
@@ -89,7 +83,6 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 빈민가·주점·짐마차·NPC·바텐더는 코드로 직접 생성, 주인공·리볼버·비석은 직접 제작한 모델
 
 ## 추가 에셋 출처
-- 주민/손님 모델: MakeHuman 커뮤니티 기본 몸 메쉬 (CC0) → `tools/make_civilian.py` 로 뼈대·스키닝·부위별 재질 처리
 
 ## 모바일 / 웹 버전
 - `docs/` 폴더가 폰 브라우저용 가벼운 번들이에요 (`tools/make_docs.sh` 로 생성). GitHub Pages(main /docs)로 열면 https://sarsf-ai.github.io/dungul/ 에서 폰으로 바로 실행됩니다.
@@ -103,7 +96,6 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 단검 격추음(sfx/parry.mp3): Pixabay, Dragon Studio "Sword Breaking Sound Effect" (Pixabay Content License).
 - 일반 적(도적, 1~3라운드와 연옥) 모델(`models/bandit.glb`): 사용자 제공 모델. 머리·두건 조각, 상처, 피는 `bandit.js`.
 - 상인 NPC 모델: Sketchfab "Low poly Middle Eastern merchants NPC" by Nisa Nurul Azizah, CC BY 4.0 — 모델 비율에 맞춰 직접 뼈대·스키닝 (tools/make_merchant.py).
-- 기사 모델(models/knight.glb, 현재 화면에는 쓰지 않음): OpenGameArt "Knight (Rigged - Mid Poly)" (CC0, Pomile).
 - 엘프 수호자 모델: "Low poly character animated - elf guardian" by Karthik Naidu, CC BY 4.0 — 다리 위에서 계약하는 기사로 사용.
 - 스토리 분기: 사망 후 담배 앞에서 "피운다 / 피우지 않는다"를 고른다. 피우지 않는다 → "정말로 피우지 않으시겠습니까?" → 예 → 호숫가의 다리에서 엘프 기사와 계약 → 쓰러졌던 라운드로 복귀. 계약하면 호숫가의 짐승 네 마리(말 4)가 담보 목숨이 된다(화면 위 ◈). 죽을 때마다 한 마리가 대신 쓰러지고 호숫가에서 깨어난다. 네 목숨을 다 쓴 뒤 또 죽으면(히든보스전 포함) 몸이 먼지로 흩어지고 해골만 남는 배드 엔딩.
 - 담배 장면에서 악마의 손등에 박힌 눈알이 마우스 포인터를 따라 굴러간다.

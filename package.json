@@ -47,8 +47,7 @@
       "models/**",
       "sfx/**",
       "fx/**",
-      "!models/*_preview.png",
-      "!models/detective.glb"
+      "!models/*_preview.png"
     ],
     "afterPack": "tools/set_icon.js",
     "win": {

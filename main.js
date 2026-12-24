@@ -4,6 +4,8 @@ const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 
+app.commandLine.appendSwitch('disable-gpu-watchdog');            // 처음 켤 때 셰이더를 만드느라 바쁜 그래픽 프로세스를 멈춘 것으로 오해해 끄지 않게
+app.commandLine.appendSwitch('gpu-program-cache-size-kb', '65536');   // 만든 셰이더를 넉넉히 기억해 두 번째부터 빨리 켜지게
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.task': 'application/octet-stream', '.png': 'image/png' };
 
@@ -12,8 +14,9 @@ app.whenReady().then(() => {
     let f = decodeURIComponent(new URL(req.url).pathname); if (f === '/' || f === '') f = '/index.html';
     const full = path.join(__dirname, f);
     if (!full.startsWith(__dirname)) return new Response('forbidden', { status: 403 });
-    const r = await net.fetch(pathToFileURL(full).toString());
-    return new Response(r.body, { status: r.status, headers: { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' } });
+    const r = await net.fetch(pathToFileURL(full).toString()), h = { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' };
+    try { h['content-length'] = String(fs.statSync(full).size); } catch (e) {}      // 진행률을 실제 용량으로 계산한다
+    return new Response(r.body, { status: r.status, headers: h });
   });
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(['fullscreen', 'pointerLock'].includes(perm)));
   // 화면 방식(전체화면 창모드 / 창모드)은 기억해 두었다가 다음 실행 때 그대로 연다
