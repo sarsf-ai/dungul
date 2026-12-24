@@ -1,6 +1,7 @@
 /* 호숫가 기사의 딸: 대검기사 뒤 왕좌에 앉아 있다. 던전에서는 던전 불빛을, 호숫가에서는 그곳의 햇빛을 받는다.
    같은 재질과 자세 계산으로 심장 방의 사슬에 묶인 아버지도 만든다. 모델은 +z 를 본다. 1 = 1m */
 import * as THREE from 'three';
+import { DEITY, isLine } from './deity.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { HEART, OFF, DEEP, dgFloor } from './dungeon.js';
 
@@ -10,11 +11,18 @@ const a = V3(), b = V3(), c = V3(), d = V3(), e = V3(), f = V3(), D1 = V3(), PO 
 
 /* 던전 불빛을 받는 재질. map = 색, em = 빛나는 곳(눈), mr = 거칠기·쇠 */
 function dgMat(o) {
-  return new THREE.ShaderMaterial({ side: o.cut ? THREE.DoubleSide : THREE.FrontSide, defines: { ...(o.cut ? { CUT: 1 } : {}), ...(o.em ? { EM: 1 } : {}), ...(o.mr ? { MR: 1 } : {}) },
+  return new THREE.ShaderMaterial({ side: o.cut ? THREE.DoubleSide : THREE.FrontSide, defines: { ...(o.cut ? { CUT: 1 } : {}), ...(o.em ? { EM: 1 } : {}), ...(o.mr ? { MR: 1 } : {}), ...(o.vc ? { VC: 1 } : {}) }, vertexColors: !!o.vc,
     uniforms: { map: { value: o.map }, em: { value: o.em || null }, mr: { value: o.mr || null }, tint: { value: new THREE.Color(...(o.tint || [1, 1, 1])) }, ro: { value: o.ro ?? .8 }, fl: o.fl, fogC: { value: o.fogC }, ...o.lit },
     vertexShader: `#include <common>
       #include <skinning_pars_vertex>
-      varying vec3 vP, vN; varying vec2 vU; void main(){ vU = uv;
+      varying vec3 vP, vN; varying vec2 vU;
+      #ifdef VC
+        varying vec3 vC;
+      #endif
+      void main(){ vU = uv;
+      #ifdef VC
+        vC = color.rgb;
+      #endif
       #include <beginnormal_vertex>
       #include <skinbase_vertex>
       #include <skinnormal_vertex>
@@ -22,8 +30,16 @@ function dgMat(o) {
       #include <skinning_vertex>
       vec4 w = modelMatrix * vec4(transformed, 1.); vP = w.xyz; vN = mat3(modelMatrix) * objectNormal; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `uniform sampler2D map, em, mr; uniform vec3 L, D, L2, D2, fogC, tint; uniform vec4 fl; uniform float ro, eye; varying vec3 vP, vN; varying vec2 vU;
+      #ifdef VC
+        varying vec3 vC;
+      #endif
       vec3 one(vec3 al, vec3 f0, vec3 N, vec3 V, vec3 l, vec3 c, float r, float mt){ float nl = dot(N, l), w = max(nl * .8 + .2, 0.); w *= w * .35 + .65; vec3 H = normalize(l + V); float p = mix(140., 8., r), s = pow(max(dot(N, H), 0.), p) * (p + 6.) / 26. * step(0., nl); return c * (al * (1. - mt * .72) * w + (f0 + (1. - f0) * pow(1. - max(dot(V, H), 0.), 5.)) * s); }
-      void main(){ vec4 tx = texture2D(map, vU);
+      void main(){
+      #ifdef VC
+        vec4 tx = vec4(vC, 1.);
+      #else
+        vec4 tx = texture2D(map, vU);
+      #endif
       #ifdef CUT
         if (tx.a < .5) discard;
       #endif
@@ -141,28 +157,29 @@ export function makeDaughter(glb, base) {
 /* 사슬에 묶인 기사: 심장이 있던 자리에 무릎 꿇고, 심장을 매달던 사슬이 두 팔을 당긴다 */
 export function makePrisoner(glb, base, chains, root) {
   const S = body(glb, n => n.replace(/^mixamorig:?/, '').replace(/_\w*$/, '')); S.U = lit(); S.U.eye.value = 0;
-  for (const o of S.meshes) { const s = o.material, nm = o.name + ' ' + s.name; if (/ground|grass/i.test(nm)) { o.visible = false; continue; } const t = s.map; if (t) t.anisotropy = 8; o.material = dgMat({ ...base, lit: S.U, map: t, tint: /armor|Mask/i.test(nm) ? [.62, .60, .56] : /cloth|hair/i.test(nm) ? [.52, .36, .40] : [.62, .60, .60], ro: /armor|Mask/i.test(nm) ? .45 : .85 }); o.material.side = THREE.DoubleSide; }
-  if (glb.animations[0]) S.mixer.clipAction(glb.animations[0]).play(); S.g.updateMatrixWorld(true);
-  { let y0 = 1e9, y1 = -1e9; for (const o of S.all) { o.getWorldPosition(a); y0 = Math.min(y0, a.y); y1 = Math.max(y1, a.y); } const Hh = (y1 - y0) * 1.12, k = 2.95 / Hh; S.m.scale.multiplyScalar(k); S.m.position.y = -(y0 - Hh * .035) * k; }
+  for (const o of S.meshes) { const s = o.material; if (isLine(s)) { o.material = new THREE.MeshBasicMaterial({ color: 0x020202 }); continue; } o.material = dgMat({ ...base, lit: S.U, map: s.map, vc: s.vertexColors, tint: [.62, .60, .58], ro: .8 }); o.material.side = THREE.DoubleSide; }
+  S.mixer.clipAction(glb.animations[0]).play(); S.m.scale.multiplyScalar(DEITY.S * 1.31); S.g.updateMatrixWorld(true);
   // 몸통을 감은 사슬
-  const lg = new THREE.TorusGeometry(.036, .0125, 7, 14), im = new THREE.MeshStandardMaterial(), IM = new THREE.InstancedMesh(lg, null, 150), M = new THREE.Matrix4(), QE = new THREE.Quaternion(), QT = new THREE.Quaternion(), QF = new THREE.Quaternion(), sc = V3(1.55, .92, 1), t0 = V3(), t1 = V3(), n0 = V3(), u0 = V3(), v0 = V3(), w0 = V3(); im.dispose(); IM.frustumCulled = false;
+  const lg = new THREE.TorusGeometry(.036, .0125, 7, 14), im = new THREE.MeshStandardMaterial(), IM = new THREE.InstancedMesh(lg, null, 180), M = new THREE.Matrix4(), QE = new THREE.Quaternion(), QT = new THREE.Quaternion(), QF = new THREE.Quaternion(), sc = V3(1.55, .92, 1), t0 = V3(), t1 = V3(), n0 = V3(), u0 = V3(), v0 = V3(), w0 = V3(); im.dispose(); IM.frustumCulled = false;
   IM.material = new THREE.ShaderMaterial({ uniforms: { ...S.U, fogC: { value: base.fogC } }, vertexShader: 'varying vec3 vP, vN; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'uniform vec3 L, D, L2, D2, fogC; varying vec3 vP, vN; void main(){ vec3 N = normalize(vN), V = normalize(cameraPosition - vP), a = vec3(.030, .030, .033), l = normalize(D), c = a * (L * (max(dot(N, l), 0.) + .16) * 1.1 + L2 * max(dot(N, normalize(D2)), 0.) + vec3(.03, .05, .055)) + L * .16 * pow(max(dot(N, normalize(l + V)), 0.), 24.) + (L * .05 + vec3(.01, .025, .03)) * pow(1. - max(dot(N, V), 0.), 3.) * .5; float z = length(cameraPosition - vP); c = mix(c, fogC, 1. - exp(-z * .024 - z * z * .0006)); gl_FragColor = vec4(c, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
   const G = new THREE.Group(); G.visible = false; G.add(S.g, IM); root.add(G); S.G = G; S.t = 0;
   const p = V3(), q = V3(), pole = V3(), hx = HEART.x, hz = HEART.z, wl = V3(), wr = V3(), L0 = chains.map(g => V3(HEART.x, HEART.y, HEART.z).sub(g.position));
   const link = (i, at, tan, nor, odd) => { u0.copy(tan).normalize(); v0.copy(nor).addScaledVector(u0, -nor.dot(u0)).normalize(); if (odd) v0.applyAxisAngle(u0, Math.PI / 2); w0.crossVectors(v0, u0); M.makeBasis(u0, w0, v0); QE.setFromRotationMatrix(M); IM.setMatrixAt(i, M.compose(at, QE, sc)); };
   /* 고리를 두르는 자리: 뼈 한가운데, 축, 반지름 두 개, 기울기 */
   const wrap = (i, n, ct, ax, r1, r2, tilt, ph) => { QF.setFromUnitVectors(UP, n0.copy(ax).normalize()); for (let j = 0; j < n; j++) { const an = j / n * Math.PI * 2 + ph, an2 = an + .1, P = (A, o) => o.set(Math.cos(A) * r1, Math.sin(A) * tilt, Math.sin(A) * r2).applyQuaternion(QF).add(ct); P(an, t0); P(an2, t1).sub(t0); link(i + j, t0, t1, n0.copy(t0).sub(ct), j % 2); } return i + n; };
+  /* 힘이 빠진 손가락은 손바닥 쪽으로 조금 말린다 */
+  const droop = () => { for (const s of ['Left', 'Right']) { S.wp(s + 'HandIndex1', p); S.wp(s + 'HandPinky1', q); const ax = p.clone().sub(q).normalize(); S.wp(s + 'HandMiddle1', p); S.wp(s + 'HandMiddle2', q); q.sub(p); S.wp(s + 'HandMiddle3', p); const m = S.wp(s + 'HandMiddle2', V3()); p.sub(m); if (q.cross(p).dot(ax) < 0) ax.negate(); for (const [n, g] of [['Index', .7], ['Middle', .9], ['Ring', 1.05], ['Pinky', 1.2]]) for (const [i, v] of [[1, .28], [2, .42], [3, .30]]) S.turn(s + 'Hand' + n + i, ax, v * g); } };
   S.pose = (dt, str = 0, up = 0, ha = 0) => {        // str = 몸부림 · up = 고개를 든다 · ha = 어깨를 들썩이며 웃는다
-    S.t += dt; const t = S.t, hh = ha * Math.pow(Math.abs(Math.sin(t * 13.5)), .7), br = Math.sin(t * 1.5) + hh * 5, jx = str * Math.sin(t * 23) * .012, fy = dgFloor(hx, hz); S.g.position.set(hx - .1, fy, hz); S.g.rotation.set(0, -Math.PI / 2, 0); S.tick(dt * .3);
+    S.t += dt; const t = S.t, hh = ha * Math.pow(Math.abs(Math.sin(t * 13.5)), .7), br = Math.sin(t * 1.5) + hh * 5, jx = str * Math.sin(t * 23) * .012, fy = dgFloor(hx, hz) + .20; S.g.position.set(hx - .1, fy, hz); S.g.rotation.set(0, -Math.PI / 2, 0); S.tick(dt * .3);
     const fw = V3(-1, 0, 0), sd = V3(0, 0, 1), X0 = hx + .06; S.wp('Hips', p); S.hips(p.set(X0 + jx, fy + .74 + hh * .014, hz)); S.turn('Hips', sd, .16);
-    for (const s of ['Left', 'Right']) { const z = (s === 'Left' ? -1 : 1) * .22; S.limb(s + 'UpLeg', s + 'Leg', s + 'Foot', p.set(X0 + .52, fy + .14, hz + z), pole.set(-1, -.55, z * .8)); S.aim(s + 'Foot', s + 'ToeBase', p.set(.75, -.66, 0)); }
+    for (const s of ['Left', 'Right']) { const z = (s === 'Left' ? 1 : -1) * .27; S.limb(s + 'UpLeg', s + 'Leg', s + 'Foot', p.set(X0 + .50, fy + (s === 'Left' ? .33 : .27), hz + z), pole.set(-1, -.55, z * .8)); S.aim(s + 'Foot', s + 'ToeBase', p.set(.75, -.66, 0)); }
     for (const n of ['Spine', 'Spine1', 'Spine2']) S.turn(n, sd, .10 + br * .006 - str * .05 - up * .05); S.turn('Neck', sd, lerp(.30, -.10, up) - str * .1 - hh * .05); S.turn('Head', sd, lerp(.26, -.16, up) - str * .1 - hh * .07); S.turn('Head', FZ.clone().set(1, 0, 0), up * .10); S.turn('Head', UP, .10 * Math.sin(t * .5));
-    S.wp('LeftArm', p); S.limb('LeftArm', 'LeftForeArm', 'LeftHand', p.add(q.set(-.10, .13 + br * .008, -.62)), pole.set(.2, -1, -.2)); S.wp('RightArm', p); S.limb('RightArm', 'RightForeArm', 'RightHand', p.add(q.set(-.10, .10 - br * .008, .62)), pole.set(.2, -1, .2));
-    S.wp('LeftHand', wl); S.wp('RightHand', wr); S.aim('LeftHand', 'LeftHandMiddle1', p.set(-.35, -.55, -.45)); S.aim('RightHand', 'RightHandMiddle1', p.set(-.35, -.55, .45));
+    S.wp('LeftArm', p); S.limb('LeftArm', 'LeftForeArm', 'LeftHand', p.add(q.set(-.02, .34 + br * .008, .50)), pole.set(.25, -1, .35)); S.wp('RightArm', p); S.limb('RightArm', 'RightForeArm', 'RightHand', p.add(q.set(-.02, .29 - br * .008, -.52)), pole.set(.25, -1, -.35));
+    S.wp('LeftHand', wl); S.wp('RightHand', wr); S.aim('LeftHand', 'LeftHandMiddle1', p.set(-.45, -.35, .55)); S.aim('RightHand', 'RightHandMiddle1', p.set(-.45, -.35, -.55)); droop();
     // 여섯 가닥 사슬을 손목과 허리로 다시 매단다
-    const sp = S.wp('Spine1', V3()); chains.forEach((g, i) => { const top = g.position.y > 2, z = g.position.z < hz; q.copy(top ? (z ? wl : wr) : sp); if (!top) q.y -= .1; q.sub(g.position); const L = q.length(), l0 = L0[i].length() - .17; g.quaternion.setFromUnitVectors(d.copy(L0[i]).normalize(), q.normalize()); g.scale.setScalar(L / l0); });
-    let n = 0; S.wp('Spine2', p); S.wp('Neck', q).sub(p); n = wrap(n, 26, p.clone().addScaledVector(q, -.20), q, .27, .33, .16, 0); n = wrap(n, 26, p.clone().addScaledVector(q, .10), q, .28, .34, -.18, .3); n = wrap(n, 24, p.clone().addScaledVector(q, -.95), q, .25, .30, .08, .7);
-    for (const s of ['Left', 'Right']) { S.wp(s + 'ForeArm', q); S.wp(s + 'Hand', p); q.subVectors(p, q); for (const u of [-.10, -.22]) n = wrap(n, 10, p.clone().addScaledVector(q, u), q, .075, .075, .014, u * 9); } IM.count = n; IM.instanceMatrix.needsUpdate = true;
+    const sp = S.wp('Spine1', V3()); chains.forEach((g, i) => { const top = g.position.y > 2, z = g.position.z < hz; q.copy(top ? (z ? wr : wl) : sp); if (!top) q.y -= .1; q.sub(g.position); const L = q.length(), l0 = L0[i].length() - .17; g.quaternion.setFromUnitVectors(d.copy(L0[i]).normalize(), q.normalize()); g.scale.setScalar(L / l0); });
+    let n = 0; S.wp('Spine2', p); S.wp('Neck', q).sub(p); n = wrap(n, 34, p.clone().addScaledVector(q, -.20), q, .36, .375, .16, 0); n = wrap(n, 34, p.clone().addScaledVector(q, .10), q, .36, .375, -.18, .3); n = wrap(n, 30, p.clone().addScaledVector(q, -.72), q, .37, .33, .08, .7);
+    for (const s of ['Left', 'Right']) { S.wp(s + 'ForeArm', q); S.wp(s + 'Hand', p); q.subVectors(p, q); for (const u of [-.10, -.22]) n = wrap(n, 10, p.clone().addScaledVector(q, u), q, .082, .082, .014, u * 9); } IM.count = n; IM.instanceMatrix.needsUpdate = true;
   };
   S.free = () => { G.visible = false; for (const g of chains) { g.quaternion.identity(); g.scale.setScalar(1); } };
   S.light = (probe) => { probe(hx - .6, 1.5, hz, S.U.L.value, S.U.D.value); };

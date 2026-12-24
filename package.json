@@ -23,6 +23,7 @@
       "preload.js",
       "vale.js",
       "bandit.js",
+      "deity.js",
       "saloon.js",
       "vfx.js",
       "ragdoll.js",

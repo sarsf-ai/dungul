@@ -96,7 +96,7 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 - 단검 격추음(sfx/parry.mp3): Pixabay, Dragon Studio "Sword Breaking Sound Effect" (Pixabay Content License).
 - 일반 적(도적, 1~3라운드와 연옥) 모델(`models/bandit.glb`): 사용자 제공 모델. 머리·두건 조각, 상처, 피는 `bandit.js`.
 - 상인 NPC 모델: Sketchfab "Low poly Middle Eastern merchants NPC" by Nisa Nurul Azizah, CC BY 4.0 — 모델 비율에 맞춰 직접 뼈대·스키닝 (tools/make_merchant.py).
-- 엘프 수호자 모델: "Low poly character animated - elf guardian" by Karthik Naidu, CC BY 4.0 — 다리 위에서 계약하는 기사로 사용.
+- 이페림논(호숫가의 기사) 모델(`models/deity.glb`): 사용자 제공 모델. 뼈 이름 맞추기, 손 방향 마디, 빛을 받는 재질은 `deity.js`.
 - 스토리 분기: 사망 후 담배 앞에서 "피운다 / 피우지 않는다"를 고른다. 피우지 않는다 → "정말로 피우지 않으시겠습니까?" → 예 → 호숫가의 다리에서 엘프 기사와 계약 → 쓰러졌던 라운드로 복귀. 계약하면 호숫가의 짐승 네 마리(말 4)가 담보 목숨이 된다(화면 위 ◈). 죽을 때마다 한 마리가 대신 쓰러지고 호숫가에서 깨어난다. 네 목숨을 다 쓴 뒤 또 죽으면(히든보스전 포함) 몸이 먼지로 흩어지고 해골만 남는 배드 엔딩.
 - 담배 장면에서 악마의 손등에 박힌 눈알이 마우스 포인터를 따라 굴러간다.
 - 1회전 2라운드: 이겨도 등 뒤에서 다른 총잡이가 쏘는 컷신으로 한 번 죽는다 → 담배(악마)/기사 선택 → 3라운드로 이어진다. 이미 계약했다면 나오지 않는다.
@@ -135,7 +135,6 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 | Frowning Skull (Game Model) | Michael Makivic | https://sketchfab.com/3d-models/frowning-skull-game-model-014e926cd0944429be350ca97f9022bb |
 | Gunslinger | lautarosoumoulou | https://sketchfab.com/3d-models/gunslinger-7662070201db477fb3c5e3075e44e904 |
 | Horse | MAXDESIGN-3D | https://sketchfab.com/3d-models/horse-6d0f9c1ce82f41048a282b6c47a50684 |
-| Low poly Character animated - Elf guardian | Karthik Naidu | https://sketchfab.com/3d-models/low-poly-character-animated-elf-guardian-c3fbde75977e421bb78e0e7c7fd7a0a3 |
 | Low Poly Middle Eastern Merchants NPC | Nisa Nurul Azizah | https://sketchfab.com/3d-models/low-poly-middle-eastern-merchants-npc-f7627b98a48b493fbce8f68693b86a5e |
 | Tactical Combat Gloves 3D Model | Exactly | https://sketchfab.com/3d-models/tactical-combat-gloves-3d-model-fda69c63c472449f8ded80a9e6d91562 |
 - 던전지기(`models/keeper.glb`) · 풀려난 채무자(`models/debtor.glb`): 사용자 제공 모델. 던전 음악(`sfx/dungeon.mp3`): 사용자가 AI로 만든 곡.
