@@ -46,7 +46,7 @@ function dgMat(o) {
 }
 /* 몸 하나: 뼈를 이름으로 찾고, 세계 좌표에서 돌리고, 손발을 자리에 갖다 댄다 */
 const MIX = { Hips: 'Hips', Spine: 'Spine', Chest: 'Chest', Neck: 'Neck', Head: 'Head' };
-function body(glb, name) {
+export function body(glb, name) {
   const g = new THREE.Group(), m = skClone(glb.scene), B = {}, all = [], meshes = []; g.add(m);
   m.traverse(o => { if (o.isBone) { all.push(o); const n = name(o.name); if (n && !B[n]) B[n] = o; } if (o.isMesh) { o.frustumCulled = false; meshes.push(o); } });
   const base = new Map(); const S = { g, m, B, meshes, all };
