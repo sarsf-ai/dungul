@@ -773,19 +773,19 @@ function splatTex(big) {              // 불규칙한 핏자국 (가운데 덩�
   else { blob(h, h, h * .4, .35); for (let i = 0; i < 7; i++) { const t = Math.random() * 6.3, d = rnd(.5, .85); blob(h + Math.cos(t) * h * d, h + Math.sin(t) * h * d, h * rnd(.04, .13), .3); } }
   return new THREE.CanvasTexture(c);
 }
-const BL = [], bloodMat = new THREE.MeshBasicMaterial({ color: 0x8a0a0a }), dropGeo = new THREE.SphereGeometry(.014, 6, 5), splatGeo = new THREE.PlaneGeometry(.17, .17).rotateX(-Math.PI / 2);
+const BL = [], BL_Z = new THREE.Vector3(0, 0, 1), BL_V = new THREE.Vector3(), bloodMat = new THREE.MeshBasicMaterial({ color: 0x8a0a0a }), dropGeo = new THREE.SphereGeometry(.014, 10, 8), splatGeo = new THREE.PlaneGeometry(.17, .17).rotateX(-Math.PI / 2);
 const splatMats = [0, 1, 2, 3].map(() => new THREE.MeshBasicMaterial({ color: 0x5c0808, map: splatTex(false), transparent: true, opacity: .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
 for (let i = 0; i < 110; i++) { const m = new THREE.Mesh(dropGeo, bloodMat); m.visible = false; duel.add(m); BL.push({ m, v: new THREE.Vector3(), life: 0, landed: false }); }
 const bloodPool = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.9), new THREE.MeshBasicMaterial({ color: 0x4a0505, map: splatTex(true), transparent: true, opacity: .93, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); bloodPool.rotation.x = -Math.PI / 2; bloodPool.visible = false; duel.add(bloodPool);
 let poolT = -1, bleedT = 0, dropGun = null;
 function bloodBurst(p, dir, n) {
   let c = 0; for (const b of BL) { if (c >= n) break; if (b.m.visible) continue; c++;
-    b.m.visible = true; b.landed = false; b.m.geometry = dropGeo; b.m.material = bloodMat; b.m.rotation.set(0, 0, 0); b.m.position.copy(p).add(new THREE.Vector3(rnd(-.06, .06), rnd(-.06, .06), rnd(-.04, .04))); b.m.scale.setScalar(rnd(.6, 1.5) * (KC.on ? .45 : 1));
+    b.m.visible = true; b.landed = false; b.m.geometry = dropGeo; b.m.material = bloodMat; b.m.rotation.set(0, 0, 0); b.m.position.copy(p).add(new THREE.Vector3(rnd(-.06, .06), rnd(-.06, .06), rnd(-.04, .04))); b.s = lerp(.28, 1.35, Math.random() ** 2.2) * (KC.on ? .45 : 1); b.m.scale.setScalar(b.s);
     b.v.copy(dir).multiplyScalar(rnd(1.2, 4.2)).add(new THREE.Vector3(rnd(-1.2, 1.2), rnd(.3, 2.8), rnd(-1.2, 1.2))); b.life = rnd(6, 12); }
 }
 function updateBlood(dt) {
   for (const b of BL) { if (!b.m.visible) continue;
-    if (!b.landed) { b.v.y -= 9.8 * dt; b.m.position.addScaledVector(b.v, dt); if (b.m.position.y <= .02) { b.m.position.y = .014 + Math.random() * .004; b.landed = true; b.m.geometry = splatGeo; b.m.material = splatMats[(Math.random() * 4) | 0]; b.m.rotation.y = Math.random() * 6.3; const q = rnd(.45, 1.35); b.m.scale.set(q, 1, q * rnd(.7, 1.2)); } }
+    if (!b.landed) { b.v.y -= 9.8 * dt; b.m.position.addScaledVector(b.v, dt); { const sp = b.v.length(), k = 1 + Math.min(1.7, sp * .34); b.m.quaternion.setFromUnitVectors(BL_Z, BL_V.copy(b.v).multiplyScalar(1 / Math.max(sp, 1e-4))); b.m.scale.set(b.s / Math.sqrt(k), b.s / Math.sqrt(k), b.s * k); } if (b.m.position.y <= .02) { b.m.position.y = .014 + Math.random() * .004; b.landed = true; b.m.geometry = splatGeo; b.m.material = splatMats[(Math.random() * 4) | 0]; b.m.rotation.set(0, Math.random() * 6.3, 0); const q = lerp(.35, 1.35, clamp(b.s, 0, 1)) * rnd(.8, 1.15); b.m.scale.set(q, 1, q * rnd(.7, 1.2)); } }
     else { b.life -= dt; if (b.life < 0) b.m.visible = false; } }
   if (dropGun && enemy.gun.parent === duel) { dropGun.v.y -= 9.8 * dt; enemy.gun.position.addScaledVector(dropGun.v, dt); enemy.gun.rotation.x += dropGun.w.x * dt; enemy.gun.rotation.y += dropGun.w.y * dt; enemy.gun.rotation.z += dropGun.w.z * dt; if (enemy.gun.position.y < .06) { enemy.gun.position.y = .06; dropGun = null; } }
   if (poolT >= 0) { poolT += dt; const r = Math.min(.95, poolT * .28); bloodPool.scale.setScalar(Math.max(.01, r)); }
@@ -1535,7 +1535,7 @@ function end(kind) {
   else if (!wasTut && coins > 0) { lost = coins; coins = 0; updateHud(); }
   const showEnd = () => {
     $('endT').textContent = '';
-    $('endP').textContent = EM.on ? '' : kind === 'win' ? `+${gain} 코인` + (wasTut ? '  ·  이제 진짜 결투 — 죽으면 빈민가로 실려 간다' : '') : (lost ? `−${lost} 코인` : '');
+    $('endP').textContent = EM.on ? '' : kind === 'win' ? `+${gain} 코인` : (lost ? `−${lost} 코인` : '');
     $('end').classList.add('on');
     if (kind === 'win') { clearTimeout(winNext.t); winNext.t = setTimeout(winNext, 1700); }
   };
@@ -2722,7 +2722,7 @@ let DG = null, questNo = false, quest = 0;      // 결투처럼 판마다 새로
 function questAsk() {
   phase = 'sdlg'; $('prompt').classList.remove('on'); document.exitPointerLock && document.exitPointerLock(); $('pact').classList.remove('bare'); const back = () => { phase = 'saloon'; const c = $('c'); if (c.requestPointerLock) try { const p = c.requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} };
   const say = (l, c, d = null) => { if (bartender.bt) bartender.bt.nod = 1; dlgShow(SKULL, [l], d, c); };      // 고른 말에 주인이 답한다
-  say('솜씨가 좋더군, 일하나 맡기고 싶은데', [['무슨 일이지?', () => say('5번 방 아래 가둬둔 채무자들이 풀려났어. 처리해줘.', [['사람을 죽이라고?', () => say('사람이었지. 지금은 아니야. 죄책감은 넣어둬.', [['보수는?', () => say('술 한 짝. 살아서 올라오면.', [
+  say('솜씨가 좋더군, 일 하나 맡기고 싶은데', [['무슨 일이지?', () => say('5번 방 아래 가둬둔 채무자들이 풀려났어. 처리해줘.', [['사람을 죽이라고?', () => say('사람이었지. 지금은 아니야. 죄책감은 넣어둬.', [['보수는?', () => say('술 한 짝. 살아서 올라오면.', [
     ['받는다', () => { quest = 1; sfxCock(); say('2층 5번 방이야. 문은 꼭 닫고.', null, () => { back(); questCard(400); }); }], ['거절한다', () => { questNo = true; say('그럼 술이나 마셔.', null, back); }]])]])]])]]);
 }
 const QUEST_T = '풀려난 채무자'; function questCard(ms) { const q = $('dgTitle'); q.lastChild.textContent = QUEST_T; setTimeout(() => { q.classList.add('on'); sfxHeart(.8); setTimeout(() => q.classList.remove('on'), 3400); }, ms); }
@@ -2913,7 +2913,7 @@ function ladyTalk() {
   DG.talk(true); document.exitPointerLock && document.exitPointerLock(); $('pact').classList.remove('bare'); $('pact').classList.add('lady'); const at = f => setTimeout(() => { if (phase === 'dungeon' && DG.st === 'talk') f(); }, 900), back = () => { $('pact').classList.remove('lady'); DG.talk(false); const c = $('c'); if (c.requestPointerLock) try { const p = c.requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} };
   if (VOW.on) { at(() => dlgShow(LADY, ['종을 울려. 벽의 말들이 순서를 알고 있어.'], back)); return; }
   at(() => dlgShow(LADY, ['오는 길에 봤지? 죽지도, 살지도 못하는 것들.', '죽은 것은 호수로 돌아가 다시 태어나야 해.', '그런데 아버지가 그 길을 막았어. 그래서 아무도 끝나지 못하고, 고통만 받고 있지.', '내 아버지, 이페림논을 죽여줘. 그러면 생명은 다시 흐를 거야.'], null, [['내가 얻는 건?', () => dlgShow(LADY, ['나의 배우자가 되는 것이다. 나같이 아름다운 존재는 드문데?'], null, [
-    ['계약한다', () => { VOW.on = true; sfxBell(); sfxHeart(.8); dlgShow(LADY, ['아버지의 심장은 이 지하에 묶여 있어.', '종을 울려. 벽의 말들이 순서를 알고 있어. 실수해서 벌어지는건 니가 책임져야해'], back); }], ['거절한다', back]])]]));
+    ['계약한다', () => { VOW.on = true; sfxBell(); sfxHeart(.8); dlgShow(LADY, ['아버지의 심장은 이 지하에 묶여 있어.', '종을 울려. 벽의 말들이 순서를 알고 있어. 실수해서 벌어지는 건 니가 책임져야 해'], back); }], ['거절한다', back]])]]));
 }
 function dgInit(kg, dg, tw, da) {
   if (!kg || !dg) return; const g = makeDungeonGame({ ask, scene, cam, roam, keys, $, lookDir, setCam, move: moveRoam, AC: () => AC, master: () => master, rifle: rfOn, rifleReload, shot: playerShot, fan: () => { BF.fanT = 1; if (rfOn()) rifleFire(); else { sfxFan(); vm.kick = 1; } }, slow: t => { QD.slowT = Math.max(QD.slowT, t); }, step: v => footThud(v), sfxHit, sfxHurt, sfxEmpty, sfxClick, sfxCock, sfxSpin, sfxLeather, sfxImpact: () => sfxHit(.8), slam: () => loadSlam(false), whoosh: k => { if (AC) noiseBurst(AC.currentTime, .13, 900, 3800, .34 * k); }, sfxParry: () => sfxParry(true), fade: fadeTo, say: capt, unlock: () => { document.exitPointerLock && document.exitPointerLock(); }, leave: leaveDungeon, blur: v => { if (fxPass.uniforms.blr.value !== v) fxPass.uniforms.blr.value = v; }, flash: whiteFlash, toLake: () => startKnight(), lady: ladyTalk, ladyOn: () => !freed.on });
@@ -3096,7 +3096,7 @@ function bfRevive() {
       }, off() { PRV.value = 99; ghosts.forEach(g => g.visible = false); } },
     { d: 3.2, txt: '다시 하지.', up(t, k, dt) { camMove(s2, s2l, V3(s2.x - .08, 1.62, s2.z + .1), s2l, 34, 32)(t, k); pat(t); puffT -= dt; if (puffT <= 0 && t > .3 && t < 2) { puffT = .24; sfxLeather(); for (let i = 0; i < 3; i++) bfPuff(V3(P.x + rnd(-.05, .28), 1.3 + rnd(-.12, .1), P.z - .22), 0xb89a74, .06, rnd(.25, .5), rnd(.6, 1.1), .32); } }, off() { player.arms[1].rotation.set(.06, 0, -1.42); mouthCig.visible = false; player.visible = false; } },
     { d: 1.1, up: camMove(sk, skl, V3(sk.x - .05, 1.7, sk.z - .1), skl, 32, 31) },                                    // 멈칫
-    { d: 3.6, who: SKULL, txt: '담배불도 안 붙였는데 돌아왔군.', on() { sfxSkullLaugh(1); }, up(t, k) { camMove(sk, skl, sk2, skl, 31, 30)(t, k); enemy.position.y = Math.abs(Math.sin(t * 15)) * .018 * Math.exp(-t * .9); enemy.rotation.x = -.05 * Math.exp(-t * .8); }, off() { enemy.position.y = 0; enemy.rotation.x = 0; } },
+    { d: 3.6, who: SKULL, txt: '담뱃불도 안 붙였는데 돌아왔군.', on() { sfxSkullLaugh(1); }, up(t, k) { camMove(sk, skl, sk2, skl, 31, 30)(t, k); enemy.position.y = Math.abs(Math.sin(t * 15)) * .018 * Math.exp(-t * .9); enemy.rotation.x = -.05 * Math.exp(-t * .8); }, off() { enemy.position.y = 0; enemy.rotation.x = 0; } },
     { d: 4.2, who: SKULL, txt: '넌 악마보다 더한 놈하고 계약을 한 거야.', up: camMove(sk2, skl, V3(E.x + .12, 1.74, E.z + 1.6), V3(E.x, 1.76, E.z), 30, 29) },
     { d: 3.6, who: SKULL, txt: '뭐, 죽지 않으니 제대로 가볼까?', on() { aura.on = true; sfxBoom(); shock(V3(E.x, 1.1, E.z), .06, 1.0); VFX.ring(V3(E.x, .03, E.z), 4.2, [1.5, .3, 4.2], 1.3); if (AC) { const t = AC.currentTime; bfTone(t, 60, 32, 2.8, .7, 'triangle'); noiseBurst(t + .1, 2.4, 420, 120, .55); } }, up(t, k) { const j = Math.exp(-t * 2.2) * .03; camMove(lo, lol, V3(E.x - .6, .55, E.z + 2.8), lol, 42, 40)(t, k); camBase.x += rnd(-j, j); camBase.y += rnd(-j, j); } },
   ], () => { BF.p2 = true; $('roundHud').classList.add('on'); startAim(); });
@@ -3136,7 +3136,7 @@ function agentBuild() {
 }
 /* 딸의 눈으로 볼 때의 두 손과 총 (총구 = -z) */
 function heirHands() {
-  const g = new THREE.Group(), h0 = { gun: makeGun() }; applyRevolver(h0); const gun = g.gun = h0.gun; gun.scale.setScalar(.72); gun.position.set(0, .015, -.09); g.add(gun); const skin = new THREE.MeshStandardMaterial({ color: 0xc08a72, roughness: .62, side: THREE.DoubleSide });
+  const g = new THREE.Group(), h0 = { gun: makeGun() }; applyRevolver(h0); const gun = g.gun = h0.gun; gun.scale.setScalar(.72); gun.position.set(0, .015, -.09); g.add(gun); const skin = new THREE.MeshStandardMaterial({ color: 0xa58a78, roughness: .78, side: THREE.DoubleSide });
   for (const [sd, p, r, pose] of [['Right', [-.022, -.026, -.122], [.14, 0, Math.PI / 2], HAND.grip], ['Left', [.040, -.052, -.128], [.30, .10, -Math.PI / 2 + .10], { Index: [1.0, 1.15, .6], Middle: [1.0, 1.2, .65], Ring: [1.05, 1.2, .65], Pinky: [1.1, 1.2, .65], Thumb: [[.25, -.1, 0], [.1, -.25, 0], [0, -.2, 0]] }]]) {
     const h = g[sd] = makeHand(sd, pose); h.sleeve.visible = false; h.traverse(o => { if (o.isMesh && !h.sleeve.children.includes(o)) { const m = skin.clone(); m.normalMap = o.material.normalMap || null; if (m.normalMap) m.normalScale = new THREE.Vector2(.5, .5); o.material = m; } });
     const arm = new THREE.Mesh(new THREE.LatheGeometry([[.0255, .02], [.0265, -.02], [.030, -.08], [.036, -.17], [.040, -.26], [.043, -.5]].map(q => new THREE.Vector2(...q)), 24), skin); arm.rotation.x = Math.PI / 2; arm.scale.z = .86; const ag = new THREE.Group(); ag.add(arm); ag.position.y = -.004; ag.rotation.y = sd === 'Right' ? .34 : -.34; h.add(ag); h.scale.setScalar(.90); h.position.set(...p); h.rotation.set(...r); g.add(h); }

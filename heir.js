@@ -13,7 +13,7 @@ function skinMat(src, U) {
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR; attribute float fc; varying float vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = position; vF = fc;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR; uniform float br, sp, dr, kr, lift, gain;${NOISE}${FACE_GLSL}
       float cell(vec2 p, float s){ vec2 i = floor(p), f = fract(p) - .5; float a = vn(vec3(i * 3.7, s)), b = vn(vec3(i * 5.3, s + 9.)); vec2 o = vec2(a, b) - .5; return length(f - o * .7) - .42 * a * a * b; }`)
-      .replace('#include <map_fragment>', '#include <map_fragment>\nif (vF > .5) diffuseColor = faceTex(vR.xy, diffuseColor);')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nif (vF > .5) diffuseColor = faceTex(vR.xy, diffuseColor); { float sk = smoothstep(.020, .015, distance(vec3(abs(vR.x), vR.yz), vec3(.043, 1.355, -.012))) * smoothstep(.62, .42, diffuseColor.r); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .56, .43), sk); }')
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       { vec3 c0 = diffuseColor.rgb; float gr = c0.g / max(c0.r, .001); bool reg = vR.y > 1.18 || abs(vR.x) > .22 || vR.y < .66; float skin = reg ? smoothstep(.87, .80, gr) * smoothstep(.16, .26, c0.r) : 0.; if (vR.y > 1.355) skin = 1.;
         float wet = 0., ink = 0.; vec3 d = vR - vec3(-.02, 1.035, .13);
@@ -85,7 +85,7 @@ export function makeHeir(glb, gunMesh) {
   const rag = S.rag = new THREE.Mesh(new THREE.PlaneGeometry(.17, .13, 10, 8).rotateX(-PI / 2), std({ color: 0xb9ad92, roughness: 1, side: THREE.DoubleSide })); { const P = rag.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, .008 + .012 * Math.abs(Math.sin(P.getX(i) * 50 + P.getZ(i) * 31))); rag.geometry.computeVertexNormals(); } rag.visible = false; g.add(rag);
   const sh = S.sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { k: { value: .55 } }, vertexShader: 'varying vec2 u; void main(){ u = uv - .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 u; uniform float k; void main(){ float r = length(u) * 2.; gl_FragColor = vec4(0., 0., 0., k * pow(max(0., 1. - r), 1.6)); }' })); sh.position.y = .012; sh.scale.setScalar(1.05); g.add(sh);
   /* 입에 문 담배 자리 */
-  const mouth = S.mouth = new THREE.Object3D(); { g.updateMatrixWorld(true); for (const o of S.meshes) o.skeleton.pose(); g.updateMatrixWorld(true); mouth.position.set(.010, 1.4045, .108); g.localToWorld(mouth.position); mouth.updateMatrixWorld(true); S.B.Head.attach(mouth); S.headRest = S.B.Head.getWorldQuaternion(new THREE.Quaternion()).invert(); S.tick(0); }
+  const mouth = S.mouth = new THREE.Object3D(); { g.updateMatrixWorld(true); for (const o of S.meshes) o.skeleton.pose(); g.updateMatrixWorld(true); mouth.position.set(.009, 1.4152, .1035); g.localToWorld(mouth.position); mouth.updateMatrixWorld(true); S.B.Head.attach(mouth); S.headRest = S.B.Head.getWorldQuaternion(new THREE.Quaternion()).invert(); S.tick(0); }
   S.eye = o => S.B.Head.localToWorld((o || V3()).copy(EYE)); const EYE = V3(); { for (const o of S.meshes) o.skeleton.pose(); g.updateMatrixWorld(true); S.B.Head.worldToLocal(EYE.set(0, 1.485, .10)); S.tick(0); }
 
   /* 바탕 동작. walk = 걷는 속도 */
