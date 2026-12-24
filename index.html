@@ -3114,7 +3114,7 @@ function endBuild() {
 // 스윙 도어: 밖으로 밀려 열렸다가(open 초) hold 초 뒤 흔들리며 닫힌다
 function doorPush(t, open, hold) { const e = ease(clamp(t / open, 0, 1)), u = Math.max(0, t - open - hold), w = Math.exp(-u * .9) * Math.cos(u * 3.4); hall.swing(u > 0 ? .78 + 1.25 * w : 2.03 * e, u > 0 ? -.52 - 1.25 * w : -1.77 * e); }
 const legPose = (a, b, c, d) => BODY.leg.value.set(a, b, c, d), footThud = v => { if (AC) noiseBurst(AC.currentTime, .07, 640, 150, v); };
-/* 계약 없이 2회전을 끝낸 사람: 해골의 대리인이 되어, 규칙을 어긴 자들을 처리한다 (agent.js) */
+/* 계약 없이 2회전을 끝낸 사람: 해골의 처단자가 되어, 빚을 갚지 못한 채무자들을 처단한다 (agent.js) */
 let AGENT = null;
 function agentWarm() { if (!DG.root || agentWarm.did) return; agentWarm.did = true; DG.root.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) for (const x of [...Object.values(m), ...Object.values(m.uniforms || {}).flatMap(u => u ? u.value : 0)]) if (x && x.isTexture && x.image && !x.isRenderTargetTexture) renderer.initTexture(x); }); }   // 지하감옥 장면으로 넘어갈 때 끊기지 않게, 음악이 시작되기 전에 그림을 미리 올린다
 function startAgent() { agentWarm();

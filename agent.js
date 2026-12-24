@@ -1,5 +1,5 @@
-/* 일반 엔딩: 해골의 대리인
-   황무지에서 뼈가면을 받는다 → 외투가 검게 물든다 → 규칙을 어긴 자들을 처리한다. 처음엔 오래, 나중엔 숨 쉬듯 */
+/* 일반 엔딩: 해골의 처단자
+   황무지에서 뼈가면을 받는다 → 외투가 검게 물든다 → 빚을 갚지 못한 채무자들을 처단한다. 처음엔 오래, 나중엔 숨 쉬듯 */
 import * as THREE from 'three';
 import { flareMesh, smokeWisp, cigFlame, NOISE, dustBody, ashPile } from './vfx.js';
 
@@ -57,7 +57,7 @@ export function makeAgent(C) {
     if (rain.visible) rainU.t.value += dt;
   }
 
-  /* ---------- 규칙을 어긴 자 ---------- */
+  /* ---------- 빚을 갚지 못한 자 ---------- */
   let V = null; const kl = new THREE.PointLight(0xffffff, 0, 7, 1.5); kl.visible = false; C.scene.add(kl); const key = (p, i = 0, c) => { kl.intensity = i; if (p) { kl.position.copy(p); kl.color.set(c); } };
   const cast = (k, parent, p, yaw, pose) => { if (V) dismiss(); V = C.cast(k); V.reset(); V.style = ''; V.visible = true; parent.add(V); V.position.copy(p); V.rotation.set(0, yaw, 0); V.scene = pose || null; V.yaw0 = yaw; V.holster.visible = false; if (V.npc) delete V.npc; return V; };
   const dismiss = () => { if (!V) return; V.scene = null; delete V.npc; V.visible = false; V.reset(); C.home.add(V); V = null; };
