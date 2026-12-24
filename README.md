@@ -101,7 +101,7 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 - 단검 모델: "Dagger" by Michael Belo (https://sketchfab.com/3d-models/dagger-0190eeb10fa74ea0a8408c402142ed91), CC BY 4.0.
 - 폭탄 모델: "Bomb" by Zambur (https://sketchfab.com/3d-models/bomb-f9a355d8d3ad41419d983aa6ecaa0f5c), CC BY 4.0.
 - 단검 격추음(sfx/parry.mp3): Pixabay, Dragon Studio "Sword Breaking Sound Effect" (Pixabay Content License).
-- 도적 갑옷(일반 적) 모델: "Thief armor" by fly4xy (https://sketchfab.com/3d-models/thief-armor-44ba30d83a17492a8104f554dbff177a), CC-BY-4.0 — 모델의 관절 위치에 맞춰 직접 리깅 (tools/make_thief.py).
+- 일반 적(도적, 1~3라운드와 연옥) 모델(`models/bandit.glb`): 사용자 제공 모델. 머리·두건 조각, 상처, 피는 `bandit.js`.
 - 상인 NPC 모델: Sketchfab "Low poly Middle Eastern merchants NPC" by Nisa Nurul Azizah, CC BY 4.0 — 모델 비율에 맞춰 직접 뼈대·스키닝 (tools/make_merchant.py).
 - 기사 모델(models/knight.glb, 현재 화면에는 쓰지 않음): OpenGameArt "Knight (Rigged - Mid Poly)" (CC0, Pomile).
 - 엘프 수호자 모델: "Low poly character animated - elf guardian" by Karthik Naidu, CC BY 4.0 — 다리 위에서 계약하는 기사로 사용.
@@ -146,5 +146,4 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 | Low poly Character animated - Elf guardian | Karthik Naidu | https://sketchfab.com/3d-models/low-poly-character-animated-elf-guardian-c3fbde75977e421bb78e0e7c7fd7a0a3 |
 | Low Poly Middle Eastern Merchants NPC | Nisa Nurul Azizah | https://sketchfab.com/3d-models/low-poly-middle-eastern-merchants-npc-f7627b98a48b493fbce8f68693b86a5e |
 | Tactical Combat Gloves 3D Model | Exactly | https://sketchfab.com/3d-models/tactical-combat-gloves-3d-model-fda69c63c472449f8ded80a9e6d91562 |
-| Thief armor | fly4xy | https://sketchfab.com/3d-models/thief-armor-44ba30d83a17492a8104f554dbff177a |
 - 던전지기(`models/keeper.glb`) · 풀려난 채무자(`models/debtor.glb`): 사용자 제공 모델. 던전 음악(`sfx/dungeon.mp3`): 사용자가 AI로 만든 곡.
