@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { body } from './daughter.js';
 import { NOISE } from './vfx.js';
+const DAD = { x: -5.24, z: -.70 };
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, PI = Math.PI, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, UP = V3(0, 1, 0);
 
@@ -30,7 +31,7 @@ function skinMat(src, U) {
 }
 
 /* 각진 면이 드러나지 않게, 같은 자리의 꼭짓점끼리 법선을 고르게 나눈다 (꺾인 모서리는 남긴다) */
-function smooth(geo, cos = .30) {
+export function smooth(geo, cos = .30) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone(), P = g.attributes.position, n = P.count, F = [], M = new Map(), a = V3(), b = V3(), c = V3(), N = new Float32Array(n * 3);
   for (let i = 0; i < n; i += 3) { a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1).sub(a); c.fromBufferAttribute(P, i + 2).sub(a); F.push(b.clone().cross(c)); }
   const key = i => `${Math.round(P.getX(i) * 4e3)},${Math.round(P.getY(i) * 4e3)},${Math.round(P.getZ(i) * 4e3)}`; for (let i = 0; i < n; i++) { const k = key(i); let l = M.get(k); if (!l) M.set(k, l = []); l.push((i / 3) | 0); }
@@ -117,7 +118,7 @@ export function makeHeir(glb, gunMesh) {
       if (prev[E] < 0) return null; const P = []; for (let k = E; k !== A; k = prev[k]) P.push([X(k % nx), Z((k / nx) | 0)]); P.reverse(); if (P.length) P[P.length - 1] = hit(x1, z1, .2) ? P[P.length - 1] : [x1, z1];
       const see = (u, v) => { const L = Math.hypot(v[0] - u[0], v[1] - u[1]), n = Math.ceil(L / .1); for (let i = 1; i < n; i++) if (hit(lerp(u[0], v[0], i / n), lerp(u[1], v[1], i / n), R - .04)) return false; return true; }, O = []; let c = [x0, z0], i = 0; while (i < P.length) { let n = i; for (let m = P.length - 1; m > i; m--) if (see(c, P[m])) { n = m; break; } O.push(c = P[n]); i = n + 1; } return O; };
     // 일하는 자리: x, z, 바라보는 곳, 하는 일
-    const J = { bar: { x: -4.86, z: -1.35, lx: -7, lz: -1.35, y: 1.256, reach: .50 } }, tables = [];
+    const J = { bar: { x: -4.86, z: -1.35, lx: -7, lz: -1.35, y: 1.256, reach: .50 }, dad: { x: -4.88, z: -.02, lx: -7, lz: -.02, y: 1.256, reach: .50 } }, tables = [];      // dad = 바에 앉은 아버지 곁
     for (const [k, [x, z, s]] of Object.entries({ t1: [-1.3, -3.6, 1], t2: [3, 1.2, .92], t3: [6.6, 4.5, .8] })) {      // 의자 사이에 빈틈이 있는 쪽을 고른다
       const c = []; for (let i = 0; i < 72; i++) { const an = i / 72 * PI * 2, r = s + .34, jx = x + Math.sin(an) * r, jz = z + Math.cos(an) * r; let q = .10; while (q < .5 && !hit(jx, jz, q)) q += .02; const n = near(jx, jz), d = Math.hypot(X(n % nx) - jx, Z((n / nx) | 0) - jz); if (q > .2 && d < .5) c.push([q, an, jx, jz]); } c.sort((u, v) => v[0] - u[0]);
       const got = []; for (const e of c) { if (got.length > 1) break; if (got.every(o => Math.cos(o[1] - e[1]) < .3)) { got.push(e); const id = k + got.length; J[id] = { x: e[2], z: e[3], lx: x, lz: z, y: .797 * s + .004, reach: .52 }; tables.push(id); } } }
@@ -128,10 +129,10 @@ export function makeHeir(glb, gunMesh) {
     /* pl = 주인공 자리 { x, z, y }, busy = 바에서 이야기 중 */
     S.work = (dt, pl, busy) => {
       dt = Math.min(dt, .05); W.t += dt; const L = (v, a, k) => v + (a - v) * (1 - Math.exp(-dt * k)); let want = W.yaw, sp = 0; const pd = pl ? Math.hypot(pl.x - W.x, pl.z - W.z) : 9, low = !pl || pl.y < 1;
-      if (W.st === 'walk') { const n = W.P[0]; if (!n) { W.st = W.to === 'bar' ? 'take' : W.carry ? 'put' : 'wipe'; W.at = W.to; W.t = 0; W.d = W.st === 'wipe' ? 5 + Math.random() * 4 : 2.6; }
+      if (W.st === 'walk') { const n = W.P[0]; if (!n) { W.st = W.to === 'bar' ? 'take' : W.carry ? 'put' : 'wipe'; W.at = W.to; W.t = 0; if (W.at === 'dad' && W.st === 'wipe') { W.st = 'stay'; W.t = 0; } W.d = W.st === 'wipe' ? 5 + Math.random() * 4 : 2.6; }
         else { const dx = n[0] - W.x, dz = n[1] - W.z, l = Math.hypot(dx, dz); want = Math.atan2(dx, dz); const ah = low && pl ? ((pl.x - W.x) * dx + (pl.z - W.z) * dz) / Math.max(l, .01) : -1, stop = low && pd < .95 && ah > .2; let dy = Math.atan2(Math.sin(want - W.yaw), Math.cos(want - W.yaw)); sp = stop ? 0 : 1.05 * clamp(1.25 - Math.abs(dy) * 1.1, .08, 1) * (W.P.length < 2 ? clamp(l / .45, .35, 1) : 1); if (stop && (W.wait = (W.wait || 0) + dt) > 2.2) { W.wait = 0; go(tables[(Math.random() * tables.length) | 0]); } if (busy && W.to === 'bar') go('t11'); const s = Math.min(l, W.v * dt); if (l > .001) { W.x += dx / l * s; W.z += dz / l * s; } if (l < .07) W.P.shift(); } }
-      else { const j = J[W.at]; want = face(j); if (W.st === 'take' && W.t > 1.3) W.carry = 1; if (W.st === 'put' && W.t > 1.15 && W.carry) { W.carry = 0; put(j); }
-        if (W.t > W.d) { if (W.st === 'put') { W.st = 'wipe'; W.t = 0; W.d = 4 + Math.random() * 3; } else if (W.st === 'take' || busy) { const o = tables.filter(k => k !== W.at); go(o[(Math.random() * o.length) | 0]); } else if (Math.random() < .55) go('bar'); else { const o = tables.filter(k => k !== W.at); go(o[(Math.random() * o.length) | 0]); } } }
+      else { const j = J[W.at]; want = W.st === 'stay' ? Math.atan2(DAD.x - j.x, DAD.z - j.z) + .35 : face(j); S.face(W.st === 'stay' ? { lid: .10 + .10 * sm(W.t), cor: -.55 * sm(W.t), brow: .15 } : {}); if (W.st === 'take' && W.t > 1.3) W.carry = 1; if (W.st === 'put' && W.t > 1.15 && W.carry) { W.carry = 0; put(j); }
+        if (W.t > W.d) { if (W.st === 'put' && W.at === 'dad') { W.st = 'stay'; W.t = 0; W.d = 5 + Math.random() * 4; } else if (W.st === 'put') { W.st = 'wipe'; W.t = 0; W.d = 4 + Math.random() * 3; } else if (W.st === 'take' || busy) { const o = tables.filter(k => k !== W.at); go(W.st === 'take' && S.dad && Math.random() < .6 ? 'dad' : o[(Math.random() * o.length) | 0]); } else if (Math.random() < .55) go('bar'); else { const o = tables.filter(k => k !== W.at); go(o[(Math.random() * o.length) | 0]); } } }
       W.v = L(W.v, sp, 7); W.yaw += clamp(Math.atan2(Math.sin(want - W.yaw), Math.cos(want - W.yaw)), -3.4 * dt, 3.4 * dt);
       g.position.set(W.x, 0, W.z); g.rotation.set(0, W.yaw, 0); S.base(dt, W.v < .06 ? 0 : W.v); const j = J[W.at], act2 = W.st !== 'walk' ? 1 : 0; W.wp = L(W.wp || 0, W.st === 'wipe' ? 1 : 0, 5); W.cy = L(W.cy || 0, W.carry ? 1 : 0, 7);
       const bend = W.wp * (j.y < 1 ? .52 : .15) + (W.st === 'put' ? .40 * Math.sin(clamp(W.t / 2.2, 0, 1) * PI) : 0); if (bend > .01) { const X1 = S.d(1, 0, 0).clone(); S.turn('Spine', X1, bend * .55); S.turn('Chest', X1, bend * .45); }
@@ -141,7 +142,7 @@ export function makeHeir(glb, gunMesh) {
       let hx = -.20, hy = 1.09, hz = .30, k = W.cy; if (W.st === 'put') { const u = sm(W.t / 1.1); hy = lerp(hy, j.y + .075, u); hz = lerp(hz, j.reach + .02, u); k = W.t < 1.15 ? 1 : 1 - sm((W.t - 1.15) / .7); if (W.t >= 1.15) { hy = j.y + .075; hz = j.reach + .02; } } if (W.st === 'take') { const u = W.t < 1.3 ? sm(W.t / 1.2) : 1, r = sm((W.t - 1.4) / .9); hy = lerp(j.y + .075, 1.09, r); hz = lerp(j.reach + .02, .30, r); k = u; }
       if (k > .01) { S.arm('Right', V3(hx, hy, hz), V3(-.7, -.8, -.3), V3(.25, .05, .97), PI / 2 * .9, k); S.curl('Right', .8 * k); } mug.visible = !!W.carry || (W.st === 'take' && W.t > .3); if (mug.visible) { if (W.carry) { S.wp('Right' + 'Hand', a); S.wp('RightFingers', b); a.lerp(b, .9); g.worldToLocal(a); mug.position.copy(a).add(b.set(.035, -.055, .02)); } else mug.position.set(-.165, j.y + .004, j.reach + .085); mug.rotation.set(0, 2.4, 0); }
       // 가까이 온 사람은 한 번 돌아본다
-      let ly = 0, lp = W.wp * .12; if (pl && low && pd < 2.7) { ly = Math.atan2(pl.x - W.x, pl.z - W.z) - W.yaw; ly = Math.atan2(Math.sin(ly), Math.cos(ly)); if (Math.abs(ly) > 1.75) ly = 0; else lp = -.12 - bend * .55; ly = clamp(ly, -1.05, 1.05); } W.hy = L(W.hy, ly, 4); W.hp = L(W.hp, lp, 4); S.head(W.hp, W.hy); };
+      let ly = 0, lp = W.wp * .12; if (pl && low && pd < 2.7) { ly = Math.atan2(pl.x - W.x, pl.z - W.z) - W.yaw; ly = Math.atan2(Math.sin(ly), Math.cos(ly)); if (Math.abs(ly) > 1.75) ly = 0; else lp = -.12 - bend * .55; ly = clamp(ly, -1.05, 1.05); } if (W.st === 'stay') { ly = Math.atan2(DAD.x - W.x, DAD.z - W.z) - W.yaw; ly = clamp(Math.atan2(Math.sin(ly), Math.cos(ly)), -1.05, 1.05); lp = .06; } W.hy = L(W.hy, ly, 4); W.hp = L(W.hp, lp, 4); S.head(W.hp, W.hy); };
     /* 주인공이 몸을 뚫고 지나가지 않게 밀어낸다 */
     S.push = r => { if (!g.visible) return; const dx = r.x - W.x, dz = r.z - W.z, l = Math.hypot(dx, dz); if (l < .52 && l > .001 && (r.h || 0) < 1) { const nx2 = W.x + dx / l * .52, nz2 = W.z + dz / l * .52; if (!hit(nx2, nz2, .28)) { r.x = nx2; r.z = nz2; } } };
   };

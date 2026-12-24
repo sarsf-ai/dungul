@@ -32,6 +32,7 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 - 왼쪽 클릭 발사, `R` 장전(탄창 9발), 몸통 세 발 · 머리 두 발. 붙잡히면 스페이스를 누르고 있다가 원이 겹칠 때 떼어 뿌리치고 속사.
 - 방마다 버릇이 다르다: 비틀거리는 놈, 갑자기 뛰는 놈, 기어오는 놈, 죽은 척하는 놈 (`KINDS`).
 - 쓰러지면 입구에서 다시 시작(거둔 심장은 그대로). 입구 문 `E` = 주점으로 나가기.
+- 방과 방 사이는 긴 통로로 떨어져 있다(방마다 옮긴 거리 = `OFF`). 던전지기와 이페리아가 있는 성소는 지하 2층이고, 팔각 수직굴의 나선 계단(두 바퀴 반, 9m)으로 내려간다. 플레이어만 이 계단을 쓴다.
 - `dungeon.js` 던전 짓기·빛 굽기·길찾기 / `debtor.js` 인물 재질·움직임 / `dungeonplay.js` 전투·퀘스트. 돌 무늬는 `tools/make_dungeon_tex.py`, 뼈대는 `tools/rig_tpose.py`.
 
 ### 기사의 심장 (세 번째 엔딩)
@@ -59,6 +60,7 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 | `models/detective.glb` | 원본(T자세, 스킨 없음) |
 | `models/hero.glb` | 플레이어. 직접 제작한 모델을 `tools/fill_hero.py` 로 뚫린 곳을 메운 것. `hero.js` 가 뼈·눈꺼풀을 움직인다 |
 | `models/sesia.glb` | 세시아. 주점에서 일하는 딸. 받은 모델 그대로 쓰고, 일하기·자세·피와 옷의 변화는 `heir.js` 가 만든다 |
+| `models/father.glb` | 세시아의 아버지(사용자 제공). 바에 앉아 술을 마신다. 앉은 자세·한 모금·엔딩의 죽음은 `father.js` 가 만든다 |
 | `models/detective_rigged.glb` | (옛 플레이어, 지금은 던전 쌍둥이의 얼굴에만 쓰임) `tools/rig_detective.py` 로 리깅 (Body / UpperArm / LowerArm, 어깨 부드러운 가중치) |
 | `models/slum_collision.json` | `tools/bake_slum_collision.py` 로 구운 2D 충돌 그리드 |
 | `models/revolver.glb`, `monolith.glb`, `slum.glb` | Meshy 원본 (최적화 없음) |

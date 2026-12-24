@@ -2,10 +2,10 @@
    같은 재질과 자세 계산으로 심장 방의 사슬에 묶인 아버지도 만든다. 모델은 +z 를 본다. 1 = 1m */
 import * as THREE from 'three';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
-import { HEART, dgFloor } from './dungeon.js';
+import { HEART, OFF, DEEP, dgFloor } from './dungeon.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-export const THRONE = { x: 13, y: 2.33, z: -40.6, seat: .42, arm: .74 };
+export const THRONE = { x: 13 + OFF.r08[0], y: 2.33 - DEEP, z: -40.6 + OFF.r08[1], seat: .42, arm: .74 };
 const a = V3(), b = V3(), c = V3(), d = V3(), e = V3(), f = V3(), D1 = V3(), PO = V3(), Q = new THREE.Quaternion(), QP = new THREE.Quaternion(), QB = new THREE.Quaternion(), UP = V3(0, 1, 0), RX = V3(1, 0, 0), FZ = V3(0, 0, 1);
 
 /* 던전 불빛을 받는 재질. map = 색, em = 빛나는 곳(눈), mr = 거칠기·쇠 */
