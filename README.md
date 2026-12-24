@@ -72,6 +72,8 @@ python tools/bake_slum_collision.py models/slum.glb models/slum_collision.json
 ## 크레딧
 - 적(`models/outlaw.glb`) · 2회전 보스(`models/gunslinger.glb`) · 바텐더 해골(`models/skull.glb`): 직접 가져온 모델. 뼈대는 `tools/rig_humanoid.py` + C++ `tools/skinweights.cpp`로 입혔고, 동작은 코드로 만든다
 - 연기·불꽃 그림: C++ `tools/fxgen.cpp`가 구워낸 `fx/*.png`
+- 실린더 도는 소리(sfx/spin.mp3): Pixabay, freesound_community "revolver-spin" (사용자 제공)
+- 칼날 소리(sfx/blade.mp3): Pixabay, floraphonic "Metal Blade Slice 61" (사용자 제공)
 - 총소리/라이터 소리: Pixabay (Pixabay Content License)
 - 빈민가·주점·짐마차·NPC·바텐더는 코드로 직접 생성, 주인공·리볼버·비석은 직접 제작한 모델
 

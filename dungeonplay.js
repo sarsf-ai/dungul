@@ -10,7 +10,7 @@ import { makePuzzle } from './dgpuzzle.js';
 export const KINDS = ['walk', 'run', 'feign', 'crawl', 'run', 'feign'];
 const PI = Math.PI, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k, sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, rnd = (a, b) => a + Math.random() * (b - a), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const MAG = 9, HPM = 100, NEED = ROOMS.length;
-const BITE = 25, RELOAD = 1.75, RING = 1.05, WIN = .13;                      // 물림 피해 · 장전 시간 · 원이 줄어드는 시간 · 떼는 순간의 여유(앞뒤 초)
+const BITE = 25, RELOAD = 1.62, RING = 1.05, WIN = .13;                      // 물림 피해 · 장전 시간 · 원이 줄어드는 시간 · 떼는 순간의 여유(앞뒤 초)
 export function makeDungeonGame(C) {
   const root = new THREE.Group(); root.visible = false; C.scene.add(root); const G = { root, ready: false, st: 'off', hp: HPM, ammo: MAG, rl: -1, cool: 0, hearts: 0, given: 0, list: [], want: 'walk', fan: 0, t: 0, grab: null, shake: 0 }, roam = C.roam, cam = C.cam, S = id => C.$(id);
   let V, N, K, kmat, dtex, spare = [], hg, hmat; const t1 = V3(), t2 = V3(), t3 = V3(), nx = { x: 0, z: 0 };
@@ -96,7 +96,7 @@ export function makeDungeonGame(C) {
   /* ---------- 들고 나기 ---------- */
   G.enter = fresh => { if (fresh) { Z.reset(); G.hearts = 0; G.given = 0; G.list.forEach(spawn); decs.forEach(m => m.visible = false); gibs.forEach(g => g.m.visible = false); } else Z.clear(); P.forEach(q => q.t = 99); G.st = 'play'; G.hp = HPM; G.ammo = MAG; G.rl = -1; G.cool = .4; G.grab = null; G.hurt = 0; G.want = 'walk'; G.fan = 0; G.hand = -1; G.navT = 0; G.outN = false; K.give = 0; K.nod = 0; roam.x = DSTART.x; roam.z = DSTART.z; roam.yaw = DSTART.yaw; roam.pitch = -.22; G.eye = dgFloor(roam.x, roam.z) + 1.65; if (W) W.g.visible = C.ladyOn(); if (G.pris) G.pris.free(); Z.clear(); root.visible = true; ambOn(true); S('dgHud').classList.add('on'); hud(); };
   G.leave = () => { G.st = 'off'; Z.clear(); root.visible = false; ambOn(false); ringShow(false); S('dgHud').classList.remove('on'); S('dgHurt').style.opacity = 0; S('prompt').classList.remove('on'); V.fl.value.w = 0; };
-  function hud() { S('dgHp').style.width = clamp(G.hp / HPM * 100, 0, 100) + '%'; S('dgAmmo').innerHTML = `<b>${G.rl >= 0 ? '–' : G.ammo}</b> / ${MAG}`; S('dgHeart').textContent = `${G.hearts} / ${NEED}`; S('dgHud').classList.toggle('low', G.hp <= 25); }
+  function hud() { S('dgHp').style.width = clamp(G.hp / HPM * 100, 0, 100) + '%'; S('dgAmmo').innerHTML = `<b>${G.rl >= 0 && !G.full ? '–' : G.ammo}</b> / ${MAG}`; S('dgHeart').textContent = `${G.hearts} / ${NEED}`; S('dgHud').classList.toggle('low', G.hp <= 25); }
   G.hud = hud;
   /* ---------- 사격 ---------- */
   const CAP = [['Head', null, .135, 'head'], ['Spine', 'Neck', .185, 'body'], ['Hips', 'Spine', .17, 'body'], ...['Left', 'Right'].flatMap(s => [[s + 'Arm', s + 'ForeArm', .075, 'limb'], [s + 'ForeArm', s + 'Hand', .06, 'limb'], [s + 'UpLeg', s + 'Leg', .10, 'limb'], [s + 'Leg', s + 'Foot', .08, 'limb']])], DMG = { head: 1.5, body: 1, limb: .75 };
@@ -111,8 +111,14 @@ export function makeDungeonGame(C) {
   let mk = 0; const mark = h => { mk = .16; const e = S('dgCross'); e.classList.toggle('h', true); e.classList.toggle('c', h); };
   G.fire = () => { if (G.st !== 'play' || G.cool > 0 || G.rl >= 0) return; if (G.ammo <= 0) { C.sfxEmpty(); G.cool = .3; G.reload(); return; } G.ammo--; G.cool = C.rifle() ? .42 : .30; C.shot(); muzzle(); G.shake = 1; roam.pitch = clamp(roam.pitch + .012, -1.2, 1.2); cam.updateMatrixWorld(); cam.getWorldDirection(t3); shoot(cam.getWorldPosition(V3()), t3.clone()); hear(17); hud(); if (G.ammo === 0) setTimeout(() => { if (G.st === 'play' && G.ammo === 0) G.reload(); }, 420); };
   const muzzle = () => { const d = C.lookDir(roam.yaw, roam.pitch); V.fl.value.set(roam.x + d.x * .7, G.eye - .08 + d.y * .7, roam.z + d.z * .7, 5.2); };
-  G.reload = () => { if (G.st !== 'play' || G.rl >= 0 || G.ammo >= MAG) return; G.rl = 0; G.rs = 0; if (C.rifle()) C.rifleReload(); else C.sfxLeather(); hud(); };
-  function reloadUpdate(dt) { if (G.rl < 0) return; const t = G.rl += dt, rf = C.rifle(), L = rf ? 1.25 : RELOAD; if (!rf) { if (G.rs < 1 && t > .26) { G.rs = 1; C.sfxClick(.5); } if (G.rs < 2 && t > .46) { G.rs = 2; for (let i = 0; i < 4; i++) setTimeout(() => puffS(roam.x + rnd(-.4, .4), roam.z + rnd(-.4, .4), .05, rnd(4200, 6500), 9, .5, 'bandpass'), 260 + i * rnd(40, 70)); } if (G.rs < 3 && t > .95) { G.rs = 3; C.sfxCock(); } if (G.rs < 4 && t > 1.36) { G.rs = 4; C.sfxClick(.7); C.sfxSpin(); } } if (t >= L) { G.rl = -1; G.ammo = MAG; hud(); } }
+  G.filled = () => { G.full = true; G.ammo = MAG; hud(); };      // 탁 닫히는 순간 탄약이 찬다
+  G.reload = () => { if (G.st !== 'play' || G.rl >= 0 || G.ammo >= MAG) return; G.rl = 0; G.rs = 0; G.full = false; if (C.rifle()) C.rifleReload(); else C.sfxLeather(); hud(); };
+  function reloadUpdate(dt) { if (G.rl < 0) return; const t = G.rl += dt, rf = C.rifle(), L = rf ? 1.25 : RELOAD; if (!rf) {
+      if (G.rs < 1 && t > .14) { G.rs = 1; C.whoosh(.8); } if (G.rs < 2 && t > .21) { G.rs = 2; C.sfxClick(.7); }
+      if (G.rs < 3 && t > .46) { G.rs = 3; C.sfxClick(.4); for (let i = 0; i < 6; i++) setTimeout(() => puffS(roam.x + rnd(-.4, .4), roam.z + rnd(-.4, .4), .05, rnd(4200, 6500), 9, .5, 'bandpass'), 300 + i * rnd(35, 60)); }
+      if (G.rs < 4 && t > .93) { G.rs = 4; C.sfxClick(.55); C.sfxCock(); } if (G.rs < 5 && t > 1.17) { G.rs = 5; C.whoosh(1.3); }
+      if (G.rs < 6 && t >= 1.25) { G.rs = 6; G.filled(); C.slam(); setTimeout(() => C.sfxSpin(), 90); }
+    } if (t >= L) { G.rl = -1; G.ammo = MAG; hud(); } }
   /* 총소리를 들은 채무자는 몰려온다 */
   function hear(r) { if (Z.fight) return; N.fill(roam.x, roam.z); G.navT = .3; for (const A of G.list) if (A.st === 'idle') { const k = N.near(A.x, A.z); if (k >= 0 && N.d[k] * .03 < r) wake(A); } }
   function wake(A) { if (A.st !== 'idle') return; A.st = 'alert'; A.wait = rnd(.35, .7); groan(A, 'see'); }
