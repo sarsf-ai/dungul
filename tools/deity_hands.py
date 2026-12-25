@@ -23,7 +23,30 @@ def noise(p, s, seed=0):
     return r
 rot = lambda v, ax, an: v * np.cos(an) + np.cross(ax, v) * np.sin(an) + ax * (ax @ v) * (1 - np.cos(an))
 
+class Arm:      # 받은 모델의 팔뚝을 고리로 떠서 매끈하게 다시 두른 겉면. 손목이 꺾여도 이음새가 벌어지지 않는다
+    Y0, Y1 = -12.5, -1.
+    def __init__(s, P, T_, uv, im):
+        t = P[T_]; k = (t[:, :, 1].max(1) > s.Y0 - 3) & (t[:, :, 1].min(1) < 1) & (np.hypot(t[:, :, 0], t[:, :, 2]).max(1) < 14); t = t[k]; tu = uv[T_][k]; s.y = np.arange(s.Y0 - 1, s.Y1 + .01, .5); s.n = 72; C, R = [], []
+        for y in s.y:
+            seg = []
+            for a in t:
+                e = [a[i] + (a[(i + 1) % 3] - a[i]) * (y - a[i][1]) / (a[(i + 1) % 3][1] - a[i][1]) for i in range(3) if (a[i][1] - y) * (a[(i + 1) % 3][1] - y) < 0]
+                if len(e) == 2: seg.append(np.array(e)[:, [0, 2]])
+            q = np.array(seg); ln = np.linalg.norm(q[:, 1] - q[:, 0], axis=1); c = (q.mean(1) * ln[:, None]).sum(0) / ln.sum(); r = np.zeros(s.n)
+            for i in range(s.n):
+                d = np.array([np.cos(i / s.n * 2 * np.pi), np.sin(i / s.n * 2 * np.pi)]); u = q[:, 0] - c; w = q[:, 1] - q[:, 0]; D = d[0] * -w[:, 1] + d[1] * w[:, 0]; D = np.where(abs(D) < 1e-9, 1e-9, D); l = (u[:, 0] * -w[:, 1] + u[:, 1] * w[:, 0]) / D; m = (d[0] * u[:, 1] - d[1] * u[:, 0]) / D; ok = (m > -.01) & (m < 1.01) & (l > 0); r[i] = l[ok].max() if ok.any() else np.nan
+            C.append(c); r = np.where(np.isnan(r), np.nanmean(r), r); R.append(r)
+        from scipy.ndimage import gaussian_filter, gaussian_filter1d; s.C = gaussian_filter1d(np.array(C), 1.5, axis=0, mode='nearest'); s.R = gaussian_filter(np.array(R), (1.4, 2.2), mode=('nearest', 'wrap'))
+        from scipy.spatial import cKDTree; g = np.array([(a, b) for a in np.linspace(0, 1, 40) for b in np.linspace(0, 1, 40) if a + b <= 1]); B = np.c_[1 - g.sum(1), g]; X = np.einsum('gk,tkj->tgj', B, t).reshape(-1, 3); V = np.einsum('gk,tkj->tgj', B, tu).reshape(-1, 2) % 1
+        s.tree = cKDTree(X); s.col = im[(V[:, 1] * (im.shape[0] - 1)).astype(int), (V[:, 0] * (im.shape[1] - 1)).astype(int)].astype(float)
+    def sdf(s, p):
+        u = np.clip((p[..., 1] - s.y[0]) / .5, 0, len(s.y) - 1.001); i = u.astype(int); f = u - i; c = s.C[i] * (1 - f[..., None]) + s.C[i + 1] * f[..., None]; x = p[..., 0] - c[..., 0]; z = p[..., 2] - c[..., 1]
+        a = (np.arctan2(z, x) / 2 / np.pi % 1) * s.n; k = a.astype(int) % s.n; h = a - np.floor(a); k2 = (k + 1) % s.n; r = (s.R[i, k] * (1 - h) + s.R[i, k2] * h) * (1 - f) + (s.R[i + 1, k] * (1 - h) + s.R[i + 1, k2] * h) * f
+        return np.hypot(x, z) - r - .16 + .75 * ease(p[..., 1], s.Y0 + 2.2, s.Y0)      # 끝은 팔 속으로 가라앉는다
+    def color(s, v): d, i = s.tree.query(v, k=8); w = 1 / (d + .12) ** 2; return (s.col[i] * w[..., None]).sum(1) / w.sum(1, keepdims=True)
+
 class Hand:
+    arm = None
     def __init__(s, beast):
         s.b = beast; g = 1.17 if beast else 1.0; s.F = {}
         for n, base, L, R, sp, be in (('Index', v3(2.95, 9.5, -.25), (4.7, 2.7, 2.2), (1.10, .94, .82, .66), 6, (8, 15, 9)), ('Middle', v3(.95, 9.95, -.45), (5.2, 3.1, 2.3), (1.14, .97, .84, .68), 1, (11, 18, 10)), ('Ring', v3(-1.05, 9.55, -.3), (4.8, 2.9, 2.3), (1.07, .92, .80, .65), -4, (13, 20, 11)), ('Pinky', v3(-2.85, 8.6, .05), (3.8, 2.2, 2.0), (.93, .79, .69, .57), -12, (15, 21, 12))):
@@ -59,6 +82,7 @@ class Hand:
         if not b:      # 손등 핏줄
             for q in ([v3(-1.9, 2.4, -1.66), v3(-1.6, 4.6, -1.72), v3(-2.1, 6.9, -1.45)], [v3(-1.6, 4.6, -1.74), v3(-.2, 6.2, -1.74), v3(.0, 8.2, -1.7)], [v3(1.6, 3.2, -1.62), v3(1.9, 5.4, -1.68), v3(1.9, 7.8, -1.55)]):
                 for i in (0, 1): d = smin(d, cap(p, q[i] + v3(0, 0, .10), q[i + 1] + v3(0, 0, .10), .13, .11), .5)
+        if s.arm: t = ease(p[..., 1], -5.2, -.6); d = np.where(t <= 0, s.arm.sdf(p), np.where(t >= 1, d, s.arm.sdf(p) * (1 - t) + d * t))
         return d
     def carve(s, p, d):      # 주름 · 손금 · 손톱 자리
         F, b = s.F, s.b; near = np.abs(d) < .6; e = np.zeros_like(d); q = p[near]; o = np.zeros(len(q)); s_ = lambda x, w: np.exp(-(x / w) ** 2)
@@ -85,7 +109,7 @@ class Hand:
         return d
     def build(s, line=False):      # line = 주름을 파지 않은 매끈한 겉면(외곽선)
         DX = LX if line else globals()['DX']; body = (lambda q: s.sdf(q)) if line else (lambda q: s.carve(q, s.sdf(q)))
-        lo, hi = v3(-6, -4.3, -5.2), v3(9.4, 24.5, 9.8 if s.b else 8.6); ax = [np.arange(a, b, DX) for a, b in zip(lo, hi)]; p = np.stack(np.meshgrid(*ax, indexing='ij'), -1); d = np.empty(p.shape[:-1])
+        lo, hi = (v3(-8, s.arm.Y0 - .3, -8) if s.arm else v3(-6, -4.3, -5.2)), v3(9.4, 24.5, 9.8 if s.b else 8.6); ax = [np.arange(a, b, DX) for a, b in zip(lo, hi)]; p = np.stack(np.meshgrid(*ax, indexing='ij'), -1); d = np.empty(p.shape[:-1])
         for i in range(0, len(ax[0]), 12): d[i:i + 12] = body(p[i:i + 12])
         out = [d]
         if s.b: c = np.full(d.shape, 9.); [np.minimum(c, s.claw(p, n), out=c) for n in s.F]; out.append(c)
@@ -119,8 +143,13 @@ class Hand:
         mix = lambda c, t, k: c + (np.array(t, float) - c) * k[:, None]; c = np.tile(np.array(arm, float), (len(v), 1))
         if b: c = mix(c, (70, 52, 38), ease(v[:, 1], -2.5, 1.5)); c = mix(c, (92, 72, 55), kn * .6 * (1 - palm)); c = mix(c, (58, 40, 33), palm * .75); c = mix(c, (36, 27, 22), tp * .7); c *= (.80 + .28 * m1 + .22 * m2)[:, None]
         else: c = mix(c, (228, 178, 145), ease(v[:, 1], -2, 2) * .8); c = mix(c, (214, 138, 112), kn * .55); c = mix(c, (226, 160, 132), palm * .55); c = mix(c, (218, 132, 108), tp * .55); c = mix(c, (236, 190, 172), nl * .9); c *= (.93 + .10 * m1 + .05 * m2)[:, None]
-        tone = ease(-(v[:, 2]) + n @ v3(.1, -.25, -.7) * 2.2, -2.5, 2.8); dark = (.36, .27, .24) if b else (.50, .33, .28); c *= (.84 + .22 * tone)[:, None]; k2 = 1 - ease(ao, .05, .80); c = c * (1 - k2[:, None] * (1 - np.array(dark))); 
+        tone = ease(-(v[:, 2]) + n @ v3(.1, -.25, -.7) * 2.2, -2.5, 2.8); dark = (.36, .27, .24) if b else (.62, .44, .38); c *= ((.84 if b else .92) + (.22 if b else .13) * tone)[:, None]; k2 = 1 - ease(ao, .05, .80); c = c * (1 - k2[:, None] * (1 - np.array(dark))); 
+        if s.arm: t = ease(v[:, 1], 1.6, -3.4)[:, None]; return c * (1 - t) + s.arm.color(v) * t
         d = np.linalg.norm(v[:, None] - near[0][None], axis=2); j = np.argsort(d, 1)[:, :5]; w = 1 / (np.take_along_axis(d, j, 1) + .25) ** 2; a = (near[1][j] * w[..., None]).sum(1) / w.sum(1, keepdims=True); t = ease(v[:, 1], 1.2, -2.6)[:, None]; return c * (1 - t) + a * t      # 손목은 팔의 색으로 이어진다
+
+def wrist(J, w, v, h, hi, la):      # 손목 위쪽은 팔뼈를 따라 부드럽게 휜다
+    if not h.arm: return J, w
+    J = J * 1; w = w * 1; m = v[:, 1] < 1.8; t = ease(v[m, 1], -4.2, 1.8); J[m] = [hi, la, hi, hi]; w[m] = np.c_[t, 1 - t, 0 * t, 0 * t]; return J, w
 
 # ---------- glb 읽고 쓰기 ----------
 T = {5126: '<f4', 5123: '<u2', 5121: 'u1', 5125: '<u4'}; CN = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
@@ -134,27 +163,29 @@ def main(src, dst):
     v = BV[j['images'][0]['bufferView']]; im = np.asarray(Image.open(io.BytesIO(bytes(bin_[v.get('byteOffset', 0):][:v['byteLength']]))).convert('RGB')); FR = {}
     for s in ('Left', 'Right'):
         x = 1 if s == 'Left' else -1; H, Fg = bind[nm.index(s + 'Hand')][:3, 3], bind[nm.index(s + 'Fingers')][:3, 3]; fd = (Fg - H) / np.linalg.norm(Fg - H); lat = v3(-x * .41, -.38, .83); lat -= fd * (lat @ fd); lat /= np.linalg.norm(lat); FR[s] = (H, np.stack([lat, fd, np.cross(lat, fd) * -x]))
+    ap = j['meshes'][0]['primitives'][0]; H, M = FR['Right']; J0 = get(ap['attributes']['JOINTS_0']); W0 = get(ap['attributes']['WEIGHTS_0']); ar = np.isin(J0[np.arange(len(J0)), W0.argmax(1)], [nm.index('Right' + k) for k in ('LowerArm', 'Hand', 'Fingers')]); T0 = get(ap['indices']).reshape(-1, 3); ARM = Arm((get(ap['attributes']['POSITION']) - H) @ M.T / U, T0[ar[T0].all(1)], get(ap['attributes']['TEXCOORD_0']), im)
     # 옛 손을 떼고, 팔 끝은 새 손목 안으로 오므린다
     for me in j['meshes']:
         p = me['primitives'][0]; a = p['attributes']; P = get(a['POSITION']); J = get(a['JOINTS_0']); W = get(a['WEIGHTS_0']); I = get(p['indices']).reshape(-1, 3); d = J[np.arange(len(J)), W.argmax(1)]; cut = np.zeros(len(P), bool)
         for s in FR:
             H, M = FR[s]; hd = np.isin(d, [nm.index(s + 'Hand'), nm.index(s + 'Fingers')]); cut |= hd; L = (P - H) @ M.T / U; fa = (d == nm.index(s + 'LowerArm')) & (L[:, 1] > -5) & (np.hypot(L[:, 0], L[:, 2]) < 9); y = np.minimum(L[:, 1], .8); c = np.stack([.85 - .145 * (y + 4.6), y, 0 * y], 1); r = L * 1.; r[:, 1] = y; q = c + (r - c) * np.where(L[:, 1] > -3.2, .52, .93)[:, None] * v3(1, 1, 1); P[fa] = ((q * U) @ M + H)[fa]
+            if s == 'Right': fa = (d == nm.index(s + 'LowerArm')) & (L[:, 1] > -9.5) & (np.hypot(L[:, 0], L[:, 2]) < 12); q = L * 1.; q[:, 1] = np.minimum(q[:, 1], -4); c = np.c_[np.interp(q[:, 1], ARM.y, ARM.C[:, 0]), q[:, 1], np.interp(q[:, 1], ARM.y, ARM.C[:, 1])]; P[fa] = (((c + (q - c) * .62) * U) @ M + H)[fa]
         I = I[cut[I].sum(1) < 1]; a['POSITION'] = add(P, 5126, 'VEC3', min=P.min(0).tolist(), max=P.max(0).tolist()); p['indices'] = add(I.reshape(-1, 1), 5125, 'SCALAR')
     IB = [m for m in ib]; Q = {k: [] for k in 'PNCJWI'}; O = {k: [] for k in 'PNJWI'}; nv = no = 0
     for s in ('Left', 'Right'):
-        h = Hand(s == 'Left'); H, M = FR[s]; hi = nm.index(s + 'Hand'); flip = np.linalg.det(M) < 0; hb = bind[hi]; hr = np.linalg.inv(hb); bones = [hi]; par = JN[hi]
+        h = Hand(s == 'Left'); h.arm = ARM if s == 'Right' else None; la = nm.index(s + 'LowerArm'); H, M = FR[s]; hi = nm.index(s + 'Hand'); flip = np.linalg.det(M) < 0; hb = bind[hi]; hr = np.linalg.inv(hb); bones = [hi]; par = JN[hi]
         for f, q in h.F.items():
             up, ub = par, hb
             for i in range(3):
                 m = hb.copy(); m[:3, 3] = q['J'][i] * U @ M + H; l = np.linalg.inv(ub) @ m; N.append({'name': f'{s}Hand{f}{i + 1}', 'translation': l[:3, 3].tolist()}); N[up].setdefault('children', []).append(len(N) - 1); up, ub = len(N) - 1, m; JN.append(up); bones.append(len(JN) - 1); IB.append(np.linalg.inv(m))
         L = (get(pr0['POSITION']) - H) @ M.T / U; near = (np.abs(L[:, 1] + 3.5) < 2.2) & (np.hypot(L[:, 0], L[:, 2]) < 6); uv = col0[near] % 1; pc = im[(uv[:, 1] * (im.shape[0] - 1)).astype(int), (uv[:, 0] * (im.shape[1] - 1)).astype(int)].astype(float); arm = np.median(pc, 0); pc = arm + (pc - arm) * .75; armv = (L[near], pc)
         for v, n, f, k in h.build():
-            ji, w = h.weights(v, k); c = np.clip(h.paint(v, n, k, arm, armv) / 255, 0, 1); c = np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); keep = v[f][:, :, 1].min(1) > -4.05; f = f[keep]
+            ji, w = h.weights(v, k); c = np.clip(h.paint(v, n, k, arm, armv) / 255, 0, 1); c = np.where(c < .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); keep = v[f][:, :, 1].min(1) > (ARM.Y0 if h.arm else -4.05); f = f[keep]
             if flip: f = f[:, ::-1]
-            jj = np.array(bones)[ji]; wp = lambda q: q * U @ M + H; Q['P'].append(wp(v)); Q['N'].append(n @ M); Q['C'].append(c); Q['J'].append(jj); Q['W'].append(w); Q['I'].append(f + nv); nv += len(v)
+            jj = np.array(bones)[ji]; jj, w = wrist(jj, w, v, h, hi, la); wp = lambda q: q * U @ M + H; Q['P'].append(wp(v)); Q['N'].append(n @ M); Q['C'].append(c); Q['J'].append(jj); Q['W'].append(w); Q['I'].append(f + nv); nv += len(v)
             print(s, k, len(v), len(f), arm)
         for v, n, f, k in h.build(True):
-            ji, w = h.weights(v, k); f = f[v[f][:, :, 1].min(1) > -2.4]; f = f if flip else f[:, ::-1]; O['P'].append((v + n * (.15 if k == 0 else .11)) * U @ M + H); O['N'].append(n @ M); O['J'].append(np.array(bones)[ji]); O['W'].append(w); O['I'].append(f + no); no += len(v)
+            ji, w = h.weights(v, k); f = f[v[f][:, :, 1].min(1) > (ARM.Y0 + 1.6 if h.arm else -2.4)]; jo, w = wrist(np.array(bones)[ji], w, v, h, hi, la); f = f if flip else f[:, ::-1]; O['P'].append((v + n * (.15 if k == 0 else .11)) * U @ M + H); O['N'].append(n @ M); O['J'].append(jo); O['W'].append(w); O['I'].append(f + no); no += len(v)
     sk['inverseBindMatrices'] = add(np.array(IB).transpose(0, 2, 1).reshape(-1, 16), 5126, 'MAT4'); MT = j['materials']; MT.append({'name': 'Hand_Mat', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': .7}}); line = next(i for i, m in enumerate(MT) if 'utline' in m['name']); par = next(q for q in N if any(N[c].get('mesh') == 0 for c in q.get('children', [])))
     for name, S, mat in (('Deity_Hands', Q, len(MT) - 1), ('Deity_Hands_Outline', O, line)):
         P = np.concatenate(S['P']); a = {'POSITION': add(P, 5126, 'VEC3', min=P.min(0).tolist(), max=P.max(0).tolist()), 'NORMAL': add(np.concatenate(S['N']), 5126, 'VEC3'), 'JOINTS_0': add(np.concatenate(S['J']), 5121, 'VEC4'), 'WEIGHTS_0': add(np.concatenate(S['W']), 5126, 'VEC4')}

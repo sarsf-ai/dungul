@@ -301,7 +301,7 @@ scene.fog = new THREE.Fog(0xb99a78, 26, 290);
 const duel = new THREE.Group(); scene.add(duel);
 const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 900); cam.layers.enable(1);      // 층 1: 물 반사에는 그리지 않는 것들
 
-let composer = null, bloomPass = null, fxPass = null, rpMain = null, rpVm = null, rpBf = null, fxOn = !MOBILE;
+let composer = null, dofPass = null, bloomPass = null, fxPass = null, rpMain = null, rpVm = null, rpBf = null, fxOn = !MOBILE;
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
@@ -311,9 +311,9 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 const FXShader = {   // 비네팅 + 필름 입자 + 가장자리 색번짐 + 따뜻한 색보정
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, vig: { value: 1 }, imp: { value: 0 }, impC: { value: 1.7 }, impA: { value: 1.78 }, blr: { value: 0 }, smr: { value: 0 }, ...SCREEN },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, vig: { value: 1 }, imp: { value: 0 }, impC: { value: 1.7 }, impA: { value: 1.78 }, blr: { value: 0 }, grd: { value: 0 }, smr: { value: 0 }, ...SCREEN },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float time; uniform float vig, imp, impC, impA, blr, smr;
+  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float time; uniform float vig, imp, impC, impA, blr, smr, grd;
     float ln(float a, float n, float s, float w){ float k = a * n, i = floor(k); float r = fract(sin(i * 91.7 + s) * 4375.5); return step(abs(fract(k) - .5), w * r) * step(.32, r); }      // 집중선
     ${SCREEN_HEAD}
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time) * 43758.5453); }
@@ -330,6 +330,7 @@ const FXShader = {   // 비네팅 + 필름 입자 + 가장자리 색번짐 + 따
       ${SCREEN_TAIL}
       col = mix(col, col * vec3(1.05,1.0,.92), .55);                 // 따뜻한 톤
       col = (col - .5) * 1.06 + .5; col = max(col, 0.0);             // 대비
+      if (grd > .001) { vec3 q = clamp(col, 0., 1.); float l = dot(q, vec3(.3, .59, .11)); q = mix(vec3(l), q, .84); q = mix(q * q * (3. - 2. * q), q * q, .42) * .97; q += vec3(-.010, .002, .020) * (1. - smoothstep(0., .45, l)); q *= 1. - smoothstep(.05, .50, d) * .38; col = mix(col, q, grd); }      // 컷신: 깊은 그늘, 덜 누런 빛
       col *= 1.0 - smoothstep(.12, .62, d) * .62 * vig;               // 비네팅
       col += (h(vUv * 1000.0) - .5) * .045;                           // 필름 입자
       if (imp > .5) {
@@ -341,14 +342,42 @@ const FXShader = {   // 비네팅 + 필름 입자 + 가장자리 색번짐 + 따
       gl_FragColor = vec4(col, 1.0);
     }`
 };
+/* 영화 렌즈: 컷신에서만 초점이 맞은 거리 밖을 흐린다. 조리개·화각·거리로 흐림 크기를 실제 렌즈처럼 셈한다 */
+const DofShader = {
+  uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, zf: { value: 3 }, A: { value: 0 }, asp: { value: 1.78 }, nr: { value: .1 }, fr: { value: 900 }, keep: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse, tDepth; uniform float zf, A, asp, nr, fr; uniform vec4 keep[2];
+    float vz(vec2 u){ float d = texture2D(tDepth, u).r; return nr * fr / (fr - d * (fr - nr)); }
+    float coc(vec2 u, float z){ float c = clamp(A * (1. / zf - 1. / z), -.0075, .020); for (int i = 0; i < 2; i++) if (keep[i].z > 0.) { vec2 q = (u - keep[i].xy) * vec2(asp, 1.); c *= smoothstep(keep[i].z * .55, keep[i].z, length(q)); } return c; }      // 양수 = 뒤, 음수 = 앞. keep = 불꽃처럼 깊이가 없는 것의 자리
+    void main(){
+      float z0 = vz(vUv), c0 = coc(vUv, z0), a0 = abs(c0); vec3 b = texture2D(tDiffuse, vUv).rgb, s; float w = 1. / (1. + 2. * max(0., dot(b, vec3(.33)) - .6)), mx = .020; s = min(b, vec3(12.)) * w;
+      float j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
+      for (int i = 0; i < 44; i++) { float f = float(i) + .5, r = sqrt(f / 44.) * mx, a = f * 2.39996 + j * .12; vec2 u = vUv + vec2(cos(a) / asp, sin(a)) * r; float z = vz(u), c = coc(u, z), k = abs(c);
+        if (z > z0 + .02 * z0 && c > 0.) k = min(k, a0 * 1.0);      // 뒤 배경이 초점 맞은 앞사람 위로 번지지 않는다
+        float q = smoothstep(r - .0016, r + .0008, k); vec3 t = min(texture2D(tDiffuse, u).rgb, vec3(12.)); q /= 1. + 2. * max(0., dot(t, vec3(.33)) - .6); s += t * q;      // 튀는 화소 하나가 점무늬로 번지지 않게 밝은 표본의 무게를 던다
+        w += q; }
+      gl_FragColor = vec4(s / w, 1.);
+    }`
+};
+const LENS = { zf: 3, s: null, n: 1.35, v: new THREE.Vector3(), p: new THREE.Vector3() };
+function lensStep(dt) {      // 장면이 바뀌면 바로, 한 장면 안에서는 부드럽게 초점을 옮긴다
+  if (!dofPass) return; const s = phase === 'cut' ? CUT.L[CUT.i] : phase === 'standoff' ? shotList[shotIdx] : null; fxPass.uniforms.grd.value = s ? s.grade ?? (saloon.visible ? .85 : KN.cut && thr.tg.visible ? .55 : 0) : saloon.visible ? .55 : throne.visible ? .35 : 0; dofPass.enabled = !!s && SET.q < 2 && s.lens !== 0; if (!dofPass.enabled) { LENS.s = null; return; }
+  const u = dofPass.uniforms, v = LENS.v, f = typeof s.focus === 'function' ? s.focus(phase === 'cut' ? CUT.t : shotT) : s.focus, z = typeof f === 'number' ? f : -v.copy(f || camLook).applyMatrix4(cam.matrixWorldInverse.copy(cam.matrixWorld).invert()).z, zf = Math.max(.12, z);
+  const jump = LENS.p.distanceTo(camBase) > .7; LENS.p.copy(camBase); if (jump || LENS.s !== s) { LENS.s = s; LENS.zf = zf; } else LENS.zf = 1 / (1 / LENS.zf + (1 / zf - 1 / LENS.zf) * Math.min(1, dt * 5));
+  const tn = Math.tan(cam.fov * Math.PI / 360); u.zf.value = LENS.zf; u.A.value = .012 / (4 * (s.lens || LENS.n) * tn * tn) * clamp(LENS.zf / 1.1, .3, 1); u.asp.value = cam.aspect; u.nr.value = cam.near; u.fr.value = cam.far;
+  const K = s.keep ? s.keep() : []; for (let i = 0; i < 2; i++) { const k = K[i], q = u.keep.value[i]; if (!k) { q.z = 0; continue; } v.copy(k[0]).applyMatrix4(cam.matrixWorldInverse); const d = -v.z; v.applyMatrix4(cam.projectionMatrix); q.set(v.x * .5 + .5, v.y * .5 + .5, d > 0 ? k[1] / (2 * d * tn) : 0, 0); }
+}
+/* 손에 든 카메라: 되풀이되지 않는 느린 떨림. 망원일수록 각도는 작게 */
+const wob = (t, s) => Math.sin(t * .73 + s) * .5 + Math.sin(t * 1.37 + s * 2.3) * .3 + Math.sin(t * 2.91 + s * 4.1) * .14 + Math.sin(t * 5.3 + s * 1.7) * .06;
 /* 임팩트 프레임 진행: 시계가 아니라 실제로 그려진 장면 수를 함께 세서, 컴퓨터가 잠깐 멈칫해도 하양 → 반전 → 복귀가 빠지지 않고 다 보인다 */
 const IMP = { k: 0, t: 0, n: 0, D: [0, .05, .06, .15] };
 function impStart(D, c) { IMP.k = 1; IMP.t = 0; IMP.n = 0; IMP.D = D; if (fxPass) fxPass.uniforms.impC.value = c; }
 function impStep(dt) { if (IMP.k) { if (IMP.n >= 3 && IMP.t >= IMP.D[IMP.k]) { IMP.k = IMP.k < 3 ? IMP.k + 1 : 0; IMP.t = 0; IMP.n = 0; } IMP.n++; IMP.t += Math.min(dt, .025); } if (fxPass) { fxPass.uniforms.imp.value = IMP.k; fxPass.uniforms.impA.value = innerWidth / innerHeight; } }
 function initFx() {
-  const w = innerWidth, h = innerHeight, rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+  const w = innerWidth, h = innerHeight, rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
   composer = new EffectComposer(renderer, rt); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
   rpMain = new RenderPass(scene, cam); composer.addPass(rpMain);
+  dofPass = new ShaderPass(DofShader); dofPass.enabled = false; { const rd = dofPass.render; dofPass.render = function (rr, wb, rb, ...a) { this.uniforms.tDepth.value = rb.depthTexture; rd.call(this, rr, wb, rb, ...a); this.uniforms.tDepth.value = null; }; } composer.addPass(dofPass);
   bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), .32, .6, .95); { const hp = bloomPass.materialHighPassFilter, a = hp.fragmentShader; hp.fragmentShader = a.replace(/vec4 texel = texture2D\( tDiffuse, vUv \);/, 'vec4 texel = texture2D( tDiffuse, vUv ); texel = vec4(min(max(texel.rgb, vec3(0.)), vec3(16.)), 1.); if (!(texel.r + texel.g + texel.b < 60.)) texel = vec4(0.);'); if (hp.fragmentShader === a) console.error('bloom patch'); hp.needsUpdate = true; }      // 튀는 화소 하나가 화면에 크게 번지는 것을 막는다
   composer.addPass(bloomPass);
   // 투사체와 1인칭 총은 햇빛 번짐(블룸) 뒤에 그려 또렷하게 보인다
@@ -925,7 +954,7 @@ function shotEnemyHand(t, d) {
   const k = t / d;
   for (const f of enemy.gunArm.hand.fingers) f.rotation.x = Math.sin(T * 9 + f.position.x * 50) * .1 + .18;
   setCam(enemy.localToWorld(new THREE.Vector3(lerp(-1.1, -.8, k), 1.15, 1.0)), enemy.localToWorld(new THREE.Vector3(-.28, .98, .04)), 26);
-  fill.position.copy(enemy.localToWorld(new THREE.Vector3(-1.2, 1.8, 1.8))); fill.intensity = 12;
+  fill.position.copy(enemy.localToWorld(new THREE.Vector3(-1.2, 1.8, 1.8))); fill.intensity = 3.5;
 }
 const _qx = new THREE.Quaternion(), _eu = new THREE.Euler();
 
@@ -2597,7 +2626,9 @@ function noteRead(on, torn) { if (!on && !thr.read) return; thr.read = on; $('no
 function* placeWarm() {
   for (const g of [...ghosts, aura.fire]) g.traverse(o => o.layers.set(1));                 // 계곡의 셰이더·텍스처를 미리 올려 둔다 → 처음 들어갈 때 끊기지 않게
   const v = [duel, slum, saloon, throne].map(g => g.visible), S = [scene.fog, scene.background, sunLight.visible, hemi.visible, fill.intensity, curCols, renderer.toneMappingExposure, cam.position.clone(), cam.quaternion.clone(), cam.fov];
+  if (dofPass) dofPass.enabled = true;
   setWorld('throne'); thr.v.mist.visible = true; thr.v.setDead(1); cam.position.set(VSTART.x, floorY(VSTART.x, VSTART.z) + 1.65, VSTART.z); cam.lookAt(0, 3, 0); cam.updateMatrixWorld(true); thr.v.shadowOnce(); thr.v.update(0, cam); if (KN.warm) KN.warm(true); thr.v.mistUp(cam); if (LK.fire) { LK.fire.set(VSTART.x, floorY(VSTART.x, VSTART.z - 5), VSTART.z - 5, 1); clawPose(1, .5, 0, true); LK.chain.begin(); LK.chain.line(V3(VSTART.x, 1, VSTART.z - 4), V3(VSTART.x, 2, VSTART.z - 4), 1, V3(0, 0, 0)); LK.chain.end(1); } const pw = VOW.w && player, ps = pw && [player.parent, player.position.clone(), player.visible]; if (pw) { VOW.w.g.visible = true; throne.add(player); player.visible = true; player.position.set(VSTART.x, floorY(VSTART.x, VSTART.z - 4), VSTART.z - 4); } yield; thr.v.mist.visible = false; if (pw) { VOW.w.g.visible = false; ps[0].add(player); player.position.copy(ps[1]); player.visible = ps[2]; } if (KN.warm) KN.warm(false); if (LK.fire) { LK.fire.off(); LK.chain.off(); clawPose(0, 0, 0, false); }
+  if (dofPass) dofPass.enabled = false;
   setWorld('saloon'); fill.intensity = 0; yield 'all'; hall.envFrom(renderer, scene); cam.position.set(1.6, 1.65, -8.3); cam.lookAt(-.6, 2, 4); cam.updateMatrixWorld(true); hall.shadowOnce(); hall.update(cam); yield;
   setWorld('hall'); hall.shadowOnce(); aura.g.visible = true; aura.fire.set(1); SKF.warm(true); VFX.warm(true); const bfOn = rpBf && rpBf.enabled; if (rpBf) rpBf.enabled = true; ghosts.forEach(g => { g.visible = true; g.mat.uniforms.op.value = 1; }); vmc.g.visible = true; if (rpVm) rpVm.enabled = true; gsm.warm(true); rifleVm(); if (RF.vm) { RF.vm.visible = true; RF.vm.position.set(0, -.1, -.6); RF.flash.visible = true; } cam.position.set(1, 1.7, -12.5); cam.lookAt(0, 1.2, -26); cam.updateMatrixWorld(true); hall.update(cam); yield; rpVm.enabled = false; vmc.g.visible = false; gsm.warm(false); gsm.clear(); if (RF.vm) { RF.vm.visible = false; RF.flash.visible = false; } aura.fire.set(0); SKF.warm(false); if (rpBf) rpBf.enabled = bfOn; VFX.warm(false); hallArena(false); hall.shadowOnce();
   { const e = [EN2.dust, EN2.pile, EN2.skull, EN2.hand, EN2.flame].filter(Boolean), pv = player.visible; e.forEach(o => o.visible = true); player.visible = true; mouthCig.visible = false; for (const w of ['duel', 'hall']) { setWorld(w); const hz = w === 'hall'; if (EN2.hand) EN2.hand.visible = EN2.flame.visible = hz; EN2.skull.position.set(0, .2, -15); if (EN2.hand) { EN2.hand.scale.setScalar(8); EN2.hand.position.set(0, 1, -20); } player.position.set(0, 0, -15); cam.position.set(1, 1.7, -10); cam.lookAt(0, 1, -20); cam.updateMatrixWorld(true); enemy.position.set(1, 0, -17); for (const v of new Set(Object.values(enemies))) v.visible = !hz; sunLight.shadow.needsUpdate = true; if (hz) hall.shadowOnce(); yield; } for (const v of new Set(Object.values(enemies))) v.visible = v === enemy; enemy.position.copy(EN); hallArena(false); hall.shadowOnce(); e.forEach(o => o.visible = false); player.visible = pv; player.position.copy(PL); }      // 엔딩 장면도 미리 올려 둔다
@@ -2685,8 +2716,8 @@ function lakeBirth(done) {
   const thud = v => { if (!AC) return; const t = AC.currentTime; noiseBurst(t, .16, 420, 90, .5 * v); bfTone(t, 92, 40, .16, .34 * v); }, breath = v => { if (!AC) return; const t = AC.currentTime; for (let i = 0; i < 9; i++) noiseBurst(t + i * .042 + rnd(0, .008), .05, 1500 - i * 70, 420, v * Math.sin((i + 1) / 10 * Math.PI)); }, step = v => { if (!AC) return; const t = AC.currentTime; noiseBurst(t, .08, 700, 130, .30 * v); bfTone(t, 115, 48, .09, .18 * v); };
   const up = (t0, cam_) => (t, k, dt) => { T = t0 + t; H.rise(T); for (const [s, v] of [[.2, .85], [1.1, .7], [2.0, .5], [2.9, .3]]) once('h' + s, T > s, () => sfxHeart(v)); once('b1', T > 1.7, () => breath(.10)); once('s1', T > 2.85, () => step(.6)); once('s2', T > 3.15, () => step(.5)); once('d', T > 4.3, () => { thud(1); breath(.08); }); once('s3', T > 5.65, () => step(.6)); once('s4', T > 5.9, () => step(.7)); once('s5', T > 7.38, () => step(1)); once('s6', T > 7.88, () => step(.9)); once('s7', T > 8.18, () => step(.8)); once('s8', T > 8.58, () => step(.8)); once('b2', T > 8.1, () => breath(.22)); cam_(t, k); thr.v.update(dt, cam); };
   cutPlay([
-    { d: 4.0, skip: 1, on() { setWorld('throne'); scene.fog = fogDawn; H.birth(B); V.dawn(true); thr.tg.visible = false; if (RF.lake) RF.lake.visible = false; if (thr.noteG) thr.noteG.visible = false; for (const id of ['dgHud', 'dgTitle']) $(id).classList.remove('on'); V.shadowOnce(); fadeTo(0, 1500); }, up: up(0, (t, k) => { const e = ease(k); setCam(at(4.9 - .5 * e, 1.25, 1.7 - .1 * e), at(-.1, .72, -.3), 38); }) },
-    { d: 6.9, skip: 1, up: up(4.0, (t, k) => { const e = ease(k); setCam(at(3.5 + .3 * e, .95 + .1 * e, .3 + .5 * e), at(-.05, .62 + .27 * ease(clamp((t - 1.0) / 2.4, 0, 1)), -.25), 45); once('f', t > 5.9, () => fadeTo(1, 900)); }) },
+    { d: 4.0, skip: 1, on() { setWorld('throne'); scene.fog = fogDawn; H.birth(B); V.dawn(true); thr.tg.visible = false; if (RF.lake) RF.lake.visible = false; if (thr.noteG) thr.noteG.visible = false; for (const id of ['dgHud', 'dgTitle']) $(id).classList.remove('on'); V.shadowOnce(); fadeTo(0, 1500); }, up: up(0, (t, k) => { const e = ease(k); if (t < 2.05) setCam(at(2.5 - .08 * t, .42, -1.9 + .05 * t), at(-.05, .52, -.75), 34); else setCam(at(4.1 - .05 * t, .80, .95), at(-.1, .78, -.35), 40); }) },
+    { d: 6.9, skip: 1, up: up(4.0, (t, k) => { const e = ease(k); setCam(at(3.5 + .3 * e, .95 + .1 * e, .3 + .5 * e), at(-.05, .62 + .27 * ease(clamp((t - 1.0) / 2.4, 0, 1)), -.25), 45); if (t > 4.1) setCam(at(2.35 - .05 * (t - 4.1), 1.30, -2.35), at(-.05, 1.42, -.72), 34); once('f', t > 5.9, () => fadeTo(1, 900)); }) },
   ], () => { H.set(0); V.dawn(false); thr.tg.visible = true; if (thr.noteG) thr.noteG.visible = true; cine(false); fadeTo(1, 1); done(); }); return true;
 }
 /* 던전에서의 1인칭 총: 화면 한가운데를 겨눈다 · 걷는 흔들림 · 탄창 갈기 · 거둔 심장을 쥔 왼손 */
@@ -2799,7 +2830,8 @@ function knightTalk() {
 function knightRise() {
   const seg = (t, a, b) => ease(clamp((t - a) / (b - a), 0, 1)), Y = DECK, y0 = KN.yaw, y1 = y0 + Math.atan2(Math.sin(Math.PI / 2 - y0), Math.cos(Math.PI / 2 - y0)); let s2 = 0; thr.hz = false; KN.cut = true; KN.x = KN.X0; KN.z = 0;
   cutPlay([
-    kCut(3.2, (t, k, dt) => { const u = seg(t, .75, 1.9); KN.yaw = lerp(y0, y1, seg(t, 0, .8)); KN.poseTo(t < .45 ? 'clutch' : 'raise', 4.5, dt, { cl: 1, bow: lerp(-.05, -.12, seg(t, .3, 1.2)), sw: u < .01 ? 0 : Math.max(.02, u), light: 1 - seg(t, 1.9, 3.0) }); if (t > .75 && !s2) { s2 = 1; KSND.draw(); } if (t > 1.75 && s2 < 2) { s2 = 2; flash(.3, 420); KN.sword.getWorldPosition(_k1); for (const v of [.3, .8, 1.3]) bfSparks(_k2.copy(_k1).setY(_k1.y - v), 14, .5, 0x9dff6a); KSND.whoosh(.7); } setCam(V3(2.55 - .15 * k, Y + .95 + .15 * k, .85), V3(-.30, Y + 1.62, -.42), 50); }, { on() { bfBuild(); if (AC) musicGain.gain.setTargetAtTime(0, AC.currentTime, .2); } }),
+    kCut(3.9, (t, k, dt) => { const u = seg(t, 1.35, 2.5); KN.yaw = lerp(y0, y1, seg(t, 0, .8)); KN.poseTo(t < 1.05 ? 'clutch' : 'raise', 4.5, dt, { cl: 1, bow: lerp(.10, -.12, seg(t, .3, 1.1)), sw: u < .01 ? 0 : Math.max(.02, u), light: 1 - seg(t, 2.5, 3.6) }); if (t > 1.35 && !s2) { s2 = 1; KSND.draw(); } if (t > 2.35 && s2 < 2) { s2 = 2; flash(.3, 420); KN.sword.getWorldPosition(_k1); for (const v of [.3, .8, 1.3]) bfSparks(_k2.copy(_k1).setY(_k1.y - v), 14, .5, 0x9dff6a); KSND.whoosh(.7); } KN.wp('Head', _k1);      // 고개를 드는 얼굴 → 바닥에서 솟는 검 → 온몸
+      if (t < 1.25) setCam(V3(_k1.x + 1.35 - .10 * t, Y + 1.62, .42), V3(_k1.x, Y + 1.74, .02), 34); else if (t < 2.45) setCam(V3(KN.x + 2.0, Y + .24, .95 - .06 * t), V3(KN.x - .1, Y + 1.42, -.30), 50); else setCam(V3(2.55 - .06 * t, Y + 1.02 + .04 * t, .85), V3(-.30, Y + 1.62, -.42), 48); }, { on() { bfBuild(); if (AC) musicGain.gain.setTargetAtTime(0, AC.currentTime, .2); } }),
     kCut(1.4, (t, k, dt) => { KN.yaw = Math.PI / 2; KN.poseTo('hover', 6, dt, { sw: 1, light: 0, bow: 0, cl: 1 }); const e = ease(k); setCam(V3(lerp(2.4, KN.PX, e), Y + lerp(1.1, 1.65, e), lerp(.85, 0, e)), V3(-.35, Y + lerp(1.62, 1.36, e), lerp(-.42, 0, e)), lerp(50, 52, e)); })
   ], lakeFight);
 }
@@ -2813,7 +2845,7 @@ function knightKill() {          // 종소리에 맞춘 한 발: 총알이 가�
   setTimeout(() => {
     lakeOff(); KN.cut = true; QD.slowT = Math.max(QD.slowT, .55); if (AC) musicGain.gain.setTargetAtTime(0, AC.currentTime, .3); cutPlay([
       kCut(2.5, (t, k, dt) => { if (!n) { n = 1; KN.letGo(); } KN.x = X - .45 * seg(t, 0, .9); KN.poseTo('hurt', 9, dt, { cl: seg(t, .5, 1.3), bow: -.35 * (1 - seg(t, .6, 1.5)), light: 0, heart: 1.8 - .6 * k }); KN.dropStep(dt); setCam(V3(X + .55, Y + 1.25, 2.35 - .1 * k), V3(X - .55, Y + 1.28, -.15), 44); }),
-      kCut(3.0, (t, k, dt) => { KN.poseTo('kneel', 3.2, dt, { kn: seg(t, .1, 1.0), bow: .55 * seg(t, .5, 1.8), cl: 1, heart: 1.2 * (1 - seg(t, 1.4, 2.8)) }); KN.dropStep(dt); if (t > .85 && !m) { m = 1; footThud(1.1); if (AC) bfTone(AC.currentTime, 74, 32, .5, .7); VFX.smoke(V3(KN.x, Y + .06, 0), .6, 0xb8ae98, 1.6, .35); } if (t > 1.7 && m < 2) { m = 2; sfxHeart(.7); } setCam(V3(KN.x + 2.85 - .25 * k, Y + .86, .76), V3(KN.x, Y + 1.10, 0), 40); }),
+      kCut(3.0, (t, k, dt) => { KN.poseTo('kneel', 3.2, dt, { kn: seg(t, .1, 1.0), bow: .55 * seg(t, .5, 1.8), cl: 1, heart: 1.2 * (1 - seg(t, 1.4, 2.8)) }); KN.dropStep(dt); if (t > .85 && !m) { m = 1; footThud(1.1); if (AC) bfTone(AC.currentTime, 74, 32, .5, .7); VFX.smoke(V3(KN.x, Y + .06, 0), .6, 0xb8ae98, 1.6, .35); } if (t > 1.7 && m < 2) { m = 2; sfxHeart(.7); } if (t < 1.55) setCam(V3(KN.x + 2.75 - .08 * t, Y + .52, .95), V3(KN.x, Y + 1.12, 0), 42); else { KN.wp('Head', _k1); setCam(V3(_k1.x + 1.20 - .05 * t, Y + .94, .62), V3(_k1.x - .05, lerp(_k1.y, Y + 1.2, .45), .02), 36); } }),
       ...(VOW.on && VOW.w && DG.pris ? vowCuts() : [
       kCut(5.2, (t, k, dt) => { KN.poseTo('kneel', 3, dt, { kn: 1, bow: .55, cl: 1, heart: 0 }); KN.dropStep(dt); KN.dust(t, 2.7, innerHeight * renderer.getPixelRatio() * 1.4); if (!w) { w = 1; if (AC) { const a = AC.currentTime; noiseBurst(a, 3.6, 2600, 5200, .10); noiseBurst(a + .6, 3.0, 900, 1900, .10); } } setCam(V3(KN.x + 2.60 + .3 * k, Y + .86 + .41 * k, .76 + .16 * k), V3(KN.x + .2 * k, Y + 1.10 + .55 * k, 0), 40 + 4 * k); if (t > 4.3 && w < 2) { w = 2; whiteFlash(1); } }),
       ...freeCuts()])
@@ -3016,14 +3048,16 @@ function blueFlash(a, ms) { soul.t = 0; soul.life = ms / 1000; soul.a = a; }
 function startWager() {
   const bp = bartender.position, a = V3(bp.x + 3.2, 1.98, bp.z + .7), la = V3(bp.x, 1.62, bp.z), b = V3(bp.x + 2.5, 1.98, bp.z + .42), lb = V3(bp.x, 1.82, bp.z), eye = cam.position.clone(), look = eye.clone().add(lookDir(roam.yaw, roam.pitch).multiplyScalar(3));
   const g0 = V3(-7.32, 1.60, bp.z - .30), g1 = V3(-6.72, 1.256, bp.z - .36);
-  roam.x = a.x; roam.z = a.z; vmc.g.visible = true; vmc.cig.visible = true; vmc.key.visible = vmc.wipe.visible = false; let ck = false;
+  roam.x = a.x; roam.z = a.z; vmc.g.visible = true; vmc.cig.visible = true; vmc.key.visible = vmc.wipe.visible = false; let ck = false; const hd = new THREE.Box3().setFromObject(bartender.bt.head).getCenter(V3(0, 0, 0)), hy = hd.y, _wf = V3(0, 0, 0), said = '한 판 남았어. 내 목숨과 미래. 그리고 네 가게.';
   const cigIn = t => { const k = ease(clamp(t / .9, 0, 1)); vmc.g.position.set(0, -.12 * (1 - k) + Math.sin(T * 1.3) * .0012, 0); };
   cutPlay([
     { d: 1.5, up(t, k) { cigIn(t); const e = ease(k); setCam(eye.clone().lerp(a, e), look.clone().lerp(la, e), lerp(70, 40, e)); }, off() { saloon.worldToLocal(bartender.glass.getWorldPosition(g0)); bartender.glass.visible = false; wGlass.visible = true; } },
-    { d: 3.4, who: SKULL, txt: '다 끝났나?', up(t, k) { cigIn(9); setCam(a, la.clone().lerp(lb, .3 * k), lerp(40, 38, k)); const e = ease(clamp(t / .75, 0, 1)); wGlass.position.lerpVectors(g0, g1, e); wGlass.position.y += Math.sin(e * Math.PI) * .05; if (t > .72 && !ck) { ck = true; sfxClinkGlass(); } } },
-    { d: 5.2, txt: '한 판 남았어. 내 목숨과 미래. 그리고 네 가게.', up(t, k) { cigIn(9); vmc.g.position.y -= .0022 * Math.abs(Math.sin(t * 7)) * (t < 3.9 ? 1 : 0); setCam(a.clone().lerp(b, ease(k)), la.clone().lerp(lb, .3 + .7 * ease(k)), lerp(38, 31, k)); } },
-    { d: 1.3, up(t) { cigIn(9); setCam(b, lb, 31); bartender.bt.head.rotation.x = .1 + Math.sin(t * 17) * .07 * Math.exp(-t * .7); if (t < .1 && !this.s) { this.s = 1; sfxSkullLaugh(.5); } } },      // 피식
-    { d: 3.2, who: SKULL, txt: '좋아, 받아주마.', on() { bartender.bt.nod = 1; }, up(t, k) { cigIn(9); setCam(b, lb, lerp(31, 28, k)); } },
+    // 술잔이 카메라 앞으로 미끄러져 멎고, 초점이 뒤의 해골로 넘어간다
+    { d: 3.4, who: SKULL, txt: '다 끝났나?', on() { vmc.g.visible = false; }, focus: t => t < 1.5 ? wGlass.getWorldPosition(_wf) : _wf.copy(hd), up(t, k) { const e = ease(clamp(t / .75, 0, 1)); wGlass.position.lerpVectors(g0, g1, e); wGlass.position.y += Math.sin(e * Math.PI) * .05; if (t > .72 && !ck) { ck = true; sfxClinkGlass(); } setCam(V3(g1.x + .74 - .05 * k, g1.y + .06, g1.z - .20), V3(lerp(g1.x, hd.x, .55), lerp(g1.y, hy, .52), lerp(g1.z, hd.z, .55) + .04), 46); } },
+    { d: 2.5, txt: said, on() { vmc.g.visible = true; }, focus: hd, up(t, k) { cigIn(9); vmc.g.position.y -= .0022 * Math.abs(Math.sin(t * 7)); setCam(a.clone().lerp(b, .35 * k), la.clone().lerp(lb, .5 + .5 * k), lerp(36, 33, k)); } },
+    { d: 2.9, txt: said, on() { vmc.g.visible = false; }, focus: hd, up(t, k) { setCam(V3(hd.x + 1.15 - .16 * k, hy - .16, hd.z - .62 + .05 * k), V3(hd.x, hy - .06, hd.z + .10), 30); } },
+    { d: 1.4, focus: hd, up(t) { setCam(V3(hd.x + .92, hy - .05, hd.z + .36), V3(hd.x, hy - .03, hd.z - .05), 30); bartender.bt.head.rotation.x = .1 + Math.sin(t * 17) * .07 * Math.exp(-t * .7); if (t < .1 && !this.s) { this.s = 1; sfxSkullLaugh(.5); } } },      // 피식
+    { d: 3.4, who: SKULL, txt: '좋아, 받아주마.', on() { bartender.bt.nod = 1; vmc.g.visible = true; }, focus: hd, up(t, k) { cigIn(9); setCam(b.clone().lerp(V3(hd.x + 1.55, hy - .02, hd.z + .24), ease(k)), lb.clone().lerp(V3(hd.x, hy - .07, hd.z), ease(k)), lerp(31, 28, k)); } },
   ], () => { fadeTo(1, 800); salMusic(0, .6); setTimeout(() => { wGlass.visible = false; bartender.glass.visible = true; vmc.g.visible = false; wager = false; hiddenFight = true; round = MAX_ROUND; quickMode = true; startStandoff(); }, 950); });
 }
 function sfxSkullLaugh(v) {              // 해골 웃음: 이빨이 달그락거리는 소리
@@ -3152,7 +3186,7 @@ function startDust() {
     { d: 4.6, on() { fadeTo(0, 700); pose(0); setCam(cA, V3(P.x, 1.15, P.z), 36); }, up(t) { pose(t); shadow(); headAt(lk); const e = seg(t, 1.2, 4.3); faceCam(t, cA.clone().lerp(cB, e), V3(P.x, lerp(1.15, .34, seg(t, 1.3, 4.1)), lerp(P.z, P.z - .72, seg(t, 3.2, 4.2))), 36, 15);
         if (t > 1.8 && !n1) { n1 = 1; footThud(.9); if (AC) bfTone(AC.currentTime, 90, 45, .25, .5); camBase.y -= .02; VFX.smoke(V3(P.x, .06, P.z), .5, 0x8a7860, 1.2, .35); }
         if (t > 3.95 && !n2) { n2 = 1; footThud(1.2); if (AC) bfTone(AC.currentTime, 74, 32, .5, .8); for (const z of [-.5, -1.05]) VFX.smoke(V3(P.x + rnd(-.2, .2), .07, P.z + z), .75, 0x8a7860, 1.7, .42); } } },
-    { d: 1.1, up(t) { pose(4.6 + t); setCam(cB, V3(P.x, .34, P.z - .72), 36); }, off() { pose(6); headAt(h1, .775); player.getWorldQuaternion(qs); qe.setFromEuler(new THREE.Euler(-.10, lookYaw + .16, .20, 'YXZ')); dust.bake(player, BODY); dust.u.D.value = D; dust.u.wind.value.copy(wind); dust.u.lit.value = inHall ? .85 : 1.25; dust.u.px.value = innerHeight * renderer.getPixelRatio() * 1.75; dust.u.t.value = 0; dust.visible = true; EN2.pile.visible = true; EN2.pile.position.set(P.x, .016, P.z - .55); EN2.pile.u.sk.value.set(sEnd.x - P.x, sEnd.z - (P.z - .55)); EN2.pile.u.lit.value = inHall ? .8 : 1.15; sk.visible = false; sk.position.copy(h1); sk.quaternion.copy(qs); } },
+    { d: 1.1, up(t) { pose(4.6 + t); shadow(); setCam(cB, V3(P.x, .34, P.z - .72), 36); }, off() { pose(6); headAt(h1, .775); player.getWorldQuaternion(qs); qe.setFromEuler(new THREE.Euler(-.10, lookYaw + .16, .20, 'YXZ')); dust.bake(player, BODY); dust.u.D.value = D; dust.u.wind.value.copy(wind); dust.u.lit.value = inHall ? .85 : 1.25; dust.u.px.value = innerHeight * renderer.getPixelRatio() * 1.75; dust.u.t.value = 0; dust.visible = true; EN2.pile.visible = true; EN2.pile.position.set(P.x, .016, P.z - .55); EN2.pile.u.sk.value.set(sEnd.x - P.x, sEnd.z - (P.z - .55)); EN2.pile.u.lit.value = inHall ? .8 : 1.15; sk.visible = false; sk.position.copy(h1); sk.quaternion.copy(qs); } },
     { d: D + .9, on() { if (AC) { const t = AC.currentTime; noiseBurst(t, D, 900, 2600, .13); bfTone(t, 58, 40, D, .16, 'triangle'); } }, up(t, k) { grind(t); from = cB.clone().lerp(cC, .28 * ease(k)); setCam(from, V3(P.x, .34, P.z - .72).lerp(sEnd, .62 * ease(k)), 36); }, off() { player.visible = false; } },
     { d: 10.5, up(t, k) { grind(D + .9 + t); const e = ease(Math.min(1, t / 9)); const l0 = V3(P.x, .34, P.z - .72).lerp(sEnd, .62); setCam(cB.clone().lerp(cC, lerp(.28, 1, e)), l0.lerp(sEnd, Math.min(1, e * 1.25)), lerp(36, 27, e)); if (t > 8.6 && !this.f) { this.f = 1; fadeTo(1, 1800); } } },
   ], () => { player.holster.visible = true; showEnding('hedĕra', '— 배드 엔딩 —'); });
@@ -3166,17 +3200,18 @@ function bossDefeat(kind) {
   const hold = (t, k0) => { const g = vmc.key, k = ease(clamp(t / .35, 0, 1)); g.position.set(.105, lerp(-.2, -.075, k0 ? 1 : k) + Math.sin(T * 1.4) * .0015, -.40); };
   const setKey = () => { const g = vmc.key; keyPose(g); };
   cutPlay([
-    { d: 1.9, up(t, k) { setCam(e0, l0, lerp(f0, f0 * .8, ease(k))); enemy.rotation.x = -.16 * ease(clamp(t / .4, 0, 1)); enemy.position.z = E.z - .28 * ease(clamp(t / .5, 0, 1)); } },
+    { d: 1.9, focus: chest, up(t, k) { if (t < .22) setCam(e0, l0, f0); else { const q = enemy.position; setCam(V3(q.x + .95 - .12 * k, 1.80, E.z + 2.5 - .25 * k), V3(q.x - .05, 1.70, E.z), 34); } enemy.rotation.x = -.16 * ease(clamp(t / .4, 0, 1)); enemy.position.z = E.z - .28 * ease(clamp(t / .5, 0, 1)); } },
     { d: 1.0, on() { fadeTo(1, 450); aura.on = false; } , off() { SKF.scene('door'); SKF.finOff(); enemy.reset(); enemy.position.copy(E); enemy.rotation.x = 0; clearBlood(); qdReset(); aura.k = 0; fadeTo(0, 900); salMusic(.3, 2.5); if (AC) musicGain.gain.setTargetAtTime(0, AC.currentTime, .5); } },
-    { d: 1.4, up: camMove(V3(md.x + .2, 1.66, md.z + .3), mdl, md, mdl, 33, 32) },
-    { d: 3.2, who: SKULL, txt: '깔끔하게 졌군.', up: camMove(md, mdl, V3(md.x - .06, 1.62, md.z - .15), mdl, 32, 31) },
-    { d: 1.75, on() { vmc.g.visible = true; vmc.g.position.set(0, 0, 0); vmc.cig.visible = vmc.wipe.visible = false; vmc.key.visible = false; setKey(); }, up(t) { setCam(eye, V3(E.x, 1.42, E.z), 40); const u = t / .8; enemy.throwU = u < 1 ? { side: 'Right', u } : null; bfHand('Right', ha); const f = clamp((t - .46) / .92, 0, 1);
+    { d: 1.8, focus: chest, up: camMove(V3(E.x - .85, .36, E.z + 4.0), V3(E.x + .1, 1.10, E.z), V3(E.x - .75, .40, E.z + 3.6), V3(E.x + .06, 1.16, E.z), 34, 34) },
+    { d: 3.2, who: SKULL, txt: '깔끔하게 졌군.', focus: chest, up: camMove(V3(E.x + .48, 1.60, E.z + 1.75), V3(E.x, 1.62, E.z), V3(E.x + .40, 1.61, E.z + 1.5), V3(E.x, 1.64, E.z), 32, 30) },
+    { d: 1.75, on() { vmc.g.visible = true; vmc.g.position.set(0, 0, 0); vmc.cig.visible = vmc.wipe.visible = false; vmc.key.visible = false; setKey(); }, focus: chest, up(t) { setCam(eye, V3(E.x, 1.42, E.z), lerp(24, 40, ease(clamp((t - .4) / .85, 0, 1)))); const u = t / .8; enemy.throwU = u < 1 ? { side: 'Right', u } : null; bfHand('Right', ha); const f = clamp((t - .46) / .92, 0, 1);
         if (f <= 0) { tossKey.visible = t > .12; tossKey.position.copy(ha); } else if (f < 1) { if (!this.p) { this.p = ha.clone(); sfxThrow(); } tossKey.visible = true; tossKey.position.lerpVectors(this.p, kEnd, f); tossKey.position.y += Math.sin(f * Math.PI) * .75; tossKey.rotation.set(t * 15, t * 4, t * 9); if (Math.random() < .3) bfSparks(tossKey.position, 1, .06, 0xffe0a0); }
         if (f >= 1) { if (!caught) { caught = true; tossKey.visible = false; vmc.key.visible = true; sfxLeather(); sfxClick(.9); if (AC) bfTone(AC.currentTime, 3100, 2900, .35, .1, 'triangle'); } hold(t - 1.38); } }, off() { enemy.throwU = null; tossKey.visible = false; vmc.key.visible = true; } },
-    { d: 3.6, who: SKULL, txt: '나중에 술 한번 먹으러 오지.', up(t, k) { hold(0, 1); vmc.key.position.y -= .30 * ease(clamp(t / .6, 0, 1)); setCam(eye, V3(E.x, 1.42, E.z), lerp(40, 33, ease(k))); } },
-    { d: 3.0, txt: '외상은 안 돼.', up(t, k) { const q = ease(clamp(t / .5, 0, 1)); hold(0, 1); vmc.key.position.y -= .30 * (1 - q); vmc.key.position.y += Math.sin(clamp((t - .7) / .5, 0, 1) * Math.PI) * .018; setCam(eye, V3(E.x + .05 * q, 1.42 - .05 * q, E.z), lerp(33, 38, q)); if (t > 1.15 && !this.c) { this.c = 1; sfxClick(.6); } } },
-    { d: 6.0, on() { sfxSkullLaugh(1); enemy.npc = N; vmc.key.visible = false; }, up(t, k, dt) {       // 웃으며 돌아서서 문밖으로
-        setCam(eye.clone().add(V3(0, 0, -1.2 * ease(k))), V3(E.x, 1.4, E.z - 1), lerp(36, 31, ease(k))); if (t < 1.1) { enemy.position.y = Math.abs(Math.sin(t * 15)) * .018; return; } enemy.position.y = 0;
+    { d: 3.4, who: SKULL, txt: '나중에 술 한번 먹으러 오지.', focus: chest, on() { vmc.g.visible = false; }, up: camMove(V3(E.x - .62, 1.52, E.z + 1.95), V3(E.x + .04, 1.56, E.z), V3(E.x - .55, 1.54, E.z + 1.7), V3(E.x + .04, 1.58, E.z), 32, 31) },
+    { d: 1.7, txt: '외상은 안 돼.', on() { player.visible = true; soloGun(false); holsterPlayer(); mouthCig.visible = true; }, off() { player.visible = false; mouthCig.visible = false; }, focus: V3(PL.x, 1.62, PL.z), up: camMove(V3(PL.x + .62, 1.58, PL.z - 1.45), V3(PL.x, 1.62, PL.z), V3(PL.x + .57, 1.59, PL.z - 1.36), V3(PL.x, 1.62, PL.z), 31, 30) },
+    { d: 1.9, txt: '외상은 안 돼.', focus: chest, on() { vmc.g.visible = true; }, up(t, k) { const q = ease(clamp(t / .4, 0, 1)); hold(0, 1); vmc.key.position.y -= .30 * (1 - q); vmc.key.position.y += Math.sin(clamp((t - .5) / .5, 0, 1) * Math.PI) * .018; setCam(eye, V3(E.x + .05 * q, 1.42 - .05 * q, E.z), lerp(33, 36, q)); if (t > .85 && !this.c) { this.c = 1; sfxClick(.6); } } },
+    { d: 6.4, focus: () => chest.set(enemy.position.x, 1.4, enemy.position.z), on() { sfxSkullLaugh(1); enemy.npc = N; vmc.key.visible = false; }, up(t, k, dt) {       // 웃으며 돌아서서 문밖으로: 가까이서 웃음을 보고, 낮은 자리에서 등을 보낸다
+        if (t < 1.35) setCam(V3(E.x + .42, 1.56, E.z + 1.45), V3(E.x, 1.66, E.z), 30); else { const q = (t - 1.35) / 5; setCam(V3(E.x - .7 + .1 * q, .34, E.z + 3.9 - .35 * q), V3(E.x + .05, 1.18, E.z - 1), 38); } if (t < 1.1) { enemy.position.y = Math.abs(Math.sin(t * 15)) * .018; return; } enemy.position.y = 0;
         const tn = ease(clamp((t - 1.1) / .9, 0, 1)); enemy.rotation.y = ENY + Math.PI * tn; if (t > 1.7) { N.moving = true; N.ph += dt * 6.4; enemy.position.z -= dt * 1.15 * clamp((t - 1.7) / .4, 0, 1); if (N.ph - foot.p > Math.PI) { foot.p = N.ph; if (AC) noiseBurst(AC.currentTime, .07, 700, 160, .3); } }
         const dz = E.z - 1.8 - enemy.position.z; if (dz > -.7) { wt += dt; if (!foot.d) { foot.d = 1; sfxLeather(); } doorPush(wt, .5, 1.1); } }, off() { fadeTo(1, 900); } },
     { d: 1.2, off() { delete enemy.npc; enemy.position.copy(E); hiddenFight = false; setWorld('saloon'); bartender.visible = false; hall.swing(0, 0); hall.shadowOnce(); player.visible = false; vmc.wipe.visible = true; vmc.g.visible = true; vmc.key.visible = false; fadeTo(0, 1800); if (AC) SM.g && salMusic(.4, 1.5); } },
@@ -3258,11 +3293,11 @@ function tick(now) {
   cam.position.copy(camBase); cam.position.x += Math.sin(T * 1.1) * hh; cam.position.y += Math.cos(T * 1.7) * hh;
   const lk = tmp.copy(camLook);
   if (phase === 'aim') { lk.x += Math.sin(T * 1.9) * .01; }
-  cam.lookAt(lk); if (phase === 'aim' || phase === 'win' || phase === 'dungeon' || phase === 'lake') { const f = cam.fov * Math.PI / 180; cam.rotateX(CRC.a[0] * f); cam.rotateZ(CRC.a[1] * f * .35); } if (phase === 'dungeon' && impPunch > 0) { cam.fov -= impPunch * impPunch * 7; cam.updateProjectionMatrix(); } bfFxUpdate(dt); VT.value = T % 1000; VFX.update(dt); screenFx(rdt); if (BF.on) bfBadges();
+  cam.lookAt(lk); if (phase === 'cut' || phase === 'standoff') { const s = phase === 'cut' ? CUT.L[CUT.i] : null, a = (s && s.hand !== undefined ? s.hand : 1) * cam.fov * .000125; if (a) { cam.rotateY(wob(T, 1.3) * a); cam.rotateX(wob(T, 7.9) * a * .8); cam.rotateZ(wob(T * .8, 4.2) * a * .35); } } if (phase === 'aim' || phase === 'win' || phase === 'dungeon' || phase === 'lake') { const f = cam.fov * Math.PI / 180; cam.rotateX(CRC.a[0] * f); cam.rotateZ(CRC.a[1] * f * .35); } if (phase === 'dungeon' && impPunch > 0) { cam.fov -= impPunch * impPunch * 7; cam.updateProjectionMatrix(); } bfFxUpdate(dt); VT.value = T % 1000; VFX.update(dt); screenFx(rdt); if (BF.on) bfBadges();
   if (phase === 'cut' && slum.visible) { updateCivs(dt); updateNpcs(dt); }      // 컷신 중에도 주민은 살아 움직인다
   sky.position.copy(cam.position); updateSmokeRig(dt); if (rig.visible) { rig.position.copy(cam.position); rig.quaternion.copy(cam.quaternion); }
   updateRig(player); updateRig(enemy);
-  if (fxOn && composer) { rpVm.enabled = vm.on; rpBf.enabled = BF.on || (phase === 'cut' && (inHall || KN.cut)); fxPass.uniforms.time.value = (T % 10) + .01; impStep(rdt); composer.render(dt); }
+  if (fxOn && composer) { rpVm.enabled = vm.on; rpBf.enabled = BF.on || (phase === 'cut' && (inHall || KN.cut)); fxPass.uniforms.time.value = (T % 10) + .01; impStep(rdt); lensStep(rdt); composer.render(dt); }
   else { renderer.render(scene, cam); if (BF.on) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(bfScene, cam); renderer.autoClear = true; } if (vm.on) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); renderer.autoClear = true; } }
 }
 requestAnimationFrame(tick);
@@ -3274,12 +3309,12 @@ for (const t of ['keydown', 'keyup', 'mousedown', 'mouseup', 'mousemove', 'click
 const glLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 initFx();
 /* 불러오기: 파일(실제로 읽은 용량) 45 + 조립 7 + 셰이더(실제로 끝난 개수) 48 = 100 */
-const FILE_MB = {kp: 28.95, db: 20.18, tw: 7.02, dt: 6.29, bd: 3.23, fa: 2.75, hr: 4.3, j: 14.21, d: 4.4, r: 24.04, m: 6.6, k: 6.86, h: 34.46, g: 3.27, p: 4.0, q: 9.75, t: 3.11, y: 5.31, z: 1.55, w: 7.83, o: 6.31, l: 38.99, c: 0.38, x: 30.55, b: 0.83, e: 9.44, dm: 2.56}, FILE_ALL = Object.values(FILE_MB).reduce((a, b) => a + b, 0), prog = {};
+const FILE_MB = {kp: 28.95, db: 20.18, tw: 7.02, dt: 6.29, bd: 3.23, fa: 2.75, hr: 4.3, j: 14.21, d: 4.4, r: 24.04, m: 6.6, k: 6.86, h: 34.46, g: 3.27, p: 4.0, q: 9.75, t: 3.11, y: 5.31, z: 1.55, w: 7.83, o: 6.31, l: 38.99, c: 0.38, x: 30.55, b: 0.83, e: 10.70, dm: 2.56}, FILE_ALL = Object.values(FILE_MB).reduce((a, b) => a + b, 0), prog = {};
 const showProg = () => { let f = 0; for (const k in FILE_MB) f += FILE_MB[k] * Math.min(1, prog[k] || 0); LOAD.p = Math.max(LOAD.p, f / FILE_ALL * 45 + LOAD.b * 7 + LOAD.s * 48); $('loadmsg').textContent = '불 러 오 는 중 … ' + clamp(Math.floor(LOAD.p), 1, LOAD.end ? 100 : 99) + '%'; };
 const breathe = () => new Promise(r => { const c = new MessageChannel(); requestAnimationFrame(() => 0); c.port1.onmessage = () => setTimeout(r, 0); c.port2.postMessage(0); });
 const built = async k => { LOAD.b = k; showProg(); await breathe(); };
 /* 장면에 쓰이는 셰이더를 한꺼번에 맡겨 두고(그래픽 드라이버가 여러 코어로 나눠 만든다) 끝난 개수를 세며 기다린다. 기다리지 않고 그리면 화면이 통째로 멈춘다 */
-const _wf = new THREE.Frustum(), _wm = new THREE.Matrix4(), PROG_ALL = 424;
+const _wf = new THREE.Frustum(), _wm = new THREE.Matrix4(), PROG_ALL = 425;
 async function shadersReady(all) {
   const rt = renderer.getRenderTarget(), L = composer ? composer.passes.filter(p => p.enabled && p.scene && p.camera && p.scene.isScene) : [{ scene, camera: cam }]; if (composer) renderer.setRenderTarget(composer.readBuffer);
   for (const { scene: sc, camera: c } of L) {
