@@ -79,7 +79,7 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 - 연기·불꽃 그림: C++ `tools/fxgen.cpp`가 구워낸 `fx/*.png`
 - 실린더 도는 소리(sfx/spin.mp3): Pixabay, freesound_community "revolver-spin" (사용자 제공)
 - 칼날 소리(sfx/blade.mp3): Pixabay, floraphonic "Metal Blade Slice 61" (사용자 제공)
-- 총소리/라이터 소리: Pixabay (Pixabay Content License)
+- 총소리(flutie8211)·담배와 라이터(freesound_community)·숨소리·까마귀·피격·소총 발사와 장전: Pixabay (Pixabay Content License)
 - 빈민가·주점·짐마차·NPC·바텐더는 코드로 직접 생성, 주인공·리볼버·비석은 직접 제작한 모델
 
 ## 추가 에셋 출처
@@ -136,5 +136,11 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 | Gunslinger | lautarosoumoulou | https://sketchfab.com/3d-models/gunslinger-7662070201db477fb3c5e3075e44e904 |
 | Horse | MAXDESIGN-3D | https://sketchfab.com/3d-models/horse-6d0f9c1ce82f41048a282b6c47a50684 |
 | Low Poly Middle Eastern Merchants NPC | Nisa Nurul Azizah | https://sketchfab.com/3d-models/low-poly-middle-eastern-merchants-npc-f7627b98a48b493fbce8f68693b86a5e |
+| Midnight Outlaw Shadow Character 3D Model Free | iRahulRajput | https://sketchfab.com/3d-models/midnight-outlaw-shadow-character-3d-model-free-e8b29a6c85164173941569cb1aca6d9f |
 | Tactical Combat Gloves 3D Model | Exactly | https://sketchfab.com/3d-models/tactical-combat-gloves-3d-model-fda69c63c472449f8ded80a9e6d91562 |
 - 던전지기(`models/keeper.glb`) · 풀려난 채무자(`models/debtor.glb`): 사용자 제공 모델. 던전 음악(`sfx/dungeon.mp3`): 사용자가 AI로 만든 곡.
+
+## 그 밖의 모델 · 음악 (제작자 확인, 2026-12-26)
+- 리볼버·소총·비석·던전지기·채무자·쌍둥이(얼굴 포함): Meshy 유료 요금제로 제작.
+- 주인공·세시아·세시아의 아버지·도적·이페림논·이페리아: 제작자가 AI로 제작.
+- 음악(`saloon` `shore` `dungeon` `ending` `ending2`): 제작자가 AI로 제작.
