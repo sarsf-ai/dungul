@@ -1,5 +1,6 @@
 /* 주점에서 일하는 딸 (models/sesia.glb).
    평소에는 주점의 탁자 사이를 오가며 일한다. 일반 엔딩에서는 아버지의 피를 뒤집어쓰고, 주인공의 등을 쏘고, 계약을 물려받는다 */
+import { girlHands } from './hands.js';
 import * as THREE from 'three';
 import { body } from './daughter.js';
 import { NOISE } from './vfx.js';
@@ -11,10 +12,10 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b
 function skinMat(src, U) {
   const m = new THREE.MeshStandardMaterial({ map: src.map, roughness: .86, metalness: 0 }); if (m.map) m.map.anisotropy = 8;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR; attribute float fc; varying float vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = position; vF = fc;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR; uniform float br, sp, dr, kr, lift, gain;${NOISE}${FACE_GLSL}
+    Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR; attribute float fc; varying float vF; attribute vec3 hc; varying vec3 vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = position; vF = fc; vH = hc;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR, vH; uniform float br, sp, dr, kr, lift, gain;${NOISE}${FACE_GLSL}
       float cell(vec2 p, float s){ vec2 i = floor(p), f = fract(p) - .5; float a = vn(vec3(i * 3.7, s)), b = vn(vec3(i * 5.3, s + 9.)); vec2 o = vec2(a, b) - .5; return length(f - o * .7) - .42 * a * a * b; }`)
-      .replace('#include <map_fragment>', '#include <map_fragment>\nif (vF > .5) diffuseColor = faceTex(vR.xy, diffuseColor); { float sk = smoothstep(.020, .015, distance(vec3(abs(vR.x), vR.yz), vec3(.043, 1.355, -.012))) * smoothstep(.62, .42, diffuseColor.r); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .56, .43), sk); }')
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= vH; if (vF > .5) diffuseColor = faceTex(vR.xy, diffuseColor); { float sk = smoothstep(.020, .015, distance(vec3(abs(vR.x), vR.yz), vec3(.043, 1.355, -.012))) * smoothstep(.62, .42, diffuseColor.r); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .56, .43), sk); }')
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       { vec3 c0 = diffuseColor.rgb; float gr = c0.g / max(c0.r, .001); bool reg = vR.y > 1.18 || abs(vR.x) > .22 || vR.y < .66; float skin = reg ? smoothstep(.87, .80, gr) * smoothstep(.16, .26, c0.r) : 0.; if (vR.y > 1.355) skin = 1.;
         float wet = 0., ink = 0.; vec3 d = vR - vec3(-.02, 1.035, .13);
@@ -74,6 +75,7 @@ const FACE_GLSL = `
 export function makeHeir(glb, gunMesh) {
   const S = body(glb, n => n), U = { br: { value: 0 }, sp: { value: 0 }, dr: { value: 0 }, kr: { value: 0 }, lift: { value: 0 }, gain: { value: .40 }, fmap: { value: null }, eLid: { value: 0 }, eSq: { value: 0 }, eBrow: { value: 0 }, eMouth: { value: 0 }, eCor: { value: 0 } }, act = {}; S.U = U; S.t = 0; S.scale = 1;
   for (const o of S.meshes) { const line = /outline/i.test(o.material.name); if (!line) { o.material = skinMat(o.material, U); o.geometry = smooth(o.geometry); U.fmap.value = faceMap(o.geometry, o.material.map); o.castShadow = o.receiveShadow = true; } else { S.line = o; o.castShadow = false; } }
+  girlHands(S);
   for (const c of glb.animations) { const a = act[c.name] = S.mixer.clipAction(c); a.play(); a.setEffectiveWeight(c.name === 'Idle' ? 1 : 0); }
   // 걷기 동작의 실제 속도: 바닥에 붙은 발이 뒤로 밀리는 빠르기
   { act.Idle.setEffectiveWeight(0); act.Walk.setEffectiveWeight(1); let s = 0, n = 0, p = null; const a = V3(), b = V3(), N = 60, dt = act.Walk.getClip().duration / N; for (let i = 0; i <= N; i++) { S.tick(i ? dt : 0); S.wp('LeftToes', a); S.wp('RightToes', b); const q = [a.y < b.y ? 0 : 1, a.z, b.z]; if (p && p[0] === q[0]) { s += -(q[1 + q[0]] - p[1 + q[0]]) / dt; n++; } p = q; } S.walkV = clamp(s / n, .6, 2.2); act.Idle.setEffectiveWeight(1); act.Walk.setEffectiveWeight(0); }
@@ -89,11 +91,21 @@ export function makeHeir(glb, gunMesh) {
   const mouth = S.mouth = new THREE.Object3D(); { g.updateMatrixWorld(true); for (const o of S.meshes) o.skeleton.pose(); g.updateMatrixWorld(true); mouth.position.set(.009, 1.4152, .1035); g.localToWorld(mouth.position); mouth.updateMatrixWorld(true); S.B.Head.attach(mouth); S.headRest = S.B.Head.getWorldQuaternion(new THREE.Quaternion()).invert(); S.tick(0); }
   S.eye = o => S.B.Head.localToWorld((o || V3()).copy(EYE)); const EYE = V3(); { for (const o of S.meshes) o.skeleton.pose(); g.updateMatrixWorld(true); S.B.Head.worldToLocal(EYE.set(0, 1.485, .10)); S.tick(0); }
 
+  /* 왼쪽 눈에서 뺨을 타고 턱까지 흐르는 눈물 한 줄기. 얼굴 곡면을 따라 놓은 가는 관이고, S.tear(k) 의 k(0~1) 만큼 내려온다 */
+  { const o = S.meshes.find(q => q !== S.line), P = o.geometry.attributes.position, F = o.geometry.attributes.fc, A = V3(), B = V3(), C = V3(), pts = [], n = 26, X = i => lerp(.0385, .0300, sm(i / n)) + .0011 * Math.sin(i * .55), Y = i => lerp(1.4712, 1.3985, i / n), Zs = new Float32Array(n + 1).fill(-1);
+    for (let i = 0; i < P.count; i += 3) { if (F && !F.getX(i)) continue; A.fromBufferAttribute(P, i); B.fromBufferAttribute(P, i + 1); C.fromBufferAttribute(P, i + 2); if (Math.max(A.x, B.x, C.x) < .02 || Math.min(A.x, B.x, C.x) > .05 || A.z < .01) continue; const d = (B.x - A.x) * (C.y - A.y) - (C.x - A.x) * (B.y - A.y); if (Math.abs(d) < 1e-12) continue; for (let j = 0; j <= n; j++) { const x = X(j), y = Y(j), u = ((x - A.x) * (C.y - A.y) - (C.x - A.x) * (y - A.y)) / d, v = ((B.x - A.x) * (y - A.y) - (x - A.x) * (B.y - A.y)) / d; if (u < -.001 || v < -.001 || u + v > 1.002) continue; Zs[j] = Math.max(Zs[j], A.z + u * (B.z - A.z) + v * (C.z - A.z)); } }
+    for (let j = 0; j <= n; j++) if (Zs[j] > 0) pts.push(V3(X(j), Y(j), Zs[j] + .0002)); S.tearN = pts.length;
+    if (pts.length > 6) { const u = { k: { value: 0 }, f: { value: 1 } }, t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, .001, 9, false), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u, vertexShader: `uniform float k; varying vec3 N, E; varying float a; void main(){ float d = k - uv.x; a = step(0., d + .012); float r = .62 + .10 * sin(uv.x * 15.) + 1.15 * exp(-pow((d - .022) / .020, 2.)) + .55 * exp(-pow(uv.x / .03, 2.)); vec4 w = modelViewMatrix * vec4(position + normal * .001 * (r - 1.), 1.); N = normalMatrix * normal; E = -w.xyz; gl_Position = projectionMatrix * w; gl_Position.z -= .00004 * gl_Position.w; }`,
+      fragmentShader: `uniform float f; varying vec3 N, E; varying float a; void main(){ if (a < .5) discard; vec3 n = normalize(N), e = normalize(E); float r = pow(1. - max(dot(n, e), 0.), 1.6), s = pow(max(dot(n, normalize(e + vec3(-.5, .9, .3))), 0.), 34.); gl_FragColor = vec4(vec3(.42, .46, .46) * (.35 + r) + vec3(1.6) * s, f * (.16 + .42 * r + .85 * s));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        }` })); t.frustumCulled = false; t.renderOrder = 8; t.visible = false; for (const q of S.meshes) q.skeleton.pose(); g.updateMatrixWorld(true); g.add(t); t.updateMatrixWorld(true); S.B.Head.attach(t); S.tear = (k, f = 1) => { t.visible = k > .001 && f > .01; u.k.value = k; u.f.value = f; }; S.tick(0); } else S.tear = () => {}; }
+
   /* 바탕 동작. walk = 걷는 속도 */
   /* lid 눈꺼풀 · sq 아래 눈꺼풀 · brow 눈썹(+ 슬픔, - 분노) · mouth 벌린 입 · cor 처진 입꼬리. 가만히 두면 저절로 깜빡인다 */
   const E = S.ex = { lid: 0, sq: 0, brow: 0, mouth: 0, cor: 0, still: 0 }; let bt = 2; S.face = o => { E.lid = E.sq = E.brow = E.mouth = E.cor = E.still = 0; Object.assign(E, o); };
   const faceUp = dt => { bt -= dt; if (bt < -.20) bt = 1.8 + Math.random() * 3.4; const b = E.still || bt > 0 ? 0 : Math.sin(clamp(-bt / .20, 0, 1) * PI) ** .7; U.eLid.value = Math.max(E.lid, b); U.eSq.value = E.sq; U.eBrow.value = E.brow; U.eMouth.value = E.mouth; U.eCor.value = E.cor; };
-  S.base = (dt, walk = 0) => { S.t += dt; faceUp(dt); const k = clamp(walk / S.walkV / .5, 0, 1); S.wk = lerp(S.wk || 0, k, 1 - Math.exp(-dt * 9)); const rk = act.Run ? clamp((walk - 2.2) / 1.2, 0, 1) : 0; S.rk = lerp(S.rk || 0, rk, 1 - Math.exp(-dt * 7)); if (act.Run) { act.Run.setEffectiveWeight(S.wk * S.rk); act.Run.setEffectiveTimeScale(Math.max(.6, walk / 4.2)); } act.Walk.setEffectiveWeight(S.wk * (1 - S.rk)); act.Idle.setEffectiveWeight(1 - S.wk); act.Walk.setEffectiveTimeScale(Math.max(.4, walk / S.walkV)); S.tick(dt); };
+  S.base = (dt, walk = 0) => { S.fing.Left = S.fing.Right = null; S.t += dt; faceUp(dt); const k = clamp(walk / S.walkV / .5, 0, 1); S.wk = lerp(S.wk || 0, k, 1 - Math.exp(-dt * 9)); const rk = act.Run ? clamp((walk - 2.2) / 1.2, 0, 1) : 0; S.rk = lerp(S.rk || 0, rk, 1 - Math.exp(-dt * 7)); if (act.Run) { act.Run.setEffectiveWeight(S.wk * S.rk); act.Run.setEffectiveTimeScale(Math.max(.6, walk / 4.2)); } act.Walk.setEffectiveWeight(S.wk * (1 - S.rk)); act.Idle.setEffectiveWeight(1 - S.wk); act.Walk.setEffectiveTimeScale(Math.max(.4, walk / S.walkV)); S.tick(dt); };
   /* 팔 하나: 손목 자리·팔꿈치 쪽·손끝 방향 (모두 몸 기준), 손목 돌림 */
   S.arm = (s, at, po, f, roll = 0, k = 1) => { S.wp(s + 'Hand', a); S.w(at.x, at.y, at.z, p); if (k < 1) p.lerpVectors(a, p, k); const P = p.clone(); S.wp(s + 'Hand', a); S.wp(s + 'Fingers', b); const f0 = b.sub(a).normalize().clone(); S.limb(s + 'UpperArm', s + 'LowerArm', s + 'Hand', P, S.d(po.x, po.y, po.z, pole)); const F = S.d(f.x, f.y, f.z); if (k < 1) F.lerpVectors(f0, F, k).normalize(); S.aim(s + 'Hand', s + 'Fingers', F); if (roll) S.turn(s + 'Hand', F, roll * k); };
   S.curl = (s, k) => { S.wp(s + 'Hand', a); S.wp(s + 'Fingers', b); const f = b.sub(a).normalize().clone(), n = V3().crossVectors(f, UP).normalize(); S.turn(s + 'Fingers', n, -k); };
@@ -106,7 +118,7 @@ export function makeHeir(glb, gunMesh) {
   S.head = (pit, yaw = 0, tilt = 0) => { const X = S.d(1, 0, 0).clone(), Z = S.d(0, 0, 1).clone(); for (const [n, k] of [['Neck', .4], ['Head', .6]]) { S.turn(n, UP, yaw * k); S.turn(n, X, pit * k); S.turn(n, Z, tilt * k); } };
   /* 두 손으로 총을 겨눈다. dir = 세계 방향, up = 반동으로 들린 각도 */
   S.gunPose = (o, dir, up = 0, two = 1) => { gun.visible = true; const d = dir.clone().normalize(), x = V3().crossVectors(UP, d).normalize(), y = V3().crossVectors(d, x), dd = d.clone().applyAxisAngle(x, -up), yy = V3().crossVectors(dd, x), at = o; gun.quaternion.setFromRotationMatrix(M4.makeBasis(x, yy, dd)); Q.copy(g.getWorldQuaternion(new THREE.Quaternion())).invert(); gun.quaternion.premultiply(Q); gun.position.copy(g.worldToLocal(at.clone())); };
-  S.reset = () => { U.br.value = U.sp.value = U.dr.value = U.kr.value = U.lift.value = 0; U.gain.value = .40; S.face({}); gun.visible = mug.visible = rag.visible = false; sh.visible = true; S.wk = 0; };
+  S.reset = () => { S.tear(0); S.fing.Left = S.fing.Right = null; U.br.value = U.sp.value = U.dr.value = U.kr.value = U.lift.value = 0; U.gain.value = .40; S.face({}); gun.visible = mug.visible = rag.visible = false; sh.visible = true; S.wk = 0; };
 
   /* ================= 주점 일 ================= */
   S.shift = (cols, H) => {
