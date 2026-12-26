@@ -113,7 +113,7 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 - 진행: 1회전(4라운드) → 주점에서 술 구입 → 2회전(4라운드) → 주점(토마스 벨의 의뢰) → 3회전(3라운드: 일반 적 둘 + 다시 나타난 1회전 보스, 비) → 끝(기사와 계약했다면 주점의 마지막 내기). 게임을 켜면 항상 1회전부터(코인은 유지).
 - 의뢰 「울창한 숲의 두 묘비」(`forest.js` 숲, `forestplay.js` 진행): 2회전을 이긴 뒤 주점의 토마스 벨에게 말을 건다(E). 비밀무기가 없으면 여기서 소총을 준다 → 2층 1번 방 → 약 30m 숲길에서 세시아를 노리는 늑대 4마리를 차례로 막는다(세시아가 쓰러지면 그 늑대부터 다시) → 어머니의 묘 → CECILIA 묘비 → 세시아에게 총을 가르친다 → 주점, 코냑 한 병.
 - 세시아의 원래 이름은 세실리아. 본인은 CECILIA 묘비를 태어나기 전에 죽은 언니의 것으로 안다.
-- 늑대 모델 바꾸기: `models/wolf.glb` 를 같은 이름의 동작(Idle, Walk, Gallop, Attack, Death, Idle_HitReact_Left/Right)이 든 파일로 바꾼다.
+- 늑대 모델 바꾸기: `models/wolf.glb` 를 같은 이름의 동작(Idle, Walk, Run)이 든 파일로 바꾼다.
 - 숲 텍스처(`fx/fr_*`): `tools/make_forest_tex.py` 로 직접 제작. 숲 음악(`sfx/forest.mp3`): 제작자가 AI로 생성.
 - 계곡의 팔라디안 브릿지(`vale.js`): 설정화를 바탕으로 지형·다리·숲·소·텍스처를 모두 코드로 직접 제작. 물 반사는 three.js Reflector(MIT) 사용.
 - 주점 실내(`saloon.js`): 설정화를 바탕으로 만든 '시간이 멈춘' 디오라마. 2층 발코니·계단·거울 진열장·마차바퀴 샹들리에·문과 창에서 새어드는 빛기둥까지 모두 코드로 직접 제작. 움직이는 것은 해골 바텐더뿐.
@@ -144,7 +144,7 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 | Tactical Combat Gloves 3D Model | Exactly | https://sketchfab.com/3d-models/tactical-combat-gloves-3d-model-fda69c63c472449f8ded80a9e6d91562 |
 - 던전지기(`models/keeper.glb`) · 풀려난 채무자(`models/debtor.glb`): 사용자 제공 모델. 던전 음악(`sfx/dungeon.mp3`): 사용자가 AI로 만든 곡.
 
-- 늑대(`models/wolf.glb`): "Wolf" by Quaternius, CC0. https://quaternius.com
+- 늑대(`models/wolf.glb`): 제작자 제공 모델. 물기·움찔·쓰러짐은 `forestplay.js` 의 `wolfPose` 가 만든다.
 
 ## 그 밖의 모델 · 음악 (제작자 확인, 2026-12-26)
 - 리볼버·소총·비석·던전지기·채무자·쌍둥이(얼굴 포함): Meshy 유료 요금제로 제작.
