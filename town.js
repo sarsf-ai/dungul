@@ -1,11 +1,13 @@
 // hedĕra — 결투가 벌어지는 큰길. 비늘판벽·허위 전면·현관 마루·처마·간판을 실제 형태로 짓고, 흙길에는 바퀴 자국과 발굽 자국을 새긴다
 import * as THREE from 'three';
 import { wood, beam, rod } from './saloon.js';
+import { VT } from './vfx.js';
 import { Bag, box, lathe, extr, tex, grain, rnd, reseed } from './vale.js';
 
 const PI = Math.PI, FX = 11.2, D = 9, DECK = .34, std = o => new THREE.MeshStandardMaterial(o);      // FX: 가게 앞벽의 x · 현관은 그 앞 3.4m
 const pick = a => a[(rnd() * a.length) | 0];
 
+export const WETR = { k: { value: 0 }, fl: { value: 0 } };      // 비에 젖은 정도 · 번개
 /* ---------- 흙길 ---------- */
 const TW = 24, TL = 48;      // 자국 그림 한 장이 덮는 넓이 (m)
 function tracks() {          // R 높이 · G 다져지고 젖은 자리 · B 마른 먼지
@@ -34,18 +36,22 @@ function soil() {
 }
 function road(root) {
   const map = soil(), mac = tracks(); mac.anisotropy = map.anisotropy = 16;
-  const m = std({ map, roughness: 1 }); m.onBeforeCompile = s => { s.uniforms.mac = { value: mac };
+  const m = std({ map, roughness: 1 }); m.onBeforeCompile = s => { s.uniforms.mac = { value: mac }; s.uniforms.wetK = WETR.k; s.uniforms.wetF = WETR.fl; s.uniforms.wetT = VT;
     s.vertexShader = 'varying vec3 vGp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGp = (modelMatrix * vec4(position, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
-      varying vec3 vGp; uniform sampler2D mac;
+      varying vec3 vGp; uniform sampler2D mac; uniform float wetK, wetF, wetT; float pud = 0.;
       vec4 mc(vec2 p){ return texture2D(mac, vec2(p.x / ${TW}. + .5, p.y / ${TL}.)); }
       vec3 so(vec2 p){ vec2 q = vec2(p.x * .81 - p.y * .59, p.x * .59 + p.y * .81); return mix(texture2D(map, p / 2.9).rgb, texture2D(map, q / 6.7).rgb, .42); }
       float hg(vec2 p){ return mc(p).r * .085 + dot(so(p), vec3(.34)) * .030; }`)
       .replace('#include <map_fragment>', `vec4 mk = mc(vGp.xz); vec3 sb = so(vGp.xz);
         float big = texture2D(mac, vGp.xz / 131. + .37).r; sb *= .72 + big * .56;
         sb = mix(sb, sb * vec3(.60, .54, .50), clamp((mk.g - .16) * 1.5, 0., 1.)); sb = mix(sb, sb * vec3(1.20, 1.17, 1.12) + .015, clamp((mk.b - .24) * 1.7, 0., 1.)); sb *= .74 + mk.r * .52;
+        if (wetK > .001) { pud = smoothstep(.60, .40, mk.r + (big - .5) * .55 + (sb.r - .3) * .10) * smoothstep(.15, 1., wetK); sb *= mix(vec3(1.), mix(vec3(.40, .38, .37), vec3(.20, .20, .21), pud), wetK); }
         diffuseColor.rgb *= sb;`)
-      .replace('#include <normal_fragment_maps>', `{ float e = max(.016, length(fwidth(vGp.xz)) * .7), h0 = hg(vGp.xz); vec2 g = vec2(hg(vGp.xz + vec2(e, 0.)) - h0, hg(vGp.xz + vec2(0., e)) - h0) / e; normal = normalize((viewMatrix * vec4(normalize(vec3(-g.x, 1., -g.y)), 0.)).xyz); }`); };
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(.50, .10, pud), wetK);')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (wetK > .001) { float fr = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 4.); totalEmissiveRadiance += (vec3(.115, .135, .17) + wetF * vec3(.55, .65, .85)) * (fr * mix(.35, 1., pud) + .10 * pud) * wetK; }`)
+      .replace('#include <normal_fragment_maps>', `{ float e = max(.016, length(fwidth(vGp.xz)) * .7), h0 = hg(vGp.xz); vec2 g = vec2(hg(vGp.xz + vec2(e, 0.)) - h0, hg(vGp.xz + vec2(0., e)) - h0) / e; if (wetK > .001) { vec2 q = vGp.xz; q += vec2(sin(q.y * 3.1 + wetT * 1.7), cos(q.x * 2.7 - wetT * 1.4)) * .16; vec2 w = vec2(0.); for (int i = 0; i < 5; i++) { float n = float(i), an = n * 2.4 + .5; vec2 d = vec2(cos(an), sin(an)); w += d * cos(dot(q, d) * (7. + n * 6.3) + wetT * (5. + n * 1.7)); } g = mix(g, w * .022 / (1. + e * 26.), pud * wetK); } normal = normalize((viewMatrix * vec4(normalize(vec3(-g.x, 1., -g.y)), 0.)).xyz); }`); };
   const g = new THREE.Mesh(new THREE.PlaneGeometry(260, 460), m); g.rotation.x = -PI / 2; g.position.set(0, 0, -170); g.receiveShadow = true; root.add(g);
 }
 

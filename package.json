@@ -42,6 +42,7 @@
       "lakefx.js",
       "porch.js",
       "town.js",
+      "storm.js",
       "hero.js",
       "agent.js",
       "build/icon.png",
