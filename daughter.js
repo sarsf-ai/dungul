@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { DEITY, isLine } from './deity.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { HEART, OFF, DEEP, dgFloor } from './dungeon.js';
+import { maneStd, maneDg } from './mane.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const THRONE = { x: 13 + OFF.r08[0], y: 2.33 - DEEP, z: -40.6 + OFF.r08[1], seat: .42, arm: .74 };
@@ -82,7 +83,7 @@ const lit = () => ({ L: { value: new THREE.Color(0, 0, 0) }, D: { value: V3(0, 1
 export function makeDaughter(glb, base) {
   const S = body(glb, n => n), H = 1.80, k = H / 1.769; S.m.scale.setScalar(k); S.U = lit(); S.t = 0; S.lk = 0; S.lp = 0; S.vk = 0; S.vp = 0; S.act = {};
   for (const n of glb.animations) S.act[n.name] = S.mixer.clipAction(n);
-  for (const o of S.meshes) { const s = o.material, cut = /Cloth|Lining/.test(s.name); for (const t of [s.map, s.emissiveMap, s.roughnessMap]) if (t) { t.anisotropy = 8; t.needsUpdate = true; }
+  for (const o of S.meshes) { const s = o.material, cut = /Cloth|Lining/.test(s.name); if (/Hair/.test(s.name)) { o.material = base ? maneDg(base, S.U) : maneStd(); o.castShadow = o.receiveShadow = !base; continue; } for (const t of [s.map, s.emissiveMap, s.roughnessMap]) if (t) { t.anisotropy = 8; t.needsUpdate = true; }
     if (base) o.material = dgMat({ ...base, lit: S.U, cut, map: s.map, em: cut ? null : s.emissiveMap, mr: cut ? null : s.roughnessMap, tint: cut ? [1.25, 1.12, 1.12] : [1, 1, 1], ro: .85 }); else { const q = o.material = s.clone(); o.castShadow = true; o.receiveShadow = true; if (cut) { q.alphaTest = .5; q.side = THREE.DoubleSide; q.color.setScalar(cut && /Cloth/.test(s.name) ? 2.2 : 1.6); } else { q.envMapIntensity = .6; q.emissiveIntensity = 1.1; q.metalness = .22; q.color.setScalar(2.1); q.onBeforeCompile = h => { h.fragmentShader = h.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .10 * (.4 + .6 * max(dot(normal, normalize(vViewPosition)), 0.));'); }; } } }
   S.play = (n, fd = .3) => { if (S.cur === n) return; const p = S.act[S.cur], q = S.act[n]; q.reset().play(); if (p) { q.crossFadeFrom(p, fd); } S.cur = n; }; S.play('Idle', 0);
   /* 왕좌: 한쪽으로 기대앉아 다리를 꼬고 턱을 괸 채 내려다본다 */

@@ -47,7 +47,7 @@
       "porch.js",
       "town.js",
       "storm.js",
-      "hero.js", "wipe.js",
+      "hero.js", "wipe.js", "mug.js", "pocket.js", "pool.js", "mane.js",
       "agent.js",
       "build/icon.png",
       "vendor/**",

@@ -1,6 +1,7 @@
 /* 일반 적(도적): 모델 손질 + 머리가 터져 나가는 처치 + 상처와 피 */
 import * as THREE from 'three';
 import { smooth } from './heir.js';
+import { mugMark, mugMap, MUG_GLSL } from './mug.js';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), PI = Math.PI;
 const NAME = { UpperLeg: 'UpLeg', LowerLeg: 'Leg', UpperArm: 'Arm', LowerArm: 'ForeArm' }, CUT = 1.462, NZ = -.012;      // CUT = 목이 끊기는 높이 (목도리 바로 위)
 
@@ -10,7 +11,7 @@ export function prepBandit(glb) {
   const B = {}; s.traverse(o => { if (!o.isBone) return; for (const k in NAME) if (o.name.endsWith(k)) { o.name = o.name.replace(k, NAME[k]); break; } if (o.name === 'Chest') o.name = 'Spine2'; B[o.name] = o; });
   { const m = new THREE.Bone(), c = B.Spine2; m.name = 'Spine1'; m.position.copy(c.position).multiplyScalar(.9); B.Spine.add(m); m.add(c); c.position.multiplyScalar(.1); }      // 골반에서 멀어야 젖혀진 자세에서도 몸이 제대로 무너진다
   for (const o of sk) {
-    const line = /outline/i.test(o.material.name), h = o.skeleton.bones.indexOf(B.Head); if (!line) o.geometry = smooth(o.geometry);
+    const line = /outline/i.test(o.material.name), h = o.skeleton.bones.indexOf(B.Head); if (!line) { o.geometry = smooth(o.geometry); mugMark(o.geometry); }
     const g = o.geometry, J = g.attributes.skinIndex, W = g.attributes.skinWeight, a = new Float32Array(J.count); for (let i = 0; i < a.length; i++) for (let c = 0; c < 4; c++) if (J.getComponent(i, c) === h) a[i] += W.getComponent(i, c);
     g.setAttribute('aHead', new THREE.BufferAttribute(a, 1));
     o.material = line ? new THREE.MeshBasicMaterial({ color: 0x060404, name: 'line' }) : new THREE.MeshStandardMaterial({ map: o.material.map, color: 0xe6e6e6, roughness: .86, metalness: 0, name: 'skin' });
@@ -19,17 +20,20 @@ export function prepBandit(glb) {
 
 const NOISE = `float h3(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float ns(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
-function patch(m, U, kind) {
+export function patch(m, U, kind) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHead; varying float vHd; varying vec3 vRs;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRs = position; vHd = aHead;');
-    let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vHd; varying vec3 vRs; uniform float gone, soak; uniform vec4 wd[6]; float gWet;\n${NOISE}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHead; varying float vHd; varying vec3 vRs;' + (kind === 'skin' ? '\nattribute float aMug; varying float vMg; varying vec3 vMn;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvRs = position; vHd = aHead;' + (kind === 'skin' ? '\nvMg = aMug; vMn = normal;' : ''));
+    let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vHd; varying vec3 vRs; uniform float gone, soak; uniform vec4 wd[6]; float gWet;\n${NOISE}\n${kind === 'skin' ? MUG_GLSL : ''}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (gone > .5 && vHd > .3 && vRs.y > ${CUT.toFixed(3)} + (ns(vRs * 40.) - .5) * .05) discard; gWet = 0.;`);
+    if (kind === 'skin') s.uniforms.mug = { value: mugMap() };
     if (kind === 'skin') f = f.replace('#include <map_fragment>', `#include <map_fragment>
+      vec4 mg = mugAt(vRs); { float cl = step(.5, vMg) * smoothstep(1.41, 1.43, vRs.y); vec3 soft = diffuse * texture2D(map, vMapUv, 2.2).rgb * (.72 + .5 * ns(vec3(vRs.x * 60., vRs.y * 13., vRs.z * 60.))) * (.90 + .10 * sin(vRs.y * 5200.) * sin((vRs.x + vRs.z) * 5200.)); diffuseColor.rgb = mix(mix(diffuseColor.rgb, soft, cl), mg.rgb * vec3(.92), mg.a); }
       { float st = ns(vec3(vRs.x * 42., vRs.y * 5., vRs.z * 42.)), n2 = ns(vRs * 26.), d = ${(CUT + .03).toFixed(3)} - vRs.y, r = length(vRs.xz - vec2(0., ${NZ.toFixed(3)}));
         gWet = smoothstep(0., .05, soak * (.09 + .30 * st * st) - d + (n2 - .5) * .05) * smoothstep(.30, .17, r + (n2 - .5) * .1) * step(.001, soak);
         for (int i = 0; i < 6; i++) { float R = wd[i].w; if (R < .001) continue; vec3 q = vRs - wd[i].xyz; float e = length(q) + (n2 - .5) * R * 1.1; gWet = max(gWet, smoothstep(R * 1.5, R * 1.05, e)); if (q.y < 0.) gWet = max(gWet, smoothstep(R * 1.0, R * .55, length(q.xz) + (st - .5) * R * 1.5) * smoothstep(-R * 6., -R * 2., q.y + (st - .5) * R * 3.)); gWet = max(gWet, step(e, R * .28) * 2.); }
         if (!gl_FrontFacing && gone > .5 && vHd > .3) gWet = 1.; vec3 bl = mix(vec3(.17, .006, .006), vec3(.055, .001, .002), n2); diffuseColor.rgb = mix(diffuseColor.rgb, bl * (gWet > 1.5 ? .12 : 1.), min(1., gWet) * .96); }`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (mg.a > .01) normal = mugBump(vRs, -vViewPosition, normal, faceDirection, mg.a * (1. - min(1., gWet)));')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .22, min(1., gWet));')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= mix(.10, 1., min(1., gWet));');
     s.fragmentShader = f;
