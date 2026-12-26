@@ -9,8 +9,35 @@ export const heroTpl = { glb: null };
 /* 겹쳐 보이는 잔상처럼 같은 몸이 더 필요할 때 */
 export function heroClone() { const r = skClone(heroTpl.glb.scene), bones = {}; r.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.name === 'Eyelids') o.visible = false; }); return { rig: r, bones }; }
 
+/* ---------- 눈: 얼굴이 한 장의 그림이라 눈가만 정면에서 다시 뽑아, 그 그림의 눈동자·눈꺼풀·눈썹을 밀고 당긴다 ---------- */
+const EX0 = -.064, EY0 = 1.660, EW = .128, EH = .048, EN = 1024, EM = 384;
+function eyeMap(geo, tex) {
+  const P = geo.attributes.position, T = geo.attributes.uv, I = geo.index, n = I ? I.count : P.count, at = i => I ? I.getX(i) : i, im = tex.image, c0 = document.createElement('canvas'); c0.width = im.width; c0.height = im.height; const g0 = c0.getContext('2d', { willReadFrequently: true }); g0.drawImage(im, 0, 0);
+  const W = im.width, H = im.height, S = g0.getImageData(0, 0, W, H).data, cv = document.createElement('canvas'); cv.width = EN; cv.height = EM; const g = cv.getContext('2d'), D = g.createImageData(EN, EM), o = D.data, Zb = new Float32Array(EN * EM).fill(-9), px = x => (x - EX0) / EW * EN, py = y => (1 - (y - EY0) / EH) * EM;
+  for (let i = 0; i < n; i += 3) { const a = at(i), b = at(i + 1), c = at(i + 2), ax = px(P.getX(a)), ay = py(P.getY(a)), bx = px(P.getX(b)), by = py(P.getY(b)), cx = px(P.getX(c)), cy = py(P.getY(c)), az = P.getZ(a), bz = P.getZ(b), cz = P.getZ(c); if (Math.max(az, bz, cz) < .06) continue; const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(EN - 1, Math.ceil(Math.max(ax, bx, cx))), y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(EM - 1, Math.ceil(Math.max(ay, by, cy))), d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (x0 > x1 || y0 > y1 || Math.abs(d) < 1e-9) continue;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const X_ = x + .5, Y_ = y + .5, u = ((X_ - ax) * (cy - ay) - (cx - ax) * (Y_ - ay)) / d, v = ((bx - ax) * (Y_ - ay) - (X_ - ax) * (by - ay)) / d; if (u < -.002 || v < -.002 || u + v > 1.004) continue; const z = az + u * (bz - az) + v * (cz - az), k = y * EN + x; if (z <= Zb[k]) continue; Zb[k] = z; const tu = T.getX(a) + u * (T.getX(b) - T.getX(a)) + v * (T.getX(c) - T.getX(a)), tv0 = T.getY(a) + u * (T.getY(b) - T.getY(a)) + v * (T.getY(c) - T.getY(a)), tv = tex.flipY ? 1 - tv0 : tv0, fx = clamp(tu * W - .5, 0, W - 1.001), fy = clamp(tv * H - .5, 0, H - 1.001), ix = fx | 0, iy = fy | 0, p = fx - ix, q = fy - iy, m = (iy * W + ix) * 4, r = m + W * 4; for (let e = 0; e < 3; e++) o[k * 4 + e] = (S[m + e] * (1 - p) + S[m + 4 + e] * p) * (1 - q) + (S[r + e] * (1 - p) + S[r + 4 + e] * p) * q; o[k * 4 + 3] = 255; } }
+  g.putImageData(D, 0, 0); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+/* eG = 눈동자(옆, 위아래 m) · eL = 위 눈꺼풀 · eS = 아래 눈꺼풀 · eB = 눈썹(+ 찌푸림) */
+export const EYES_GLSL = `
+  uniform sampler2D eMap; uniform vec2 eG; uniform float eL, eS, eB;
+  vec3 heroEyes(vec3 P, vec3 base){ float ax = abs(P.x), s = sign(P.x), y = P.y, w = step(.07, P.z) * smoothstep(.060, .056, ax) * smoothstep(1.6625, 1.6635, y) * smoothstep(1.7040, 1.7030, y); if (w < .001) return base;
+    float u = (ax - .0358) / .0158, au = abs(u), yU = 1.6806 - (u < -.2 ? .0062 * pow(min((-.2 - u) / .8, 1.3), 1.5) : .0074 * pow(min((u + .2) / 1.2, 1.3), 1.5)), yL = min(1.6724 + .0022 * pow(abs(u + .05), 1.6), yU - .0002);
+    float in_ = 1. - smoothstep(.90, 1.12, au), lo = yL + .0024 * eS * in_ * max(0., 1. - au * au), dl = max(0., yU - max(lo + .0010, yU - (yU - yL) * eL)) * in_, th = .0022, y1 = yU - dl; vec2 q = vec2(ax, y);
+    if (y < lo && y > yL - .010) q.y = mix(yL - .010, yL, (y - yL + .010) / (lo - yL + .010));
+    float bx = clamp((ax - .012) / .040, 0., 1.), yb = mix(1.6850, 1.6925, clamp((ax - .012) / .038, 0., 1.)), wb = smoothstep(.006, .014, ax) * smoothstep(.060, .050, ax), db = eB * wb * mix(.0040, .0014, bx);
+    if (y >= y1) q.y = y + (y < y1 + th ? dl : mix(dl, db, clamp((y - y1 - th) / max(yb - db - y1 - th, 1e-4), 0., 1.))) * (1. - smoothstep(yb + .0025, 1.7030, y));
+    q.x += eB * wb * .0028 * smoothstep(.034, .016, ax) * smoothstep(yb - .0055, yb - .001, y) * (1. - smoothstep(yb + .004, 1.7030, y));
+    float op = smoothstep(yL - .0009, yL - .0004, q.y) * smoothstep(yU + .0014, yU + .0008, q.y) * step(au, 1.02);
+    if (op > 0. && q.x > .0205 && q.x < .0515) { float g = eG.x * s * op, C = .0342, r = .0067, v = q.y - 1.6770 - eG.y, h = sqrt(max(r * r - v * v, 1e-9)), n = C + g;
+      q.x = q.x < n - h ? .0205 + (q.x - .0205) * (C - h - .0205) / max(n - h - .0205, 1e-4) : q.x > n + h ? .0515 - (.0515 - q.x) * (.0515 - C - h) / max(.0515 - n - h, 1e-4) : q.x - g;
+      q.y = clamp(q.y - eG.y * op * smoothstep(r * 1.25, r * .8, length(vec2(q.x - C, v))), min(yL + .0002, q.y), max(yU - .0002, q.y)); }
+    return mix(base, texture2D(eMap, (vec2(q.x * s, q.y) - vec2(${EX0}, ${EY0.toFixed(4)})) / vec2(${EW}, ${EH}), -.5).rgb, w * smoothstep(.00002, .00010, length(q - vec2(ax, y)))); }
+`;
+
 export function makeHero(glb, BODY) {
-  heroTpl.glb = glb; const { rig, bones: B } = heroClone(), lids = rig.getObjectByName('Eyelids'), S = { rig, bones: B, w: 1, blink: 2, t: 0, gun: false, shut: 0, nod: 0 };
+  heroTpl.glb = glb; const { rig, bones: B } = heroClone(), lids = rig.getObjectByName('Eyelids'), S = { rig, bones: B, w: 1, blink: 2, t: 0, gun: false, shut: 0, nod: 0, look: null, focus: -1, f: 0, gx: 0, gy: 0, sx: 0, sy: 0, st: 0 };
+  { let head = null; rig.traverse(o => { if (o.isMesh && o !== lids && o.material.name === 'GunslingerHead') head = o; }); if (head) { head.userData.eyes = S.eyes = { eMap: { value: eyeMap(head.geometry, head.material.map) }, eG: { value: new THREE.Vector2() }, eL: { value: 0 }, eS: { value: 0 }, eB: { value: 0 } }; } }
   if (lids) lids.visible = true; const hip = B.Hips; rig.updateMatrixWorld(true);
   rig.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o !== lids; o.receiveShadow = true; if (o !== lids) { o.material = o.material.clone(); if (!/Head/.test(o.material.name)) o.material.side = THREE.DoubleSide; }      // 코트 안쪽은 보이게, 겹쳐 놓은 머리카락은 앞면만
      if (o.material.transparent && /hair/i.test(o.material.name)) { o.material = o.material.clone(); o.material.transparent = false; o.material.alphaTest = .4; } } });
@@ -43,8 +70,17 @@ export function makeHero(glb, BODY) {
     if (S.hook) S.hook();
     // 총: 총집에 든 총은 모델의 것, 뽑으면 손에 든 리볼버
     const out = g.gun.parent !== g.holster; g.gun.visible = out; if (B.Gun) B.Gun.scale.setScalar(out ? 1e-4 : 1); if (out) for (const n in grip) B[n].quaternion.copy(grip[n]);
-    if (lids && lids.morphTargetInfluences) { S.blink -= dt; if (S.blink < -.16) S.blink = 1.6 + Math.random() * 3.6; lids.morphTargetInfluences.fill(S.shut > 0 ? S.shut : down ? 1 : S.blink < 0 ? Math.sin(clamp(-S.blink / .16, 0, 1) * Math.PI) : 0); }
+    if (lids && lids.morphTargetInfluences) { S.blink -= dt; if (S.blink < -.16) S.blink = (1.6 + Math.random() * 3.6) * (1 + S.f * .8); lids.morphTargetInfluences.fill(S.shut > 0 ? S.shut : down ? 1 : S.blink < 0 ? Math.sin(clamp(-S.blink / .16, 0, 1) * Math.PI) : 0); }
+    if (S.eyes && dt > 0) gaze(g, dt, out, down);
     if (dt > 0) S.shut = S.nod = 0;      // 눈 감기·고개 떨구기는 장면이 매 순간 정해 준다
+  };
+  /* 시선과 집중: 볼 곳(look, 월드 좌표)이 있으면 그쪽으로 눈을 돌리고, 없으면 이따금 눈길을 옮긴다. 총을 뽑았거나 focus 가 높으면 눈을 가늘게 뜬다 */
+  const gaze = (g, dt, out, down) => {
+    const U = S.eyes; let x = 0, y = 0, hit = false; S.st -= dt; if (S.st < 0) { S.st = .5 + Math.random() * (S.f > .4 ? 2.4 : 1.7); const q = Math.random() < .45 ? 0 : 1; S.sx = q * (Math.random() * 2 - 1); S.sy = q * (Math.random() * 1.3 - 1); }
+    if (S.look && !down) { B.Head.updateWorldMatrix(true, false); _w.copy(S.look); B.Head.worldToLocal(_w).applyQuaternion(W0.Head).add(P0.Head); _w.y -= 1.677; _w.z -= .09; const D = _w.length(), yaw = Math.atan2(_w.x, _w.z), pt = Math.asin(clamp(_w.y / (D || 1), -1, 1)); if (Math.abs(yaw) < .80 && D > .02) { hit = true; x = clamp(yaw / .60, -1, 1) + S.sx * .07; y = clamp(pt / .50, -1, 1) + S.sy * .06; } }
+    if (!hit) { x = S.sx * .34; y = S.sy * .22; } const e = 1 - Math.exp(-dt * 22), far = Math.abs(x - S.gx) + Math.abs(y - S.gy) > .05; if (far || hit) { S.gx += (x - S.gx) * e; S.gy += (y - S.gy) * e; }
+    const f = S.focus >= 0 ? S.focus : out ? .8 : 0; S.f += (f - S.f) * (1 - Math.exp(-dt * (f > S.f ? 5 : 2.2))); const k = down ? 0 : S.f, dn = Math.max(0, -S.gy);
+    U.eG.value.set(S.gx * .0036, S.gy < 0 ? S.gy * .0019 : S.gy * .0005); U.eL.value = down ? 0 : .13 * k + .30 * dn; U.eS.value = .68 * k * (1 - .6 * dn); U.eB.value = .9 * k; S.look = null; S.focus = -1;
   };
   /* 머리에 붙은 점 (모델 좌표) → 월드 */
   S.onHead = (g, out, x, y, z) => { S.update(g, 0); g.updateMatrixWorld(true); _p.copy(W0.Head).invert(); _w.set(x, y, z).sub(P0.Head).applyQuaternion(_p); return B.Head.localToWorld(out.copy(_w)); };

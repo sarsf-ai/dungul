@@ -155,7 +155,7 @@ function water(root, R) {
       void main(){ vec3 v = cameraPosition - wp; float dist = length(v); v /= dist; vec2 p = wp.xz; float e=.12, a=w(p); vec2 g = vec2(w(p+vec2(e,0.))-a, w(p+vec2(0.,e))-a)/e; float calm = .35 + .65*n(p*.07+3.);
         float far = 1./(1.+dist*.035); vec3 nn = normalize(vec3(-g.x*.055*calm*far, 1., -g.y*.055*calm*far)); vec4 uv = vUv; uv.xy += nn.xz * vec2(.35,1.1) * uv.w * .5; vec3 refl = texture2DProj(tDiffuse, uv).rgb;
         float fr = .22 + .78*pow(1.-max(dot(vec3(0,1,0),v),0.),2.6); float dep = texture2D(dm, vec2((p.x+65.)/130., (p.y+100.)/150.)).r;
-        vec3 body = mix(vec3(.20,.19,.085), vec3(.035,.065,.040), smoothstep(.05,.75,dep)); vec3 c = mix(body, refl*vec3(.90,.95,.88), clamp(fr*1.15+.18,0.,.94));
+        vec3 body = mix(vec3(.20,.19,.085), vec3(.035,.065,.040), smoothstep(.05,.75,dep)); refl *= mix(1., .50 / max(.50, .32 + dot(refl, vec3(.3333)) * .9), clamp(1.5 - fr * 1.7, 0., 1.)) * mix(vec3(1.), vec3(.80,.94,.78), clamp(1.4 - fr * 1.7, 0., 1.)); vec3 c = mix(body, refl*vec3(.90,.95,.88), clamp(fr*1.15+.18,0.,.94));
         float s = pow(max(dot(normalize(v+sun),normalize(vec3(-g.x*.16,1.,-g.y*.16))),0.),900.); c += vec3(1.,.93,.75)*s*1.6; c = mix(c, fogC*.62, (1.-exp(-dist*.0042))*.75); gl_FragColor = vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

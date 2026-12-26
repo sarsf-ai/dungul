@@ -30,8 +30,8 @@ export function makeHerd({ root, tpl, slots, ground, clear, sun, onHoof, onSnort
     const o = new THREE.Group(), m = skClone(tpl.scene), B = {}, co = COAT[i % 4], sh = []; m.scale.setScalar(S * [1, 1.03, 1.06, .95][i % 4]); m.rotation.y = Math.PI / 2; o.add(m); const bones = []; m.traverse(q => { if (q.isBone) { B[q.name] = q; bones.push(q); } });
     const meshes = []; m.traverse(q => { if (q.isMesh) meshes.push(q); });
     for (const q of meshes) { const hair = /hair/i.test(q.material.name), mt = q.material = q.material.clone(); q.frustumCulled = false; q.castShadow = false; q.receiveShadow = true; if (hair) { mt.transparent = false; mt.alphaTest = .38; mt.depthWrite = true; mt.roughness = .75; } else mt.roughness = .62; mt.side = hair ? THREE.DoubleSide : THREE.FrontSide;
-      const U = { uG: { value: co.g }, uC: { value: new THREE.Vector3(...(hair ? co.h : co.c)) } }; (o.userData.U || (o.userData.U = [])).push([U, mt]); mt.customProgramCacheKey = () => 'horseCoat';
-      mt.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uG; uniform vec3 uC;').replace('#include <color_fragment>', 'float hl = dot(diffuseColor.rgb, vec3(.45, .4, .15)); diffuseColor.rgb = min(mix(diffuseColor.rgb, vec3(hl), uG) * uC, vec3(.82));').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(.34, .38, .33);'); };      // 정점 색은 쓰지 않는다
+      const U = { uG: { value: co.g }, uH: { value: i % 4 === 3 ? 1 : 3.2 }, uC: { value: new THREE.Vector3(...(hair ? co.h : co.c)) } }; (o.userData.U || (o.userData.U = [])).push([U, mt]); mt.customProgramCacheKey = () => hair ? 'horseHair' : 'horseCoat';
+      mt.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uG, uH; uniform vec3 uC;').replace('#include <color_fragment>', 'float hl = dot(diffuseColor.rgb, vec3(.45, .4, .15)); diffuseColor.rgb = min(mix(diffuseColor.rgb, vec3(hl), uG) * uC, vec3(.82));' + (hair ? ' diffuseColor.rgb = diffuseColor.rgb * 1.25 / (1. + diffuseColor.rgb * uH);' : '')).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(.34, .38, .33);'); };      // 정점 색은 쓰지 않는다
       sh.push(shade(q)); }
     const mix = new THREE.AnimationMixer(m), A = {}; for (const k in clips) { A[k] = mix.clipAction(clips[k]); A[k].play(); A[k].setEffectiveWeight(0); } A.stand.setLoop(THREE.LoopRepeat); A.stand.setEffectiveWeight(1);
     root.add(o); o.traverse(q => q.layers.set(1));
@@ -42,11 +42,11 @@ export function makeHerd({ root, tpl, slots, ground, clear, sun, onHoof, onSnort
   function shade(q) {
     const u = { map: { value: q.material.map }, L: { value: L0 }, P: { value: new THREE.Vector4() }, VP: { value: new THREE.Vector4() }, pv: { value: new THREE.Vector4() }, op: { value: .5 } };
     const mt = new THREE.ShaderMaterial({ uniforms: u, transparent: true, side: THREE.DoubleSide, blending: THREE.NormalBlending, depthFunc: THREE.LessDepth, depthWrite: true,
-      vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nuniform vec3 L; uniform vec4 P; varying vec2 vU;
+      vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nuniform vec3 L; uniform vec4 P; varying vec2 vU; varying float vD;
         void main(){ vU = uv; #include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>
-          vec3 w = (modelMatrix * vec4(transformed, 1.)).xyz; w -= L * max(0., (dot(P.xyz, w) - P.w) / dot(P.xyz, L)); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`.replace('vU = uv; #include', 'vU = uv;\n#include'),
-      fragmentShader: `uniform sampler2D map; uniform vec4 VP, pv; uniform float op; uniform mat4 projectionMatrix; varying vec2 vU;
-        void main(){ if (texture2D(map, vU).a < .38) discard; vec2 n = (gl_FragCoord.xy - VP.xy) / VP.zw * 2. - 1.; vec3 r = vec3((n.x + projectionMatrix[2][0]) / projectionMatrix[0][0], (n.y + projectionMatrix[2][1]) / projectionMatrix[1][1], -1.); float t = pv.w / dot(pv.xyz, r) * .985, z = -t;
+          vec3 w = (modelMatrix * vec4(transformed, 1.)).xyz; vD = dot(P.xyz, w) - P.w; w -= L * max(0., vD / dot(P.xyz, L)); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`.replace('vU = uv; #include', 'vU = uv;\n#include'),
+      fragmentShader: `uniform sampler2D map; uniform vec4 VP, pv; uniform float op; uniform mat4 projectionMatrix; varying vec2 vU; varying float vD;
+        void main(){ if (vD < -.03 || texture2D(map, vU).a < .38) discard; vec2 n = (gl_FragCoord.xy - VP.xy) / VP.zw * 2. - 1.; vec3 r = vec3((n.x + projectionMatrix[2][0]) / projectionMatrix[0][0], (n.y + projectionMatrix[2][1]) / projectionMatrix[1][1], -1.); float t = pv.w / dot(pv.xyz, r) * .985, z = -t;
           gl_FragDepth = clamp(((projectionMatrix[2][2] * z + projectionMatrix[3][2]) / t) * .5 + .5, 0., 1.); gl_FragColor = vec4(.015, .02, .03, op * smoothstep(70., 40., t)); }` });
     const s = new THREE.SkinnedMesh(q.geometry, mt); s.bind(q.skeleton, q.bindMatrix); s.frustumCulled = false; s.renderOrder = 1; q.parent.add(s); s.position.copy(q.position); s.quaternion.copy(q.quaternion); s.scale.copy(q.scale); s.layers.set(1);
     s.onBeforeRender = (r, sc, cam) => { r.getCurrentViewport(u.VP.value); const p = u.P.value; V1.set(p.x, p.y, p.z); const d = p.w - V1.dot(cam.position); V1.transformDirection(cam.matrixWorldInverse); u.pv.value.set(V1.x, V1.y, V1.z, d); mt.uniformsNeedUpdate = true; };
@@ -112,9 +112,14 @@ export function makeHerd({ root, tpl, slots, ground, clear, sun, onHoof, onSnort
     h.o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(t, y, n)); h.o.position.set(x, ground(x, z), z).addScaledVector(n, .26).addScaledVector(y, -1.1); h.o.updateMatrixWorld(true);
   }
   /* ---------- 태어나 처음 일어서기: 몸통은 앞뒤 높이로, 다리는 접는 정도를 풀어서 발굽을 제자리에 붙인다 ---------- */
-  let born = null; const LEG = { fl: ['LeftArm_025', 'LeftForeArm_026', 'LeftHand_027', 'LeftFingerBaseTip_029'], fr: ['RightArm_032', 'RightForeArm_033', 'RightHand_034', 'RightFingerBaseTip_036'], hl: ['LeftUpLeg_037', 'LeftLeg_038', 'LeftFoot_039', 'LeftToeBase_040', 'LeftFootHoof_Tip_042'], hr: ['RightUpLeg_049', 'RightLeg_050', 'RightFoot_051', 'RightToeBase_052', 'RightFootHoof_Tip_054'] }, FOLD = { f: [0, -2.55, -.9], h: [0, -1.25, 2.05, -.8] };
+  let born = null; const LEG = { fl: ['LeftArm_025', 'LeftForeArm_026', 'LeftHand_027', 'LeftFingerBaseTip_029'], fr: ['RightArm_032', 'RightForeArm_033', 'RightHand_034', 'RightFingerBaseTip_036'], hl: ['LeftUpLeg_037', 'LeftLeg_038', 'LeftFoot_039', 'LeftToeBase_040', 'LeftFootHoof_Tip_042'], hr: ['RightUpLeg_049', 'RightLeg_050', 'RightFoot_051', 'RightToeBase_052', 'RightFootHoof_Tip_054'] }, FOLD = { f: [0, -2.55, -.9] };
   const key = (t, K) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t < K[i][0]) { const [a, u] = K[i - 1], [b, v] = K[i]; return lerp(u, v, ss(a, b, t)); } return K[K.length - 1][1]; };
   const rot2 = (p, o, a) => { const c = Math.cos(a), s = Math.sin(a), x = p[0] - o[0], y = p[1] - o[1]; return [o[0] + x * c - y * s, o[1] + x * s + y * c]; };
+  /* 누워 있을 때 꼬리가 땅속으로 내려가지 않고 뒤로 늘어지게 한다 */
+  function tail(h, p) {
+    const C = h.tailB || (h.tailB = h.bones.filter(b => /^Tail/.test(b.name))); for (let i = 0; i < C.length; i++) { const b = C[i], e = C[i + 1] || b.children.find(q => q.isBone); if (!e) break; b.updateWorldMatrix(true, true); b.getWorldPosition(A1); e.getWorldPosition(A2); const l = A1.distanceTo(A2), y = A1.y - ground(A1.x, A1.z) - .05, dn = clamp(y / Math.max(l, .001), -.2, 1); if (l < .001 || A1.y - A2.y <= dn * l + .002) continue; A2.applyMatrix4(A4.copy(h.o.matrixWorld).invert()); A1.applyMatrix4(A4); const now = Math.atan2(A2.y - A1.y, A2.x - A1.x), to = -Math.PI + Math.asin(dn) - p; spin(h, b, 0, 0, 1, wrap(to - now)); }
+  }
+  const LIE = [-.12, -3.05, -3.9], LIFT = [.52, -2.15, -3.1];      // 앞다리: 접고 엎드린 모양 → 무릎을 들어 올린 모양 (마디마다 향하는 각)
   function rise(t) {
     const h = born.h, sc = born.k * 1.03, o = h.o, P = new THREE.Vector3(), inv = new THREE.Matrix4(); for (const k in h.A) h.A[k].setEffectiveWeight(k === 'stand' ? 1 : 0); h.A.stand.time = .30 + .10 * Math.sin(t * .9); h.mix.update(0);
     /* 앞몸·뒷몸 높이 (선 자세 = 1) */
@@ -128,13 +133,26 @@ export function makeHerd({ root, tpl, slots, ground, clear, sun, onHoof, onSnort
     o.updateMatrixWorld(true);
     /* 발굽 자리: [시간, 앞뒤, 벌린 폭, 높이] */
     const step = (a, b) => Math.sin(clamp((t - a) / (b - a), 0, 1) * Math.PI) * .13, side = { fl: -1, fr: 1, hl: -1, hr: 1 }, T = {
-      fl: [key(t, [[0, .92], [2.2, .92], [2.9, 1.42], [4.0, 1.40], [4.4, 1.62], [5.1, 1.36], [6.6, 1.20], [7.0, 1.20], [7.4, .92]]), key(t, [[0, .12], [2.9, .20], [6.6, .30], [7.0, .30], [7.4, .11]]), step(2.2, 2.9) + step(7.0, 7.4)],
-      fr: [key(t, [[0, .84], [2.5, .84], [3.2, 1.30], [4.0, 1.30], [4.4, 1.52], [5.2, 1.22], [7.5, 1.12], [7.9, .87]]), key(t, [[0, .12], [3.2, .24], [6.6, .32], [7.5, .30], [7.9, .13]]), step(2.5, 3.2) + step(7.5, 7.9)],
+      fl: [key(t, [[0, 1.42], [2.9, 1.42], [4.0, 1.40], [4.4, 1.62], [5.1, 1.36], [6.6, 1.20], [7.0, 1.20], [7.4, .92]]), key(t, [[0, .12], [2.9, .20], [6.6, .30], [7.0, .30], [7.4, .11]]), step(7.0, 7.4)],
+      fr: [key(t, [[0, 1.30], [3.2, 1.30], [4.0, 1.30], [4.4, 1.52], [5.2, 1.22], [7.5, 1.12], [7.9, .87]]), key(t, [[0, .12], [3.2, .24], [6.6, .32], [7.5, .30], [7.9, .13]]), step(7.5, 7.9)],
       hl: [key(t, [[0, .16], [5.2, .16], [5.7, -.08], [7.8, -.10], [8.2, -.25]]), key(t, [[0, .30], [5.7, .34], [7.8, .30], [8.2, .16]]), step(5.2, 5.7) * .6 + step(7.8, 8.2)],
       hr: [key(t, [[0, .22], [5.4, .22], [5.9, -.22], [8.2, -.36], [8.6, -.23]]), key(t, [[0, .26], [5.9, .36], [8.2, .32], [8.6, .15]]), step(5.4, 5.9) * .6 + step(8.2, 8.6)] };
-    for (const k in LEG) { const nm = LEG[k], fold = FOLD[k[0]], Q = nm.map(b => { h.B[b].getWorldPosition(P); P.applyMatrix4(inv); return [P.x, P.y, P.z]; }), [tx, tz, ty] = T[k], c = Math.cos(h.a), s = Math.sin(h.a), z = side[k] * tz + .03, wx = h.x + (tx * c + z * s) * sc, wz = h.z + (-tx * s + z * c) * sc; P.set(wx, ground(wx, wz) + (ty + .015) * sc, wz).applyMatrix4(inv); const O = Q[0], dz = P.z - O[2], want = Math.hypot(P.x - O[0], P.y - O[1], dz), zl = Q[Q.length - 1][2] - O[2];
-      const end = f => { let e = Q.map(q => [q[0], q[1]]); for (let i = 1; i < fold.length; i++) { const pv = e[i]; e = e.map((q, j) => j > i ? rot2(q, pv, fold[i] * f) : q); } return e[e.length - 1]; }; let a = 0, b = 1; for (let i = 0; i < 14; i++) { const m = (a + b) / 2, e = end(m); Math.hypot(e[0] - O[0], e[1] - O[1], zl) > want ? a = m : b = m; } const f = (a + b) / 2, e = end(f);
-      const swing = Math.atan2(P.y - O[1], P.x - O[0]) - Math.atan2(e[1] - O[1], e[0] - O[0]), out = Math.asin(clamp(dz / Math.max(want, .1), -.8, .8)) - Math.asin(clamp(zl / Math.max(want, .1), -.8, .8)); spin(h, h.B[nm[0]], 0, 0, 1, wrap(swing)); for (let i = 1; i < fold.length; i++) { h.B[nm[i]].parent.updateWorldMatrix(true, false); spin(h, h.B[nm[i]], 0, 0, 1, fold[i] * f); } if (k[0] === 'f' || t > 5.2) spin(h, h.B[nm[0]], 1, 0, 0, -out); else spin(h, h.B[nm[0]], 1, 0, 0, -out * .6); }
+    /* 뒷발 끝마디가 땅과 이루는 각: 누웠을 때 → 발을 뗄 때 → 디뎠을 때 */
+    const toe = { hl: key(t, [[0, -.35], [5.2, -.35], [5.45, -1.30], [5.7, -1.08], [7.8, -1.08], [8.0, -1.42], [8.2, -1.08]]), hr: key(t, [[0, -.35], [5.4, -.35], [5.65, -1.30], [5.9, -1.08], [8.2, -1.08], [8.4, -1.42], [8.6, -1.08]]) };
+    for (const k in LEG) { const nm = LEG[k], Q = nm.map(b => { h.B[b].getWorldPosition(P); P.applyMatrix4(inv); return [P.x, P.y, P.z]; }), [tx, tz, ty] = T[k], c = Math.cos(h.a), s = Math.sin(h.a), z = side[k] * tz + .03, wx = h.x + (tx * c + z * s) * sc, wz = h.z + (-tx * s + z * c) * sc, O = Q[0], n = Q.length - 1, u = k === 'fl' ? clamp((t - 2.15) / .8, 0, 1) : k === 'fr' ? clamp((t - 2.45) / .85, 0, 1) : 1; P.set(wx, ground(wx, wz) + (ty + .015) * sc, wz).applyMatrix4(inv);
+      const dz = P.z - O[2], want = Math.hypot(P.x - O[0], P.y - O[1], dz), zl = Q[n][2] - O[2]; let ang;      // ang = 마디마다 향할 각 (몸 옆면에서)
+      if (k[0] === 'h') {      // 무릎과 뒷발목은 늘 함께 접히고 함께 펴진다. 접는 정도 하나로 풀리므로 자세가 튀지 않는다
+        const l = [0, 1, 2, 3].map(i => Math.hypot(Q[i + 1][0] - Q[i][0], Q[i + 1][1] - Q[i][1])), flat = Math.sqrt(Math.max(.01, want * want - zl * zl)), g = Math.atan2(P.y - O[1], P.x - O[0]), ex = O[0] + Math.cos(g) * flat - l[3] * Math.cos(toe[k] - p), ey = O[1] + Math.sin(g) * flat - l[3] * Math.sin(toe[k] - p), D = Math.hypot(ex - O[0], ey - O[1]), G = Math.atan2(ey - O[1], ex - O[0]);
+        const chain = f => { const u = lerp(-.97, -2.01, f), v = u + lerp(.86, 2.66, f); return [l[0] + l[1] * Math.cos(u) + l[2] * Math.cos(v), l[1] * Math.sin(u) + l[2] * Math.sin(v), u, v]; }; let a = -.5, b = 1.15; for (let i = 0; i < 18; i++) { const m = (a + b) / 2, e = chain(m); Math.hypot(e[0], e[1]) > D ? a = m : b = m; }
+        const e = chain((a + b) / 2), A = G - Math.atan2(e[1], e[0]); ang = [A, A + e[2], A + e[3], toe[k] - p];
+      } else {      // 앞다리: 가장 길게 뻗은 곳보다 더 접힌 쪽에서만 답을 찾는다
+        const fold = FOLD.f, pose = f => { let e = Q.map(q => [q[0], q[1]]); for (let i = 1; i < fold.length; i++) { const pv = e[i]; e = e.map((q, j) => j > i ? rot2(q, pv, fold[i] * f) : q); } return e; }, far = f => { const e = pose(f)[n]; return Math.hypot(e[0] - O[0], e[1] - O[1], zl); }; let a = 0; for (let i = 1; i <= 24; i++) if (far(i / 48) > far(a)) a = i / 48; let b = a; for (let i = Math.ceil(a * 48); i <= 48; i++) if (far(i / 48) < far(b)) b = i / 48; const lim = far(a) * .995, q = want / lim, len = q < .93 ? want : lim * (.93 + .07 * (1 - Math.exp(-(q - .93) / .07))); for (let i = 0; i < 18; i++) { const m = (a + b) / 2; far(m) > len ? a = m : b = m; }      // 다 뻗기 직전부터는 천천히 펴진다
+       
+        const e = pose((a + b) / 2), A = Math.atan2(P.y - O[1], P.x - O[0]) - Math.atan2(e[n][1] - O[1], e[n][0] - O[0]); ang = [0, 1, 2].map(i => A + Math.atan2(e[i + 1][1] - e[i][1], e[i + 1][0] - e[i][0]));
+        if (u < 1) ang = ang.map((v, i) => u < .5 ? lerp(LIE[i], LIFT[i], ss(0, .5, u)) : lerp(LIFT[i], LIFT[i] + wrap(v - LIFT[i]), ss(.5, 1, u))); }
+      let turn = 0; for (let i = 0; i < n; i++) { const w = ang[i] - Math.atan2(Q[i + 1][1] - Q[i][1], Q[i + 1][0] - Q[i][0]); h.B[nm[i]].parent.updateWorldMatrix(true, false); spin(h, h.B[nm[i]], 0, 0, 1, wrap(w - turn)); turn = w; }
+      h.B[nm[0]].updateMatrixWorld(true); h.B[nm[n]].getWorldPosition(A1).applyMatrix4(inv); A1.x -= O[0]; A1.y -= O[1]; A1.z -= O[2]; A2.set(P.x - O[0], P.y - O[1], dz); A3.crossVectors(A1, A2); const sn = A3.length(); if (sn > 1e-6) { A3.divideScalar(sn); spin(h, h.B[nm[0]], A3.x, A3.y, A3.z, Math.atan2(sn, A1.dot(A2)) * ss(.5, 1, u)); } }      // 옆으로 벌리기: 발끝이 정한 자리에 닿게 다리 전체를 기울인다
+    tail(h, p);
     o.updateMatrixWorld(true); const gx = ground(h.x + .8, h.z) - ground(h.x - .8, h.z), gz = ground(h.x, h.z + .8) - ground(h.x, h.z - .8); N.set(-gx, 1.6, -gz).normalize(); const pl = N.dot(P.set(h.x, gy + .02, h.z)); for (const q of h.sh) q.userData.u.P.value.set(N.x, N.y, N.z, pl);
   }
   const WAY = new THREE.CatmullRomCurve3([[24.6, 21], [24, 13.6], [24.2, 6.5], [27, -3], [31, -14], [33, -22], [35.5, -29], [42.5, -34.8], [48.5, -40.5], [51.8, -47], [52.6, -56]].map(p => new THREE.Vector3(p[0], 0, p[1]))), WL = WAY.getLength(), _wp = new THREE.Vector3(), _wt = new THREE.Vector3();
@@ -158,7 +176,7 @@ export function makeHerd({ root, tpl, slots, ground, clear, sun, onHoof, onSnort
       bits.step(dt); }
   };
 }
-const V1 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), L0 = new THREE.Vector3(44, 47, 37).normalize();
+const A1 = new THREE.Vector3(), A2 = new THREE.Vector3(), A3 = new THREE.Vector3(), A4 = new THREE.Matrix4(), V1 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), L0 = new THREE.Vector3(44, 47, 37).normalize();
 /* 쓰러진 자세: 뼈, 옆축으로 돌리는 각, 앞축으로 돌리는 각 */
 const DEAD = [['Neck_06', -.35, 0], ['Neck2_08', -.2, 0], ['Head_010', .3, 0], ['LeftArm_025', .35, 0], ['LeftForeArm_026', -.55, 0], ['RightArm_032', .1, 0], ['RightForeArm_033', -.25, 0], ['LeftUpLeg_037', .25, 0], ['RightUpLeg_049', -.1, 0], ['Tail_043', .25, 0]];
 

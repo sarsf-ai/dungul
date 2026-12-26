@@ -201,6 +201,7 @@ export function buildForest(root) {
       #include <colorspace_fragment>
       }` }), 34), X = new THREE.Matrix4(); for (let i = 0; i < 34; i++) F.setMatrixAt(i, X.makeTranslation(rnd(18), rnd(7), rnd(18))); F.frustumCulled = false; root.add(F); }
   root.traverse(o => { if (o.isMesh || o.isPoints) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
+  V.peb = { m: mat(U, { MOSS: 1, map: floor, nm: floorN, mmap: moss, mnm: mossN, tint: [2.71, 3.76, 5.25], ns: .8 }), g: [.92, .84, 1].map(q => { const g = rockGeo(q), M = g.attributes.ma; for (let i = 0; i < M.count; i++) M.setX(i, -.6); return g; }) };      // 과녁으로 세워 둔 돌멩이
   V.cull = c => { for (const I of V.chunks) { const b = I.userData.far; I.visible = Math.hypot(b.center.x - c.x, b.center.z - c.z) - b.radius < 54; } };
   V.update = (dt, h) => { V.t += dt; U.t.value = V.t; V.px.value = h || V.px.value; };
   /* 그 자리에 햇빛이 드는 정도 (손에 든 총과 사람의 밝기에 쓴다) */

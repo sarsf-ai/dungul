@@ -47,7 +47,7 @@
       "porch.js",
       "town.js",
       "storm.js",
-      "hero.js",
+      "hero.js", "wipe.js",
       "agent.js",
       "build/icon.png",
       "vendor/**",
