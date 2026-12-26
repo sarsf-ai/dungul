@@ -570,6 +570,31 @@ function drumBodyGeo() {      // 바깥면: 홈 여섯 줄(뒤끝은 둥글게 �
   const face = i => { const sh = new THREE.Shape(); for (let j = 0; j < NA; j++) { const k = (i * (NA + 1) + j) * 3; sh[j ? 'lineTo' : 'moveTo'](p[k + 2], p[k + 1]); } for (let h = 0; h < 6; h++) { const an = Math.PI / 2 + h * Math.PI / 3, H = new THREE.Path(); H.absarc(Math.cos(an) * DRUM.hole, Math.sin(an) * DRUM.hole, DRUM.holeR, 0, Math.PI * 2, true); sh.holes.push(H); } return new THREE.ShapeGeometry(sh, 28); };
   return { g, front: face(0), back: face(NX) };
 }
+/* 총의 쇠 질감: 금속은 비칠 풍경이 있어야 금속으로 보인다. 해 질 녘 하늘·지평선·어두운 땅·건물 띠를 그려 총 재질에만 비춘다 */
+const GUNM = []; let gunEnvT = null;
+function gunEnvTex() {
+  if (gunEnvT) return gunEnvT;
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;
+    float box(float a,float c,float w){return smoothstep(w,w*.72,abs(a-c));}
+    void main(){vec3 n=normalize(d);float y=n.y,a=atan(n.x,n.z);
+      vec3 sky=mix(vec3(1.55,1.02,.56),vec3(.34,.40,.50),smoothstep(0.,.75,y)),gr=mix(vec3(.62,.40,.22),vec3(.045,.036,.03),smoothstep(0.,-.75,y));
+      vec3 c=mix(gr,sky,smoothstep(-.02,.03,y));
+      c=mix(c,vec3(.03,.025,.022),step(0.,y)*step(y,.20+.07*sin(a*9.))*max(box(a,1.5,.75),box(a,-1.5,.75)));
+      c+=vec3(9.,7.4,5.2)*smoothstep(.965,.985,dot(n,normalize(vec3(-.55,.62,.45))));
+      c+=vec3(3.4,3.3,3.2)*box(y,.66,.07)*box(a,.9,.9);
+      c+=vec3(1.7,1.15,.66)*box(y,.30,.05)*box(a,-2.4,.6);
+      gl_FragColor=vec4(c,1.);}` });
+  const sc = new THREE.Scene(); sc.add(new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), m)); const pm = new THREE.PMREMGenerator(renderer); gunEnvT = pm.fromScene(sc, .008, .1, 60).texture; pm.dispose(); m.dispose(); return gunEnvT;
+}
+function gunMetal(m, k = 1, gain = 5.2, tex = true, floor = 0) {      // tex: 원본 무늬가 있는 몸체. 손잡이 고무(금속값 낮은 곳)는 그대로 두고 쇠 부분만 밝고 매끈하게, 총열 방향으로 가는 결
+  m.envMap = gunEnvTex(); m.userData.gk = k; m.envMapIntensity = k; GUNM.push(m); if (!tex) return m;
+  m.metalness = 1; m.roughness = 1; m.color.setScalar(1); m.onBeforeCompile = s => {
+    s.uniforms.gGain = { value: gain }; s.uniforms.gFloor = { value: floor }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGp = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp; uniform float gGain, gFloor;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nfloat gM = max(gFloor, smoothstep(.18, .42, metalnessFactor)), gB = gn(vec2(vGp.x * 9., (vGp.y + vGp.z * .7) * 420.)), gS = gn(vGp.xy * 16. + vGp.z * 11.);\ndiffuseColor.rgb *= mix(1.7, gGain * (.86 + .28 * gS), gM); metalnessFactor = mix(metalnessFactor, 1., gM); roughnessFactor = mix(min(1., roughnessFactor * 1.3), clamp(roughnessFactor * (.46 + .08 * gB + .18 * gS), .17, .7), gM);'); };
+  m.customProgramCacheKey = () => 'gunmetal'; m.needsUpdate = true; return m;
+}
+const gunEnvK = k => { for (const m of GUNM) m.envMapIntensity = m.userData.gk * k; };
 function splitDrum(root) {
   root.updateMatrixWorld(true); let done = false;
   root.traverse(m => {
@@ -577,7 +602,7 @@ function splitDrum(root) {
     const inn = j => { const x = pos.getX(j), y = pos.getY(j); return x > -.0085 && x < .3425 && y > .1212 && y < .4402 && Math.hypot(y - DRUM.cy, pos.getZ(j)) < .1625; };
     for (let i = 0; i < ix.length; i += 3) if (!(inn(ix[i]) || inn(ix[i + 1]) || inn(ix[i + 2]))) rest.push(ix[i], ix[i + 1], ix[i + 2]);
     if (ix.length - rest.length < 900) return; done = true; geo.setIndex(new THREE.BufferAttribute(new ix.constructor(rest), 1));
-    const steel = new THREE.MeshStandardMaterial({ color: 0x2b2c2e, metalness: .45, roughness: .44 }), face = new THREE.MeshStandardMaterial({ color: 0x313234, metalness: .5, roughness: .4, side: THREE.DoubleSide }), bore = new THREE.MeshStandardMaterial({ color: 0x101011, metalness: .5, roughness: .5, side: THREE.BackSide }), brass = new THREE.MeshStandardMaterial({ color: 0xd8a64a, metalness: .9, roughness: .28 }), lead = new THREE.MeshStandardMaterial({ color: 0x9a9fa4, metalness: .7, roughness: .4 }), dark = new THREE.MeshStandardMaterial({ color: 0x1c1d1f, metalness: .4, roughness: .6 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x54575c, metalness: 1, roughness: .27 }), face = new THREE.MeshStandardMaterial({ color: 0x5e6166, metalness: 1, roughness: .25, side: THREE.DoubleSide }), bore = new THREE.MeshStandardMaterial({ color: 0x101011, metalness: .5, roughness: .5, side: THREE.BackSide }), brass = new THREE.MeshStandardMaterial({ color: 0xd8a64a, metalness: .9, roughness: .28 }), lead = new THREE.MeshStandardMaterial({ color: 0x9a9fa4, metalness: .7, roughness: .4 }), dark = new THREE.MeshStandardMaterial({ color: 0x1c1d1f, metalness: .4, roughness: .6 }); gunMetal(m.material); for (const q of [steel, face, brass, lead]) gunMetal(q, 1, 1, false); for (const q of [steel, face]) q.userData.dr = q.roughness;      // 주점 등불 바로 아래서 장전할 때만 덜 번쩍이게
     const add = (to, g, mt, x, y, z, rz = 0) => { const o = new THREE.Mesh(g, mt); o.position.set(x, y, z); o.rotation.z = rz; o.castShadow = o.receiveShadow = true; to.add(o); return o; }, H = Math.PI / 2, cyl = (r, l, n = 32) => new THREE.CylinderGeometry(r, r, l, n);
     // 도려낸 자리 메우기: 창 안쪽 바닥 · 천장 · 앞벽 · 뒤판
     add(m, new THREE.BoxGeometry(.354, .004, .112), dark, .1675, .1202, 0); add(m, new THREE.BoxGeometry(.354, .004, .112), dark, .1675, .4412, 0); add(m, cyl(.030, .004), dark, -.0095, DRUM.cy, 0, H); add(m, cyl(.034, .004), dark, .3445, DRUM.cy, 0, H);
@@ -910,7 +935,7 @@ let T = 0, pt = 0, DT = .016;           // global time / phase time
 const aim = { x: innerWidth / 2, y: innerHeight / 2 };
 let sway = { x: 0, y: 0 };
 let enemyDown = 0, fallT = 0;
-let shotIdx = 0, shotT = 0, shotList = [], quickMode = false, fromDeath = false;      // fromDeath = 죽고 돌아온 첫 결투: 장전 장면을 건너뛴다
+let shotIdx = 0, shotT = 0, shotList = [], quickMode = false, fromDeath = false;      // fromDeath = 죽고 돌아온 첫 결투. 장전 장면은 1라운드(와 해골 보스)에만, 죽고 돌아오면 거기서도 건너뛴다
 let lookTarget = 0, lookT = 0;
 const ENY = Math.atan2(PL.x - EN.x, PL.z - EN.z);
 let perk = null, perkUsed = false; const DRINK_LEN = 3.0; let drinkT = 0, bottlesGLB = null;
@@ -1011,7 +1036,7 @@ function shotLoad(rt, rd) {
     if (t > IMP_T - .4) { _qx.setFromEuler(_eu.set(a * .1, -a * .22, a)); g.quaternion.copy(shotLoad.base).multiply(_qx); g.position.copy(shotLoad.bp); g.position.x += -a * .05; g.position.y += Math.abs(a) * .012; } }
   const k = t / d;
   setCam(_lg.clone().add(player.localToWorld(new THREE.Vector3(LOADCAM[0], LOADCAM[1], LOADCAM[2])).sub(player.localToWorld(new THREE.Vector3(0, 0, 0)))), _lg.clone().add(new THREE.Vector3(0, .02, 0)), lerp(26, 22, k) - impPunch * 6);
-  fill.position.copy(player.localToWorld(new THREE.Vector3(-1.0, 1.9, 1.0))); fill.intensity = 6 + impPunch * 14;
+  fill.position.copy(player.localToWorld(new THREE.Vector3(-1.0, 1.9, 1.0))); fill.intensity = (saloon.visible ? 1.2 : 6) + impPunch * 14; if (saloon.visible) for (const m of GUNM) if (m.userData.dr) m.roughness = .62;
   if (impPunch > 0) { camBase.y += Math.sin(T * 90) * impPunch * .014; camBase.x += Math.cos(T * 77) * impPunch * .01; }
 }
 const LOADCAM = [-.25, .5, -.4];
@@ -1019,7 +1044,7 @@ function holsterPlayer() { const m = player; if (m.gun.parent !== m.holster) { m
 
 function soloGun(on) { const keep = new Set(); player.gun.traverse(o => keep.add(o)); player.traverse(o => { if (!keep.has(o)) o.layers.set(on ? 5 : 0); }); }   // 총만 남기고 몸·팔은 카메라에서 뺀다
 function loadOn() { shotLoad.n = 0; shotLoad.state = 0; shotLoad.base = null; if (player.gun.parent === player.holster) { drawGun(player); sfxLeather(); } soloGun(true); }
-function loadOff() { soloGun(false); holsterPlayer(); }
+function loadOff() { for (const m of GUNM) if (m.userData.dr) m.roughness = m.userData.dr; soloGun(false); holsterPlayer(); }
 /* 비밀무기를 얻은 뒤의 장전 장면: 리볼버 대신 소총의 탄창을 갈아 끼운다 (손 없이 총만) */
 function shotRifle(t, d) { const k = t / d; setCam(player.localToWorld(new THREE.Vector3(-.05, 1.75, .25)), enemy.localToWorld(new THREE.Vector3(0, 1.22, 0)), fk(lerp(34, 30, k)) - impPunch * 5); fill.intensity = 0; if (impPunch > 0) { camBase.y += Math.sin(T * 90) * impPunch * .02; camBase.x += Math.cos(T * 77) * impPunch * .014; } }
 const loadShot = () => RF.got && RF.body ? { d: 2.0, fn: shotRifle, on() { rifleVm(); player.visible = false; RF.k = 0; RF.show = 0; RF.vm.pose = RF_POSE.off.slice(); }, off() { RF.show = -1; player.visible = true; } } : { d: 5.6 / LOAD_K, fn: shotLoad, on: loadOn, off: loadOff };
@@ -1052,7 +1077,7 @@ function startStandoff() {
   document.exitPointerLock && document.exitPointerLock(); $('prompt').classList.remove('on'); $('shop').classList.remove('on'); $('hint').innerHTML = HINT_AIM;
   $('fade').style.transition = 'opacity 1s'; $('fade').style.opacity = 0; if (!hf) renderer.toneMappingExposure = 1.0;
   $('end').classList.remove('on'); $('dead').style.opacity = 0; $('hint').classList.remove('on');
-  shotList = hf ? SHOTS_HALL() : quickMode ? SHOTS_QUICK() : SHOTS_FULL(); if (fromDeath) { shotList.pop(); holsterPlayer(); } fromDeath = false; shotIdx = 0; shotT = 0; shotList[0].on && shotList[0].on();
+  shotList = hf ? SHOTS_HALL() : quickMode ? SHOTS_QUICK() : SHOTS_FULL(); if (fromDeath || (EM.on ? EM.n > 0 : !hf && round > 1)) { shotList.pop(); holsterPlayer(); } fromDeath = false; shotIdx = 0; shotT = 0; shotList[0].on && shotList[0].on();
   if (musicGain && AC) musicGain.gain.setTargetAtTime(1, AC.currentTime, .5);
 }
 const MAX_ROUND = 4; let finalWin = false;
@@ -1328,10 +1353,10 @@ function rifleBuild(glb) {               // 한 덩어리 모델에서 탄창 �
   let m = null; glb.scene.traverse(o => { if (o.isMesh && !m) m = o; }); if (!m) return; const g = m.geometry, P = g.attributes.position, ix = g.index.array, A = [], B = [];
   for (let i = 0; i < ix.length; i += 3) { const a = ix[i], b = ix[i + 1], c = ix[i + 2], x = (P.getX(a) + P.getX(b) + P.getX(c)) / 3, y = (P.getY(a) + P.getY(b) + P.getY(c)) / 3; (y < -.0125 && x > .044 && (x < .1945 || (y < -.112 && x < .2)) ? B : A).push(a, b, c); }
   const part = l => { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(new Uint32Array(l), 1)); q.computeBoundingSphere(); return q; }; RF.body = part(A); RF.mag = part(B);
-  const mt = RF.mat = m.material; mt.metalness = .62; mt.color.setScalar(1.7); mt.side = THREE.FrontSide;
+  const mt = RF.mat = m.material; mt.side = THREE.FrontSide; gunMetal(mt, 1, 3.6, true, .85);
 }
 function rifleModel(live) {              // 총구 -x, 위 +y
-  const g = new THREE.Group(), mt = live ? RF.mat.clone() : RF.mat; if (live) { mt.color.setScalar(2.1); mt.metalness = .5; } g.add(new THREE.Mesh(RF.body, mt)); const mag = g.mag = new THREE.Group(); mag.add(new THREE.Mesh(RF.mag, mt)); g.add(mag);
+  const g = new THREE.Group(), mt = live ? RF.mat.clone() : RF.mat; if (live) gunMetal(mt, 1, 3.6, true, .85); g.add(new THREE.Mesh(RF.body, mt)); const mag = g.mag = new THREE.Group(); mag.add(new THREE.Mesh(RF.mag, mt)); g.add(mag);
   if (live) { const st = new THREE.MeshStandardMaterial({ color: 0x24262a, metalness: .6, roughness: .5 }), br = new THREE.MeshStandardMaterial({ color: 0xc8963c, metalness: .75, roughness: .32 }), dk = new THREE.MeshBasicMaterial({ color: 0x030303 }), box = (w, h, d, m, x, y, z, to) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); to.add(o); return o; };
     box(.136, .05, .036, st, .1215, .010, 0, mag); for (const z of [-.007, .007]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.0085, .0095, .085, 12), br); c.rotation.z = Math.PI / 2; c.position.set(.132, .040 + z * .3, z); mag.add(c); const t = new THREE.Mesh(new THREE.CylinderGeometry(.002, .0078, .034, 12), br); t.rotation.z = Math.PI / 2; t.position.set(.072, .040 + z * .3, z); mag.add(t); }
     box(.152, .004, .05, dk, .1215, -.0095, 0, g); g.tip = new THREE.Object3D(); g.tip.position.set(-.965, .085, 0); g.add(g.tip); g.port = new THREE.Object3D(); g.port.position.set(.07, .115, .045); g.add(g.port); g.traverse(o => { o.frustumCulled = false; }); }
@@ -1342,7 +1367,7 @@ function rifleVm() {
   const f = RF.flash = flareMesh(.95, [4.2, 2.1, .6], .8); f.visible = false; g.tip.add(f); const cm = new THREE.MeshStandardMaterial({ color: 0xd8a048, metalness: .7, roughness: .3 }), cg = new THREE.CylinderGeometry(.0046, .0052, .030, 10);
   RF.cases = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(cg, cm); m.visible = false; vmScene.add(m); return { m, v: new THREE.Vector3(), t: 9, r: new THREE.Vector3() }; });
 }
-const RF_POSE = { off: [.16, -.62, -.42, .7], on: [.115, -.185, -.40, 0], low: [.10, -.30, -.42, .42], ads: [0, -.139, -.30, 0], load: [.055, -.115, -.50, 0] };
+const RF_POSE = { off: [.16, -.62, -.42, .7], on: [.115, -.185, -.40, 0], low: [.10, -.30, -.42, .42], ads: [0, -.139, -.30, 0], ready: [.075, -.20, -.36, -.20], load: [.055, -.115, -.50, 0] };
 const RF_LEN = 1.75, RF_OUT = .30, RF_IN = .92, RF_BOLT = 1.12;
 function rifleReload() { if (!RF.vm && RF.body) rifleVm(); RF.rl = 0; RF.sn = 0; RF.rounds = 5; }
 function rifleFire() {
@@ -1362,7 +1387,10 @@ function rifleUpdate(dt, want, dir) {      // 1인칭: 손 없이 총만
     if (t > .72 && t < RF_IN) by = -.030 * Math.sin((t - .72) / (RF_IN - .72) * Math.PI * .5); else if (t >= RF_IN) by = -.030 * Math.exp(-(t - RF_IN) * 14);
     if (RF.sn < 1 && t > RF_IN - .36) { RF.sn = 1; if (AC && RF.load) { const s = AC.createBufferSource(), q = AC.createGain(); s.buffer = RF.load; s.playbackRate.value = 1.25; q.gain.value = 1.0; s.connect(q); q.connect(master); s.start(); } } if (t >= RF_LEN) RF.rl = -1; }
   g.mag.position.set(mz * .3, mag, 0); g.mag.rotation.z = mrz; g.mag.visible = vis;
-  const q = RF_POSE[want === 'low' || want === 'ads' || want === 'off' ? want : on ? 'on' : 'off'], k = 1 - Math.exp(-dt * (want === 'ads' ? 14 : on ? 11 : 9)), fo = QD.foulT >= 0 && phase === 'aim' ? ease(clamp(QD.foulT / .26, 0, 1)) : 0, sw = want === 'ads' ? .3 : 1; for (let i = 0; i < 4; i++) r.pose[i] += (q[i] - r.pose[i]) * k; springs(RF.rc, dt, 330, 25); springs(LRC, dt, 235, 5.6); const l = LRC.a, a = RF.rc.a, v = r.pose, L = RF_POSE.load;
+  const q = RF_POSE[want === 'low' || want === 'ads' || want === 'off' ? want : on ? 'on' : 'off'], k = 1 - Math.exp(-dt * (want === 'ads' ? 14 : on ? 11 : 9)), fo = QD.foulT >= 0 && phase === 'aim' ? ease(clamp(QD.foulT / .26, 0, 1)) : 0, sw = want === 'ads' ? .3 : 1; { const P = r.pose, A = phase === 'aim' && (want === 'ads' || want === 'low'); if (r.pr !== P) { r.pr = P; r.pv = [0, 0, 0, 0]; r.dr = -1; }
+    if (A) { const t0 = r.dr; r.dr = want === 'ads' ? (t0 < 0 ? 0 : t0 + dt) : -1; const rd = want === 'ads' && r.dr < .22, g = rd ? RF_POSE.ready : q, w = rd ? 16 : 18, z = want === 'low' ? .8 : .58; if (t0 < .40 && r.dr >= .40) { recoil(RF.rc, 2.4, .5, -.4, .3); camKick(.022); sfxLeather(); }
+      for (let n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; n--;) for (let i = 0; i < 4; i++) { r.pv[i] += (w * w * (g[i] - P[i]) - 2 * z * w * r.pv[i]) * h; P[i] += r.pv[i] * h; } }
+    else { r.dr = -1; r.pv.fill(0); for (let i = 0; i < 4; i++) P[i] += (q[i] - P[i]) * k; } } springs(RF.rc, dt, 330, 25); springs(LRC, dt, 235, 5.6); const l = LRC.a, a = RF.rc.a, v = r.pose, L = RF_POSE.load;
   r.position.set(lerp(v[0], L[0], ld) + Math.sin(T * 1.3) * .0016 * sw, lerp(v[1], L[1], ld) + by + a[0] * .05 + Math.cos(T * 1.7) * .0016 * sw - fo * .13, lerp(v[2], L[2], ld) + a[1] + impPunch * .05); if (impPunch > 0) { r.position.x += Math.cos(T * 77) * impPunch * .004; r.position.y += Math.sin(T * 90) * impPunch * .006; } r.lookAt(dir); r.position.y += l[3]; r.position.z += l[4]; r.rotateX(v[3] - a[0] - pit - ld * .24 + fo * .4 - l[0] * .6); r.rotateY(a[3] + ld * .62 + l[1] * .6); r.rotateZ(a[2] + roll + ld * .50 + fo * .2 + l[2]);
   RF.fl = Math.max(0, (RF.fl || 0) - dt * 15); RF.flash.visible = RF.fl > 0; if (RF.fl > 0) { const U = RF.flash.material.uniforms; if (RF.fl > .7) U.seed.value = Math.random() * 90; U.u.value = 1 - RF.fl; }
   for (const c of RF.cases) if (c.m.visible) { c.t += dt; if (c.t > .9) { c.m.visible = false; continue; } c.v.y -= 6.5 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += c.r.x * dt; c.m.rotation.y += c.r.y * dt; c.m.rotation.z += c.r.z * dt; }
@@ -1583,11 +1611,13 @@ function skullBottle(i) {                // 던지는 술병: 바에 놓인 세 
 
 const vmScene = new THREE.Scene(), vmCam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .05, 20);
 vmScene.add(new THREE.HemisphereLight(0xffe8cc, 0x9a5a30, 1.7)); { const dl = new THREE.DirectionalLight(0xfff0d8, 2.2); dl.position.set(-1, 2, 1); vmScene.add(dl); }
+const vmSide = new THREE.DirectionalLight(0xffdcae, 0); vmSide.position.set(-3, 1.4, 1.6); vmScene.add(vmSide);      // 총을 틀어 옆면이 보일 때만 켜지는 옆빛
 const vm = { root: new THREE.Group(), gun: null, kick: 0, on: false, flash: null };
 vmScene.add(vm.root); vm.root.position.set(.2, -.2, -.5);
 /* 1인칭 양손: 장갑 모델(models/hands.glb). 손가락 마디 뼈를 자세값으로 굽힌다. 축 = 손가락 +z, 손등 +y */
 let handsGLB = null;
 const HAND = {
+  open: { Index: [-.04, .10, .06], Middle: [.38, .42, .22], Ring: [.44, .46, .24], Pinky: [.46, .44, .22], Thumb: [[-.05, .15, 0], [-.05, .02, 0], [0, .02, 0]] },
   grip: { Index: [.25, .75, .45], Middle: [1.05, 1.35, .7], Ring: [1.1, 1.35, .7], Pinky: [1.1, 1.35, .7], Thumb: [[.35, -.1, 0], [.15, -.35, 0], [0, -.35, 0]] },
   fan: { Index: [.12, .18, .12], Middle: [.16, .22, .14], Ring: [.24, .3, .18], Pinky: [.32, .36, .2], Thumb: [[.1, .1, 0], [0, .1, 0], [0, .1, 0]] },
   bottle: { Index: [.75, .8, .4], Middle: [.8, .85, .45], Ring: [.85, .85, .45], Pinky: [.9, .85, .45], Thumb: [[.7, -.1, 0], [.2, -.3, 0], [0, -.3, 0]] }
@@ -1652,6 +1682,25 @@ function vmDrinkUpdate() {
 /* 1인칭 총 자세 [x, y, z, 숙임]: off = 화면 밖 · low = 마우스만 눌러 아래에서 대기 · ads = 스페이스까지 눌러 정조준 · hip = 보스 투사체 방어 */
 const VM_POSE = { off: [.07, -.5, -.42, .8], low: [.05, -.235, -.47, .5], ads: [0, -.122, -.45, 0], hip: [.03, -.15, -.52, 0], duel: [.055, -.205, -.56, 0], walk: [.105, -.155, -.47, 0] };
 vm.pose = VM_POSE.off.slice(); vm.want = 'off';
+/* 총 들어 올리기: 몸 가까이 비스듬히 끌어올림(손가락을 폈다가 새끼부터 다시 감아쥔다) → 앞으로 뻗어 조준선에 툭 멈춤 → 엄지로 공이치기 → 검지가 방아쇠로
+   값 = [x, y, z, 숙임, 좌우 틀기, 기울임]. 용수철이 목표를 따라가서 끝에서 살짝 넘쳤다 돌아온다 */
+const RAISE = { low: [.075, -.215, -.45, .30, .34, .22], ready: [.066, -.108, -.42, -.26, .60, .34], T: .30, hit: .47, cock: .62, trig: .60 };
+vm.tw = [0, 0]; vm.pv = [0, 0, 0, 0, 0, 0]; vm.dr = -1; vm.lt = 0; vm.fo = [0, 0, 0, 0, 0];
+const FNG = ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb'], bump = (t, a, b, c, d) => ease(clamp((t - a) / (b - a), 0, 1)) * (1 - ease(clamp((t - c) / (d - c), 0, 1)));
+function raiseStep(dt, want) {
+  const P = vm.pose, V = vm.pv, on = phase === 'aim' && (want === 'ads' || want === 'low'), O = [0, 0, 0, 0, 0]; if (vm.pr !== P) { vm.pr = P; V.fill(0); vm.tw[0] = vm.tw[1] = 0; vm.dr = -1; vm.fo.fill(0); }
+  if (want === 'low') { vm.dr = -1; vm.lt += dt; } else if (want !== 'ads') { vm.dr = -1; vm.lt = 0; }
+  if (on) {
+    let q = RAISE.low, w = 13, z = .74; const t0 = vm.dr;
+    if (want === 'ads') { vm.dr = t0 < 0 ? 0 : t0 + dt; const t = vm.dr, was = u => t0 < u && t >= u; if (t < RAISE.T) { q = RAISE.ready; w = 17; z = .78; } else { q = VM_POSE.ads; w = 19; z = .60; }
+      if (was(RAISE.hit)) { recoil(VRC, 2.6, .42, -.5, .35); camKick(.022); sfxLeather(); } if (was(RAISE.cock)) { recoil(VRC, -.9, .10, .25, 0); sfxClick(.5); }
+      O[0] = 1 - ease(clamp((t - RAISE.trig) / .16, 0, 1)); O[1] = bump(t, .06, .17, .27, .39); O[2] = bump(t, .04, .15, .23, .35); O[3] = bump(t, .02, .13, .19, .31); O[4] = Math.max(bump(t, .03, .14, .24, .34), bump(t, .47, .56, .59, .66)); }
+    else { const t = vm.lt; O[0] = 1; for (let i = 1; i < 5; i++) O[i] = 1 - ease(clamp((t - .16 - (4 - i) * .05) / .16, 0, 1)); }
+    const g = i => i < 4 ? P[i] : vm.tw[i - 4]; for (let n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; n--;) for (let i = 0; i < 6; i++) { V[i] += (w * w * ((q[i] || 0) - g(i)) - 2 * z * w * V[i]) * h; if (i < 4) P[i] += V[i] * h; else vm.tw[i - 4] += V[i] * h; }
+  } else { V.fill(0); const q = VM_POSE[want], k = 1 - Math.exp(-dt * (want === 'ads' ? 15 : want === 'off' ? 8 : 11)); for (let i = 0; i < 4; i++) P[i] += (q[i] - P[i]) * k; vm.tw[0] -= vm.tw[0] * k; vm.tw[1] -= vm.tw[1] * k; }
+  vmSide.intensity = 9 * clamp(vm.tw[0] / .6, 0, 1.1);
+  if (vm.R) { const s = 1 - Math.exp(-dt * 34), m = {}; let mv = 0; FNG.forEach((f, i) => { const d = (O[i] - vm.fo[i]) * s; vm.fo[i] += d; mv += Math.abs(d) + vm.fo[i]; const a = HAND.grip[f], b = HAND.open[f], e = vm.fo[i]; m[f] = a.map((v, j) => Array.isArray(v) ? v.map((c, l) => lerp(c, b[j][l], e)) : lerp(v, b[j], e)); }); if (mv > .0005 || vm.fd) handPose(vm.R, m); vm.fd = mv > .0005; }
+}
 /* 반동: 총이 튀어 오르고(위), 밀려나고(뒤), 비틀렸다가 손목 힘으로 되돌아온다. 네 개의 감쇠 용수철 */
 const VRC = { a: [0, 0, 0, 0], v: [0, 0, 0, 0] }, CRC = { a: [0, 0], v: [0, 0] }, _rv = new THREE.Vector3(), _rq = new THREE.Vector3(), _rp = new THREE.Vector3(), _rx = new THREE.Vector3(), _ru = new THREE.Vector3();
 const recoil = (c, up, back, roll, yaw) => { c.v[0] += up; c.v[1] += back; c.v[2] += roll; c.v[3] += yaw; };
@@ -1666,7 +1715,7 @@ function gunPuff(tip, _, k) {            // 총구 앞으로 뿜는 화약 연�
   else { const c = vm.gun.getWorldPosition(_ru.clone()).addScaledVector(_rv, .075); c.y += .035; for (const s of [-1, 1]) { _rq.copy(_rx).multiplyScalar(s * .62).addScaledVector(BF_UP, .42); gsm.add(c, _rq, .008, .06, .7, .42, { drag: 9, glow: 1.2 }); } }
   wisp.o = tip; wisp.t = w < 1 ? .5 : 1.5; wisp.n = .12;
 }
-function gunFx(dt) {                     // 연기·불빛·화면 반동은 총이 내려간 뒤에도 이어진다
+function gunFx(dt) { gunEnvK(phase === 'dungeon' ? .28 : saloon.visible ? .75 : 1);                     // 연기·불빛·화면 반동은 총이 내려간 뒤에도 이어진다
   gsm.update(dt); muzL.intensity *= Math.exp(-dt * 34); springs(CRC, dt, 210, 19);
   if (wisp.t > 0 && vm.on) { wisp.t -= dt; wisp.n -= dt; if (wisp.n <= 0) { wisp.n = .055; wisp.o.getWorldPosition(_rp); _rq.set(Math.sin(T * 2.3) * .03, .14, 0); gsm.add(_rp, _rq, .005, .036, 1.0, .20 * Math.min(1, wisp.t * 1.6), { drag: .8, up: .05 }); } } else wisp.t = 0;
 }
@@ -1681,13 +1730,13 @@ function vmUpdate(dt) {
   const rf = rfOn(), hideG = rf; vm.gun.visible = !hideG; if (vm.R) vm.R.visible = !hideG;
   const want = phase === 'lake' ? KN.want : SKF.aiming() ? 'walk' : BF.on && BF.st !== 'duel' ? 'hip' : QD.st === 'idle' ? (inp.mouse ? 'low' : 'off') : 'ads';
   if (rf) rifleUpdate(dt, want, dir);
-  if (want !== vm.want) { if (want === 'low') sfxLeather(); else if (want === 'ads') { sfxLeather(); sfxClick(.4); } vm.want = want; }
-  { const q = VM_POSE[want], k = 1 - Math.exp(-dt * (want === 'ads' ? 15 : want === 'off' ? 8 : 11)); for (let i = 0; i < 4; i++) vm.pose[i] += (q[i] - vm.pose[i]) * k; }
+  if (want !== vm.want) { if (want === 'low') sfxLeather(); else if (want === 'ads') { sfxLeather(); if (phase !== 'aim' || rf) sfxClick(.4); } vm.want = want; }
+  if (!rf) raiseStep(dt, want);
   const fb = .86 * ease(vm.fin || 0) + .3 * Math.sin(clamp(BF.fanT, 0, 1) * Math.PI), vp = vm.pose;
   if (shot) { const fan = BF.fanT > .9; vm.root.updateMatrixWorld(true); recoil(VRC, fan ? 8.2 : 11.5, fan ? 1.5 : 2.1, rnd(-1.5, -.4), rnd(-.9, .9)); camKick(fan ? .07 : .10); gunPuff(vm.gun.tip, null, fan ? .8 : 1); }
   springs(VRC, dt, 165, 18.5); const ra = VRC.a, dry = vm.dry ? vm.kick : 0;
   vm.root.position.set(vp[0] + ra[3] * .05, vp[1] - dry * .01 - fb * .035 + ra[0] * .035, vp[2] + dry * .03 - fb * .06 + ra[1]);
-  vm.root.lookAt(dir); vm.root.rotateX(vp[3] - dry * .12 - ra[0]); vm.root.rotateY(ra[3]); vm.root.rotateZ(ra[2]);
+  vm.root.lookAt(dir); vm.root.rotateY(vm.tw[0]); vm.root.rotateX(vp[3] - dry * .12 - ra[0]); vm.root.rotateY(ra[3]); vm.root.rotateZ(ra[2] + vm.tw[1]);
   if (QD.foulT >= 0) { const f = QD.foulT, k = ease(clamp(f / .26, 0, 1)), j = Math.sin(f * 40) * Math.exp(-f * 4); vm.root.position.y -= .15 * k - .012 * j; vm.root.position.x += .03 * k; vm.root.position.z -= .05 * k; vm.root.rotateX(.42 * k + .05 * j); vm.root.rotateZ(.22 * k + .06 * j); }   // 총이 총집에 걸려 덜컥 내려앉는다
   if (vm.fan) { const on = (want === 'hip' || want === 'duel') && QD.foulT < 0 && !rf; vm.fin = clamp((vm.fin || 0) + dt * (on ? 5 : -7), 0, 1); vm.fk = BF.fanT > 0 ? lerp(FAN0, 1, 1 - BF.fanT) : Math.max(FAN0, (vm.fk || 0) - dt * 7); vm.fan.visible = vm.fin > .01 && !hideG; if (vm.fan.visible) { fanPose(vm.fk); const o = 1 - ease(vm.fin); vm.fan.position.x -= .10 * o; vm.fan.position.y -= .22 * o; } }   // 왼손은 공이치기 위에서 늘 대기 → 쏘는 순간 바로 뒤로 당긴다 (속사)
   vm.flash.visible = vm.hot && vm.kick > .62; if (vm.flash.visible) { const U = vm.flash.material.uniforms; if (vm.kick > .97) U.seed.value = Math.random() * 90; U.u.value = clamp((1 - vm.kick) / .38, 0, 1); }
@@ -2697,7 +2746,7 @@ const QUEST_T = '풀려난 채무자'; function questCard(ms) { const q = $('dgT
 function dgHud0() { for (const id of ['coinHud', 'perkHud', 'roundHud', 'hint', 'prompt']) $(id).classList.remove('on'); }
 function enterDungeon() {
   if (phase !== 'saloon') return; phase = 'leaving'; $('prompt').classList.remove('on'); fadeTo(1, 800); salMusic(0, .5); sfxBell(); sfxCock();
-  setTimeout(() => { phase = 'dungeon'; setWorld('dungeon'); dgHud0(); if (RF.got) { rifleVm(); RF.vm.pose = RF_POSE.off.slice(); RF.show = -1; } vm.pose = VM_POSE.off.slice(); vm.want = 'off'; RF.k = 0; vm.kick = 0; DG.enter(!DG.been); DG.been = true; questCard(1300); loopVol(DM, .34, 1.6); if (AC) musicGain.gain.setTargetAtTime(0, AC.currentTime, .4); fadeTo(0, 1500); if (!document.pointerLockElement && $('c').requestPointerLock) try { const p = $('c').requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} }, 950);
+  setTimeout(() => { phase = 'dungeon'; setWorld('dungeon'); dgHud0(); if (RF.got) { rifleVm(); RF.vm.pose = RF_POSE.off.slice(); RF.show = -1; } vmSide.intensity = 0; if (vm.R) handPose(vm.R, HAND.grip); vm.pose = VM_POSE.off.slice(); vm.want = 'off'; RF.k = 0; vm.kick = 0; DG.enter(!DG.been); DG.been = true; questCard(1300); loopVol(DM, .34, 1.6); if (AC) musicGain.gain.setTargetAtTime(0, AC.currentTime, .4); fadeTo(0, 1500); if (!document.pointerLockElement && $('c').requestPointerLock) try { const p = $('c').requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} }, 950);
 }
 function leaveDungeon(done) {            // done = 의뢰를 마쳤다
   fadeTo(1, 1000); loopVol(DM, 0, .5); setTimeout(() => {
@@ -3314,7 +3363,7 @@ const showProg = () => { let f = 0; for (const k in FILE_MB) f += FILE_MB[k] * M
 const breathe = () => new Promise(r => { const c = new MessageChannel(); requestAnimationFrame(() => 0); c.port1.onmessage = () => setTimeout(r, 0); c.port2.postMessage(0); });
 const built = async k => { LOAD.b = k; showProg(); await breathe(); };
 /* 장면에 쓰이는 셰이더를 한꺼번에 맡겨 두고(그래픽 드라이버가 여러 코어로 나눠 만든다) 끝난 개수를 세며 기다린다. 기다리지 않고 그리면 화면이 통째로 멈춘다 */
-const _wf = new THREE.Frustum(), _wm = new THREE.Matrix4(), PROG_ALL = 425;
+const _wf = new THREE.Frustum(), _wm = new THREE.Matrix4(), PROG_ALL = 445;
 async function shadersReady(all) {
   const rt = renderer.getRenderTarget(), L = composer ? composer.passes.filter(p => p.enabled && p.scene && p.camera && p.scene.isScene) : [{ scene, camera: cam }]; if (composer) renderer.setRenderTarget(composer.readBuffer);
   for (const { scene: sc, camera: c } of L) {
@@ -3406,7 +3455,7 @@ addEventListener('keyup', e => { if (e.code === 'Space') qdUp('key', e.timeStamp
 addEventListener('mousedown', e => { if (e.button === 0) qdDown('mouse'); });
 addEventListener('mouseup', e => { if (e.button === 0) qdUp('mouse', e.timeStamp - PZ.off); });
 addEventListener('blur', () => { if (phase !== 'title') menuOpen(); });      // 다른 창으로 가면 멈춘다
-window.__dbg = { get shots() { return [phase, shotList.length, fromDeath]; }, lakeBirth, questEnd, BIRTH, get HEIR() { return HEIR; }, get FATHER() { return FATHER; }, drumOpen, get snd() { return { spin: !!spinBuf, blade: !!bladeBuf }; }, get AGENT() { return AGENT; }, ES, get AC() { return AC; }, startAgent, CUT, get NIGHT() { return NIGHT; }, WET, LK, clawPose, knightTalk, knightRise, BM, BB, SH, SKF, QD, emPick, emGo, cutPlay, VOW, ladyTalk, vowCuts, vowWon, dlgNext, get player() { return player; },   SET, setQuality, get composer() { return composer; },  get DG() { return DG; }, mkNav: () => DG.mk(), free: (x, z, r) => DG.fr(x, z, r), see: (...a) => DG.see(...a), floor: (x, z) => DG.floor(x, z), get quest() { return quest; }, set quest(v) { quest = v; }, enterDungeon, leaveDungeon, questAsk, bottleShots, DM, DV, perkQ: perkQueue, roam, IMP, EM, emStart, emPick, emGo, emSel, clearMark, KC, qdKill, enemyHitFx, EYE, RF, hallStep, tornPlace, VRC, gsm, rifleReload,  SH, get water() { return windGain && windGain.gain.value; }, get musicV() { return musicGain && musicGain.gain.value; }, setWorld, NOTE,  setCam, enemies,  startBackShot, winNext, set cyc(v) { cycle = v; }, get coins() { return coins; }, get enemy() { return enemy; },  startDust, EN2, BODY, get souls() { return souls; }, set souls(v) { souls = v; }, player0: () => player,  bottleShots, renderShop,  VFX, bfBoom, camBase, openShop,  setPhaseCut() { phase = "cut"; }, VMK, WP, keyPose, wipePose, vm, vmCam,  CUT, cutNext, cutSkip, startWager, bfRevive, bossDefeat, vmc, aura, ghosts, SM, HALLV: () => hall, get deaths() { return deaths; }, set deaths(v) { deaths = v; }, get wager() { return wager; }, set wager(v) { wager = v; }, smk, smkRate, startSaloon, startKnight, lakeFight, lakeSet, knightKill, get KN() { return KN; }, freed, freeCuts, inp, get BF() { return BF; }, knightWon, CLOCK: () => phase,  get inHall() { return inHall; }, get revived() { return hasRevivedInBoss; }, get hall() { return hall; }, get bartender() { return bartender; }, blockedAt, HALL, VQ, renderer, set cycle2(v) { cycle = v; }, duel, enemies, thr, startPact, acceptPact, startThrone, setCam, walkable, floorY, KC, KCAM, get fallT() { return fallT; }, menuOpen, menuClose, winNext, keys, NAV, navBuild, navFree, navPath, npcs, npcWalk, slum, colliders, setWorld, qdRhythm, finish: typeof endDuel === 'function' ? endDuel : null, get salon() { return saloon; }, get bartender() { return bartender; }, HAT, set hf2(v) { hiddenFight = v; }, get hf2() { return hiddenFight; }, scene, cam, bloodPool, BL, get enemy() { return enemy; }, DH, demonPose, HAND_SNAP, VM_POSE, get parryBuf() { return parryBuf; }, set perk0(v) { perk = v; drinkT = DRINK_LEN * .55; }, THREE, renderer, vm, fanPose, vmScene, HAND, VM_R, handPose, BF, bfKey, bfTarget, bfUpdate, bfBadges, startAim, set pact(v) { pact = v; }, get pact() { return pact; }, get hf() { return hiddenFight; }, set hf(v) { hiddenFight = v; }, get ownT() { return ownT; }, set ownT(v) { ownT = v; }, showEnding, refuseSmoke, startPact, acceptPact, get dlgOn() { return $('pact').classList.contains('on'); }, enemies, startStandoff, set hd(v) { hiddenDone = v; }, hitPart(kind, side = 1) { const nm = { head: 'Head', chest: 'Spine2', belly: 'Spine', arm: side > 0 ? 'LeftForeArm' : 'RightForeArm', leg: side > 0 ? 'LeftLeg' : 'RightLeg' }[kind]; const w = enemy.B[nm].getWorldPosition(new THREE.Vector3()); if (kind === 'head') w.y += .1; enemy.rotation.set(0, enemy.rotation.y, 0); partHitFx({ kind, name: kind === 'arm' ? (side > 0 ? 'armL' : 'armR') : kind, side, world: w, dmg: 1 }); }, get npcs() { return npcs; }, LOADCAM, DRUM, set shotT(v) { shotT = v; }, gbox() { const b = new THREE.Box3(); player.gun.updateMatrixWorld(true); const inv = player.gun.matrixWorld.clone().invert(); player.gun.traverse(o => { if (o.geometry) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.union(bb); } }); return [b.min.toArray(), b.max.toArray()]; }, probe() { const V = v => v.toArray().map(x => +x.toFixed(2)); return { gun: V(player.gun.getWorldPosition(new THREE.Vector3())), arm: V(player.gunArm.getWorldPosition(new THREE.Vector3())), cam: V(cam.position), look: V(camLook), pl: V(player.position), rot: player.rotation.y }; }, resetWorld, set cycle(v) { cycle = v; }, raise(r) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, r); }, tell(v) { enemy.tell = v; }, draw() { drawGun(player); player.gunArm.rotation.x = -1.5; }, get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, get qd() { return QD; }, inp, qdDown, qdUp, qdStart, qdReset, set perk2(v) { perk = v; perkUsed = false; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, startThrone, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, startAim, skip() { shotIdx = shotList.length - 1; shotT = 0; } };
+window.__dbg = { gunEnvRe() { gunEnvT = null; const t = gunEnvTex(); for (const m of GUNM) m.envMap = t; }, get shots() { return [phase, shotList.length, fromDeath]; }, lakeBirth, questEnd, BIRTH, get HEIR() { return HEIR; }, get FATHER() { return FATHER; }, drumOpen, get snd() { return { spin: !!spinBuf, blade: !!bladeBuf }; }, get AGENT() { return AGENT; }, ES, get AC() { return AC; }, startAgent, CUT, get NIGHT() { return NIGHT; }, WET, LK, clawPose, knightTalk, knightRise, BM, BB, SH, SKF, QD, emPick, emGo, cutPlay, VOW, ladyTalk, vowCuts, vowWon, dlgNext, get player() { return player; },   SET, setQuality, get composer() { return composer; },  get DG() { return DG; }, mkNav: () => DG.mk(), free: (x, z, r) => DG.fr(x, z, r), see: (...a) => DG.see(...a), floor: (x, z) => DG.floor(x, z), get quest() { return quest; }, set quest(v) { quest = v; }, enterDungeon, leaveDungeon, questAsk, bottleShots, DM, DV, perkQ: perkQueue, roam, IMP, EM, emStart, emPick, emGo, emSel, clearMark, KC, qdKill, enemyHitFx, EYE, RF, hallStep, tornPlace, VRC, gsm, rifleReload,  SH, get water() { return windGain && windGain.gain.value; }, get musicV() { return musicGain && musicGain.gain.value; }, setWorld, NOTE,  setCam, enemies,  startBackShot, winNext, set cyc(v) { cycle = v; }, get coins() { return coins; }, get enemy() { return enemy; },  startDust, EN2, BODY, get souls() { return souls; }, set souls(v) { souls = v; }, player0: () => player,  bottleShots, renderShop,  VFX, bfBoom, camBase, openShop,  setPhaseCut() { phase = "cut"; }, VMK, WP, keyPose, wipePose, vm, vmCam,  CUT, cutNext, cutSkip, startWager, bfRevive, bossDefeat, vmc, aura, ghosts, SM, HALLV: () => hall, get deaths() { return deaths; }, set deaths(v) { deaths = v; }, get wager() { return wager; }, set wager(v) { wager = v; }, smk, smkRate, startSaloon, startKnight, lakeFight, lakeSet, knightKill, get KN() { return KN; }, freed, freeCuts, inp, get BF() { return BF; }, knightWon, CLOCK: () => phase,  get inHall() { return inHall; }, get revived() { return hasRevivedInBoss; }, get hall() { return hall; }, get bartender() { return bartender; }, blockedAt, HALL, VQ, renderer, set cycle2(v) { cycle = v; }, duel, enemies, thr, startPact, acceptPact, startThrone, setCam, walkable, floorY, KC, KCAM, get fallT() { return fallT; }, menuOpen, menuClose, winNext, keys, NAV, navBuild, navFree, navPath, npcs, npcWalk, slum, colliders, setWorld, qdRhythm, finish: typeof endDuel === 'function' ? endDuel : null, get salon() { return saloon; }, get bartender() { return bartender; }, HAT, set hf2(v) { hiddenFight = v; }, get hf2() { return hiddenFight; }, scene, cam, bloodPool, BL, get enemy() { return enemy; }, DH, demonPose, HAND_SNAP, VM_POSE, get parryBuf() { return parryBuf; }, set perk0(v) { perk = v; drinkT = DRINK_LEN * .55; }, THREE, renderer, vm, fanPose, vmScene, HAND, VM_R, handPose, BF, bfKey, bfTarget, bfUpdate, bfBadges, startAim, set pact(v) { pact = v; }, get pact() { return pact; }, get hf() { return hiddenFight; }, set hf(v) { hiddenFight = v; }, get ownT() { return ownT; }, set ownT(v) { ownT = v; }, showEnding, refuseSmoke, startPact, acceptPact, get dlgOn() { return $('pact').classList.contains('on'); }, enemies, startStandoff, set hd(v) { hiddenDone = v; }, hitPart(kind, side = 1) { const nm = { head: 'Head', chest: 'Spine2', belly: 'Spine', arm: side > 0 ? 'LeftForeArm' : 'RightForeArm', leg: side > 0 ? 'LeftLeg' : 'RightLeg' }[kind]; const w = enemy.B[nm].getWorldPosition(new THREE.Vector3()); if (kind === 'head') w.y += .1; enemy.rotation.set(0, enemy.rotation.y, 0); partHitFx({ kind, name: kind === 'arm' ? (side > 0 ? 'armL' : 'armR') : kind, side, world: w, dmg: 1 }); }, get npcs() { return npcs; }, LOADCAM, DRUM, set shotT(v) { shotT = v; }, gbox() { const b = new THREE.Box3(); player.gun.updateMatrixWorld(true); const inv = player.gun.matrixWorld.clone().invert(); player.gun.traverse(o => { if (o.geometry) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv); b.union(bb); } }); return [b.min.toArray(), b.max.toArray()]; }, probe() { const V = v => v.toArray().map(x => +x.toFixed(2)); return { gun: V(player.gun.getWorldPosition(new THREE.Vector3())), arm: V(player.gunArm.getWorldPosition(new THREE.Vector3())), cam: V(cam.position), look: V(camLook), pl: V(player.position), rot: player.rotation.y }; }, resetWorld, set cycle(v) { cycle = v; }, raise(r) { if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.gunArm.rotation.x = lerp(.06, -1.5, r); }, tell(v) { enemy.tell = v; }, draw() { drawGun(player); player.gunArm.rotation.x = -1.5; }, get phase() { return phase; }, set round(v) { round = v; setRoundHud(); }, get endText() { return $('endT').textContent + ' | ' + $('endP').textContent; }, die() { phase = 'aim'; end('dead'); }, startCart, startWake, startSaloon, get qd() { return QD; }, inp, qdDown, qdUp, qdStart, qdReset, set perk2(v) { perk = v; perkUsed = false; }, hitfx() { phase = 'win'; pt = 0; enemyDown = 1; fallT = 0; enemy.gunArm.rotation.x = .3; enemyHitFx(); }, sideCam() { window.__side = true; }, get blood() { return BL.filter(b => b.m.visible).length; }, startSmoke, startThrone, smk, inhale: () => inhale(), openShop, get coins() { return coins; }, set coins(v) { coins = v; updateHud(); }, perkQueue, set tutorialDone(v) { tutorialDone = v; }, get perk() { return [perk, perkUsed]; }, win() { phase = 'aim'; end('win'); }, roamTo2(x, z, yaw, pitch, ph) { phase = ph; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, roamTo(x, z, yaw, pitch) { phase = 'slum'; roam.x = x; roam.z = z; roam.yaw = yaw; roam.pitch = pitch; }, keys, get roam() { return roam; }, startMono, get cartT() { return cartT; }, peek(dx=1, dy=.1, dz=0) { phase = 'peek'; cine(false); fill.intensity = 12; drawGun(player); player.gunArm.rotation.x = -1.5; player.updateMatrixWorld(true); const q = player.gun.getWorldPosition(new THREE.Vector3()); fill.position.copy(q).add(new THREE.Vector3(dx, 1, dz + 1)); setCam(q.clone().add(new THREE.Vector3(dx, dy, dz)), q, 30); }, jump(i) { shotIdx = i; shotT = 0; const n = shotList[i]; n.on && n.on(); }, startAim, skip() { shotIdx = shotList.length - 1; shotT = 0; } };
 </script>
 </body>
 </html>
