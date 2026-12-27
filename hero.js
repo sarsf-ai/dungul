@@ -80,7 +80,7 @@ export function makeHero(glb, BODY) {
     if (S.look && !down) { B.Head.updateWorldMatrix(true, false); _w.copy(S.look); B.Head.worldToLocal(_w).applyQuaternion(W0.Head).add(P0.Head); _w.y -= 1.677; _w.z -= .09; const D = _w.length(), yaw = Math.atan2(_w.x, _w.z), pt = Math.asin(clamp(_w.y / (D || 1), -1, 1)); if (Math.abs(yaw) < .80 && D > .02) { hit = true; x = clamp(yaw / .60, -1, 1) + S.sx * .07; y = clamp(pt / .50, -1, 1) + S.sy * .06; } }
     if (!hit) { x = S.sx * .34; y = S.sy * .22; } const e = 1 - Math.exp(-dt * 22), far = Math.abs(x - S.gx) + Math.abs(y - S.gy) > .05; if (far || hit) { S.gx += (x - S.gx) * e; S.gy += (y - S.gy) * e; }
     const f = S.focus >= 0 ? S.focus : out ? .8 : 0; S.f += (f - S.f) * (1 - Math.exp(-dt * (f > S.f ? 5 : 2.2))); const k = down ? 0 : S.f, dn = Math.max(0, -S.gy);
-    U.eG.value.set(S.gx * .0036, S.gy < 0 ? S.gy * .0019 : S.gy * .0005); U.eL.value = down ? 0 : .13 * k + .30 * dn; U.eS.value = .68 * k * (1 - .6 * dn); U.eB.value = .9 * k; S.look = null; S.focus = -1;
+    U.eG.value.set(S.gx * .0036 * (S.wide || 1), S.gy < 0 ? S.gy * .0019 : S.gy * .0005); U.eL.value = down ? 0 : .13 * k + .30 * dn; U.eS.value = .68 * k * (1 - .6 * dn); U.eB.value = .9 * k; S.look = null; S.focus = -1;
   };
   /* 머리에 붙은 점 (모델 좌표) → 월드 */
   S.onHead = (g, out, x, y, z) => { S.update(g, 0); g.updateMatrixWorld(true); _p.copy(W0.Head).invert(); _w.set(x, y, z).sub(P0.Head).applyQuaternion(_p); return B.Head.localToWorld(out.copy(_w)); };

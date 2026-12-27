@@ -989,7 +989,7 @@ function shotEyes(t, d) {
   for (const e of enemy.eyes) e.position.x += ((Math.sign(e.position.x) * .047 + lookTarget * .013) - e.position.x) * .25;
   const k = t / d, f = EYE_SHOT[enemy === enemies.outlaw ? 'outlaw' : enemy === enemies.boss ? 'boss' : 'thief'], p = enemy.localToWorld(new THREE.Vector3(.04, f[0], lerp(f[2], f[2] - .45, k)));
   setCam(p, enemy.localToWorld(new THREE.Vector3(0, f[1], 0)), f[3]);
-  fill.position.copy(enemy.localToWorld(new THREE.Vector3(.5, 2.0, 1.4))); fill.intensity = f[4] ?? 14;
+  fill.position.copy(enemy.localToWorld(new THREE.Vector3(.5, 2.0, 1.4))); fill.intensity = f[4] ?? 3.2;
 }
 function shotPlayerHand(t, d) {
   const k = t / d;
@@ -3375,19 +3375,23 @@ function faceCam(q, p, l, fov, near = 17) {
 let backShot = false, NIGHT = null; const WET = { value: 0 };      // WET = 담배가 피에 젖은 정도
 function porchBuild() {
   cigMats.length && wetPatch(cig, WET);
-  NIGHT = makePorch({ player, cam, setCam, wet: WET, splat: splatTex(), wounds: BODY.wd.value, cig: deadCig, fall: makeFall, turn: player.hero.turn, fadeIn: ms => fadeTo(0, ms), fadeOut: ms => fadeTo(1, ms),
-    click(open) { if (!AC) return; const t = AC.currentTime; if (open) { noiseBurst(t, .02, 7600, 4200, .4); bfTone(t, 3100, 2500, .09, .10, 'triangle'); noiseBurst(t + .05, .02, 5200, 3000, .22); } else { noiseBurst(t, .075, 5200, 2600, .34); noiseBurst(t + .02, .05, 8800, 5200, .24); } },
-    ignite() { if (AC) noiseBurst(AC.currentTime + .03, .5, 900, 260, .20); }, cock: sfxCock, step(v) { if (AC) noiseBurst(AC.currentTime, .09, 900, 200, v); }, clink() { if (!AC) return; const t = AC.currentTime; for (const [d, f, v] of [[0, 2900, .16], [.11, 3350, .09], [.19, 3000, .05]]) { bfTone(t + d, f, f * .92, .14, v, 'triangle'); noiseBurst(t + d, .02, 6200, 3000, v); } },
-    sShot() { if (cricket && AC) { cricket.gain.cancelScheduledValues(AC.currentTime); cricket.gain.setTargetAtTime(0, AC.currentTime, .02); cricket = null; } sfxShot(); flash(.32, 120); }, sHit(i) { sfxImpact(); if (!i) sfxHurt(); if (AC) noiseBurst(AC.currentTime + .01, .14, 1100, 180, .5); }, thud: footThud, dust(p, s) { VFX.smoke(p, s, 0x4a4038, 1.3, .3); },
-    night(k) { if (AC) { windGain.gain.setTargetAtTime(k ? .05 : 0, AC.currentTime, .6); if (k === 1) crickets(9); } } }); scene.add(NIGHT.g);
+  NIGHT = makePorch({ player, cam, setCam, wet: WET, splat: splatTex(), wounds: BODY.wd.value, cig: deadCig, cigSrc: cig, fall: makeFall, turn: player.hero.turn, legs: legPose, bend: v => { BODY.bend.value = v; }, fadeIn: ms => fadeTo(0, ms), fadeOut: ms => fadeTo(1, ms),
+    strike() { if (!AC) return; const t = AC.currentTime; for (let i = 0; i < 5; i++) noiseBurst(t + i * .022, .035, 9500 - i * 500, 5200, .16 + i * .03); noiseBurst(t + .11, .16, 11000, 2600, .5); noiseBurst(t + .16, .75, 1900, 260, .26); },      // 치익 → 화르륵
+    drag() { if (!AC) return; const t = AC.currentTime; noiseBurst(t, .46, 380, 2600, .20); for (let i = 0; i < 7; i++) noiseBurst(t + .04 + i * .05 + Math.random() * .02, .014, 7800, 4200, .10); },      // 지이익
+    cock() { if (!AC) return; const t = AC.currentTime; noiseBurst(t, .022, 7600, 3000, .42); bfTone(t, 2300, 1500, .035, .12, 'triangle'); noiseBurst(t + .085, .035, 6200, 2000, .60); bfTone(t + .085, 1500, 820, .06, .16, 'triangle'); },      // 딸깍
+    sShot() { sfxShot(); flash(.22, 90); }, shot() { sfxShot(); }, sHit(i) { if (i !== 1) sfxHurt(); if (AC) { const t = AC.currentTime; noiseBurst(t + .012, .16, 1000, 150, .75); bfTone(t + .012, 120, 44, .18, .55); } }, leather: () => sfxLeather(),
+    casing() { if (!AC) return; const t = AC.currentTime; noiseBurst(t + .01, .05, 11000, 3600, .42); for (const [d, f, v] of [[.42, 4300, .055], [.50, 4700, .035], [.56, 4500, .02]]) bfTone(t + d, f, f * .97, .11, v, 'triangle'); },
+    sub() { if (!AC) return; const t = AC.currentTime; for (const [f, v] of [[46, .62], [31, .5]]) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(f * 1.25, t); o.frequency.exponentialRampToValueAtTime(f, t + .5); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .10); g.gain.setValueAtTime(v, t + .36); g.gain.exponentialRampToValueAtTime(.001, t + .72); o.connect(g); g.connect(master); o.start(t); o.stop(t + .75); } },      // 웅
+    tick() { if (AC) { noiseBurst(AC.currentTime, .03, 2600, 900, .13); noiseBurst(AC.currentTime + .09, .02, 2200, 900, .06); } }, hiss() { if (AC) noiseBurst(AC.currentTime, .42, 6800, 1800, .10); },
+    step(v) { footThud(v); if (AC) noiseBurst(AC.currentTime + .02, .09, 3000, 900, v * .22); }, thud(v) { footThud(v); if (AC) { bfTone(AC.currentTime, 82, 34, .42, .85); noiseBurst(AC.currentTime, .22, 900, 140, .6); } }, dust(p, s) { VFX.smoke(p, s, 0x5a4a38, 1.5, .34); },
+    smear(v) { if (fxPass) fxPass.uniforms.smr.value = v; }, red(v) { const d = $('dead'); d.style.transition = v ? 'none' : ''; d.style.opacity = v; if (v) { void d.offsetWidth; d.style.transition = 'opacity .7s'; d.style.opacity = v * .34; } },
+    wind(v, k) { if (AC) windGain.gain.setTargetAtTime(v, AC.currentTime, k); } }); scene.add(NIGHT.g);
 }
-/* 밤벌레 소리: 총성이 울리면 뚝 그친다 */
-let cricket = null; function crickets(dur) { if (!AC) return; const t = AC.currentTime, g = AC.createGain(), src = []; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t + 1.2); g.connect(master); for (const [f, r, v] of [[4150, 17, 1], [4620, 14.3, .6]]) { const o = AC.createOscillator(), m = AC.createGain(), l = AC.createOscillator(), ld = AC.createGain(), s = AC.createOscillator(), sd = AC.createGain(); o.frequency.value = f; m.gain.value = v * .4; l.frequency.value = r; ld.gain.value = v * .4; l.connect(ld); ld.connect(m.gain); s.frequency.value = r / 23; sd.gain.value = .5; const e = AC.createGain(); e.gain.value = .5; s.connect(sd); sd.connect(e.gain); o.connect(m); m.connect(e); e.connect(g); for (const q of [o, l, s]) { q.start(t); q.stop(t + dur + 2); src.push(q); } } cricket = g; }
 function startBackShot() {
   backShot = true; deaths++; fromDeath = true; clearTimeout(winNext.t); $('end').classList.remove('on'); KC.on = false; if (KC.b) KC.b.visible = false; QD.slowT = 0; QD.slowK = 1; vm.on = false; qdReset(); if (AC) musicGain.gain.setTargetAtTime(0, AC.currentTime, .5);
   phase = 'cut'; fadeTo(1, 800); setTimeout(() => {
-    const loser = enemy; clearBlood(); loser.visible = false; enemy = enemies.outlaw; enemy.reset && enemy.reset(); if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.visible = false; setWorld('night'); NIGHT.g.add(enemy); NIGHT.g.add(player); player.visible = true; soloGun(false); holsterPlayer(); mouthCig.visible = false; BODY.bend.value = 0; NIGHT.begin();
-    cutPlay(NIGHT.cuts(enemy), () => { if (coins > 0) { coins = 0; updateHud(); } NIGHT.end(); duel.add(enemy); enemy.rotation.set(0, 0, 0); enemy.position.copy(EN); enemy.visible = false; round = 3; restorePlayer(); startSmoke(); WET.value = .66; });      // 피에 젖은 담배. 결투의 규칙을 어기고 등을 쏜 자를 벌하려고, 악마가 주인공을 되돌려 보낸다 (쏜 자 = 1회전 마지막 상대)
+    const loser = enemy; clearBlood(); loser.visible = false; enemy = enemies.outlaw; enemy.reset && enemy.reset(); if (enemy.gun.parent === enemy.holster) drawGun(enemy); enemy.visible = false; setWorld('night'); NIGHT.st.add(enemy); NIGHT.st.add(player); player.visible = true; soloGun(false); holsterPlayer(); mouthCig.visible = false; BODY.bend.value = 0; NIGHT.begin();
+    cutPlay(NIGHT.cuts(enemy), () => { if (coins > 0) { coins = 0; updateHud(); } NIGHT.end(enemy); holsterPlayer(); player.visible = true; duel.add(enemy); enemy.rotation.set(0, 0, 0); enemy.position.copy(EN); enemy.visible = false; round = 3; restorePlayer(); startSmoke(); WET.value = .66; });      // 피에 젖은 담배. 결투의 규칙을 어기고 등을 쏜 자를 벌하려고, 악마가 주인공을 되돌려 보낸다 (쏜 자 = 1회전 마지막 상대)
   }, 850);
 }
 /* 담보로 잡은 네 목숨을 다 쓴 사람: 그 자리에서 고꾸라져 먼지로 흩어지고 해골만 남는다 */
@@ -3541,7 +3545,7 @@ function tick(now) {
   gunFx(dt); auraUpdate(dt); if (phase === 'dungeon') dgGun(dt); else if (phase !== 'aim' && phase !== 'win' && phase !== 'lake') { if (DV.k) { DV.k = 0; vmDim(1); LRC.a.fill(0); LRC.v.fill(0); hitStop = impPunch = 0; for (const c of RVC) c.m.visible = false; if (DV.heart) DV.heart.visible = false; if (vm.fan) vm.fan.visible = false; } if (RF.vm) RF.vm.visible = false; if (RF.cases) for (const c of RF.cases) c.m.visible = false; vm.on = phase === 'cut' && vmc.g.visible; if (vm.on) { vm.root.visible = false; if (vm.drink) vm.drink.visible = false; vmCam.aspect = innerWidth / innerHeight; vmCam.updateProjectionMatrix(); }
     if ((phase === 'throne' || phase === 'standoff') && RF.show >= 0) { const at = phase === 'throne' ? .38 : .26; RF.show += dt; if (phase === 'standoff' && RF.show >= at && RF.show - dt < at) rifleReload(); vm.on = true; vm.root.visible = false; if (vm.drink) vm.drink.visible = false; vmCam.aspect = innerWidth / innerHeight; vmCam.updateProjectionMatrix(); vmCam.updateMatrixWorld(true); rifleUpdate(dt, RF.show < (phase === 'throne' ? 2.6 : 9), _vt.set(.35, -.1, -4)); if (phase === 'throne' && RF.show > 3.1) { RF.show = -1; vm.on = false; } } }       // 1인칭 총은 전투 중에만
   // camera apply + handheld
-  const hh = (phase === 'aim' || phase === 'slum' || phase === 'wake' || phase === 'mono' || phase === 'saloon' || phase === 'shop' || phase === 'throne' || phase === 'dungeon') ? .0016 : .006;
+  const hh = (phase === 'aim' || phase === 'slum' || phase === 'wake' || phase === 'mono' || phase === 'saloon' || phase === 'shop' || phase === 'throne' || phase === 'dungeon') ? .0016 : phase === 'cut' && CUT.L[CUT.i] && CUT.L[CUT.i].still ? 0 : .006;
   cam.position.copy(camBase); cam.position.x += Math.sin(T * 1.1) * hh; cam.position.y += Math.cos(T * 1.7) * hh;
   const lk = tmp.copy(camLook);
   if (phase === 'aim') { lk.x += Math.sin(T * 1.9) * .01; }
@@ -3566,7 +3570,7 @@ const showProg = () => { let f = 0; for (const k in FILE_MB) f += FILE_MB[k] * M
 const breathe = () => new Promise(r => { const c = new MessageChannel(); requestAnimationFrame(() => 0); c.port1.onmessage = () => setTimeout(r, 0); c.port2.postMessage(0); });
 const built = async k => { LOAD.b = k; showProg(); await breathe(); };
 /* 장면에 쓰이는 셰이더를 한꺼번에 맡겨 두고(그래픽 드라이버가 여러 코어로 나눠 만든다) 끝난 개수를 세며 기다린다. 기다리지 않고 그리면 화면이 통째로 멈춘다 */
-const _wf = new THREE.Frustum(), _wm = new THREE.Matrix4(), PROG_ALL = 500;
+const _wf = new THREE.Frustum(), _wm = new THREE.Matrix4(), PROG_ALL = 503;
 async function shadersReady(all) {
   const rt = renderer.getRenderTarget(), L = composer ? composer.passes.filter(p => p.enabled && p.scene && p.camera && p.scene.isScene) : [{ scene, camera: cam }]; if (composer) renderer.setRenderTarget(composer.readBuffer);
   for (const { scene: sc, camera: c } of L) {
