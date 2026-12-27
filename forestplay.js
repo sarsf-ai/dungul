@@ -31,7 +31,7 @@ function wolfMat(U, tone, map) {
         vec3 r = vec3(.006, .006, .005);
       #else
         vec3 t = C.x < 0. ? texture2D(map, vU).rgb : C, n = normalize(N), V = normalize(cameraPosition - P); float yl = smoothstep(.12, .30, min(t.r, t.g) - t.b) * step(.5, t.r) * step(.55, t.g), s = cookie(P), d = dot(n, sun);
-        vec3 c = mix(vec3(dot(t, vec3(.35, .5, .15))), t, .88) * .38 * tone, r = c * (amb(n) * 1.5 + vec3(3.3, 2.75, 1.8) * s * smoothstep(-.15, .55, d) + flash(P, n)) + c * vec3(.9, .85, .6) * pow(1. - max(dot(n, V), 0.), 3.) * (.10 + .6 * s); r += t * yl * .55; r = mix(r, r * vec3(1.5, .35, .3), hurt * .6);
+        vec3 c = mix(vec3(dot(t, vec3(.35, .5, .15))), t, .88) * .38 * tone, r = c * (amb(n) * 1.5 + vec3(3.3, 2.75, 1.8) * s * smoothstep(-.15, .55, d) + flash(P, n)) + c * vec3(.9, .85, .6) * pow(1. - max(dot(n, V), 0.), 3.) * (.10 + .6 * s); r /= 1. + max(dot(r, vec3(.35, .5, .15)) - .34, 0.) * 1.5; r += t * yl * .55; r = mix(r, r * vec3(1.5, .35, .3), hurt * .6);
       #endif
         gl_FragColor = vec4(fog(r, P), 1.);
         #include <tonemapping_fragment>
