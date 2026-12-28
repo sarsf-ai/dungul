@@ -12,18 +12,19 @@ function skinMat(src, U) {
   const m = new THREE.MeshStandardMaterial({ map: src.map, roughness: .86, metalness: 0 }); if (m.map) m.map.anisotropy = 8;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR; uniform float bl, lid, gain;${NOISE}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR; uniform float bl, lid, gain, face;${NOISE}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       if (lid > .002 && vR.z > .09) { float ax = abs(vR.x), u = (ax - .0405) / .0175, au = min(abs(u), 1.), yU = 1.6275 + .0085 * (1. - au * au) - .0015 * u, yL = 1.6275 - .0085 * (1. - au * au) - .0015 * u, y1 = mix(yU, yL, lid); if (abs(u) < 1. && vR.y < yU + .001 && vR.y > y1 - .0022) diffuseColor.rgb = vR.y < y1 ? vec3(.022, .012, .010) : mix(vec3(.60, .285, .150), vec3(.72, .37, .21), smoothstep(y1, yU, vR.y)); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       if (bl > .001) { vec3 d = vR - vec3(.01, 1.655, -.09); d.y *= d.y < 0. ? mix(.62, .34, vn(vec3(vR.x * 40., 1., 2.))) : 1.2; float r = length(d) + (fbm(vR * 18.) - .5) * .09, w = smoothstep(bl, bl - .025, r); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.15, .004, .005) * (.6 + .7 * vn(vR * 60.)) + diffuseColor.rgb * vec3(.10, .008, .008), w * .95); roughnessFactor = mix(roughnessFactor, .45, w); }
-      diffuseColor.rgb *= gain;`);
+      diffuseColor.rgb *= gain;`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * face * vec3(1., .80, .58) * (.25 + .75 * pow(max(dot(normal, normalize(vViewPosition)), 0.), 1.5));');
   }; m.customProgramCacheKey = () => 'father'; return m;
 }
 
 export function makeFather(glb, mugMesh) {
-  const S = body(glb, n => n), U = S.U = { bl: { value: 0 }, lid: { value: 0 }, gain: { value: .40 } }, g = S.g; g.visible = false; S.scale = 1;
-  for (const o of S.meshes) { if (/outline/i.test(o.material.name)) { S.line = o; o.castShadow = false; } else { o.material = skinMat(o.material, U); o.geometry = smooth(o.geometry); o.castShadow = o.receiveShadow = true; } }
+  const S = body(glb, n => n), U = S.U = { bl: { value: 0 }, lid: { value: 0 }, gain: { value: .40 }, face: { value: 0 } }, g = S.g; g.visible = false; S.scale = 1;
+  for (const o of S.meshes) { if (/outline/i.test(o.material.name)) { S.line = o; o.castShadow = false; } else { o.material = skinMat(o.material, U); o.geometry = smooth(o.geometry, .12); o.castShadow = o.receiveShadow = true; } }
   { const a = S.mixer.clipAction(glb.animations.find(a => a.name === 'Idle')); a.play(); }
   const a = V3(), b = V3(), p = V3(), q = V3(), pole = V3(), Q = new THREE.Quaternion(), Z0 = V3(0, 0, 1), mouth = new THREE.Object3D(), mug = S.mug = mugMesh; mug.visible = true; g.add(mug); S.hold = 1;
   { for (const o of S.meshes) o.skeleton.pose(); g.updateMatrixWorld(true); mouth.position.set(0, 1.556, .172); mouth.updateMatrixWorld(true); S.B.Head.attach(mouth); S.tick(0); }

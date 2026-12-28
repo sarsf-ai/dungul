@@ -13,7 +13,7 @@ function skinMat(src, U) {
   const m = new THREE.MeshStandardMaterial({ map: src.map, roughness: .86, metalness: 0 }); if (m.map) m.map.anisotropy = 8;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR; attribute float fc; varying float vF; attribute vec3 hc; varying vec3 vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = position; vF = fc; vH = hc;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR, vH; uniform float br, sp, dr, kr, lift, gain;${NOISE}${FACE_GLSL}
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR, vH; uniform float br, sp, dr, kr, lift, gain, face;${NOISE}${FACE_GLSL}
       float cell(vec2 p, float s){ vec2 i = floor(p), f = fract(p) - .5; float a = vn(vec3(i * 3.7, s)), b = vn(vec3(i * 5.3, s + 9.)); vec2 o = vec2(a, b) - .5; return length(f - o * .7) - .42 * a * a * b; }`)
       .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= vH; if (vF > .5) diffuseColor = faceTex(vR.xy, diffuseColor); { float sk = smoothstep(.020, .015, distance(vec3(abs(vR.x), vR.yz), vec3(.043, 1.355, -.012))) * smoothstep(.62, .42, diffuseColor.r); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .56, .43), sk); }')
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -27,7 +27,7 @@ function skinMat(src, U) {
           float dx = vn(vec3(p.x * 95., 1., 1.)), up = fbm(vec3(p.x * 95., 4., 2.)); w = max(w, smoothstep(.74, .80, dx) * smoothstep(up * .30, up * .30 + .02, fract(p.y * 4.2 + dx * 3.)) * step(.35, fall) * sp * (1. - hair)); wet = max(wet, w); }      // 흘러내린 줄기
         vec3 bl = mix(vec3(.17, .004, .005), vec3(.070, .012, .009), dr) * (.65 + .6 * vn(vR * 55.)); diffuseColor.rgb = mix(c0, bl + c0 * mix(vec3(.10, .008, .008), vec3(.16, .05, .04), dr), wet * mix(.96, .80, dr)); roughnessFactor = mix(roughnessFactor, mix(.52, .85, dr), wet);
         float g = dot(c0, vec3(.3, .6, .1)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.0060, .0058, .0070) + g * vec3(.075, .072, .080), ink); roughnessFactor = mix(roughnessFactor, .62, ink); diffuseColor.rgb *= gain; }`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * lift;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * lift; totalEmissiveRadiance += diffuseColor.rgb * face * vec3(1., .80, .58) * (.25 + .75 * pow(max(dot(normal, normalize(vViewPosition)), 0.), 1.5));');
   }; m.customProgramCacheKey = () => 'heir'; return m;
 }
 
@@ -73,7 +73,7 @@ const FACE_GLSL = `
     vec2 t2 = vec2((q.x - (${FX0})) / ${FW}, (q.y - ${FY0}) / ${FW}); vec4 c = texture2D(fmap, t2, -.5); float w = step(.5, vF) * smoothstep(.045, .055, vR.z) * smoothstep(.068, .064, ax) * smoothstep(1.394, 1.398, p.y) * smoothstep(1.530, 1.526, p.y) * c.a; c.rgb = mix(c.rgb, vec3(.060, .010, .010), ink); return vec4(mix(base.rgb, c.rgb, w), base.a); }
 `;
 export function makeHeir(glb, gunMesh) {
-  const S = body(glb, n => n), U = { br: { value: 0 }, sp: { value: 0 }, dr: { value: 0 }, kr: { value: 0 }, lift: { value: 0 }, gain: { value: .40 }, fmap: { value: null }, eLid: { value: 0 }, eSq: { value: 0 }, eBrow: { value: 0 }, eMouth: { value: 0 }, eCor: { value: 0 } }, act = {}; S.U = U; S.t = 0; S.scale = 1;
+  const S = body(glb, n => n), U = { br: { value: 0 }, sp: { value: 0 }, dr: { value: 0 }, kr: { value: 0 }, lift: { value: 0 }, face: { value: 0 }, gain: { value: .40 }, fmap: { value: null }, eLid: { value: 0 }, eSq: { value: 0 }, eBrow: { value: 0 }, eMouth: { value: 0 }, eCor: { value: 0 } }, act = {}; S.U = U; S.t = 0; S.scale = 1;
   for (const o of S.meshes) { const line = /outline/i.test(o.material.name); if (!line) { o.material = skinMat(o.material, U); o.geometry = smooth(o.geometry); U.fmap.value = faceMap(o.geometry, o.material.map); o.castShadow = o.receiveShadow = true; } else { S.line = o; o.castShadow = false; } }
   girlHands(S);
   for (const c of glb.animations) { const a = act[c.name] = S.mixer.clipAction(c); a.play(); a.setEffectiveWeight(c.name === 'Idle' ? 1 : 0); }

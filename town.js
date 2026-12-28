@@ -18,7 +18,7 @@ function tracks() {          // R 높이 · G 다져지고 젖은 자리 · B �
     // 가운데로 다져진 길, 처마 밑으로 쌓인 먼지
     { const g = x.createLinearGradient(X(-5), 0, X(5), 0); g.addColorStop(0, 'rgba(112,96,30,0)'); g.addColorStop(.5, 'rgba(112,96,30,.42)'); g.addColorStop(1, 'rgba(112,96,30,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }
     // 마차 바퀴 자국: 두 줄씩. 끝과 끝이 이어지도록 세로로 한 바퀴 도는 물결
-    const rut = (c, a, k, ph, wd, d) => { for (const s of [-.72, .72]) for (const [dx, lw, col] of [[-.10, .07, `rgba(196,24,130,${.5 * d})`], [.10, .07, `rgba(196,24,130,${.5 * d})`], [0, .13, `rgba(44,150,16,${.8 * d})`], [0, .05, `rgba(18,170,10,${.7 * d})`]]) { x.strokeStyle = col; x.lineWidth = lw * wd * S; x.beginPath(); for (let y = -10; y <= h + 10; y += 10) { const t = y / h * 2 * PI, q = c + s + dx * wd + a * Math.sin(t * k + ph) + .05 * Math.sin(t * 9 + ph * 3) + .02 * Math.sin(t * 31 + s); x.lineTo(X(q), y); } x.stroke(); } };
+    const rut = (c, a, k, ph, wd, d) => { for (const s of [-.72, .72]) for (const [dx, lw, col] of [[-.10, .07, `rgba(196,24,130,${.5 * d})`], [.10, .07, `rgba(196,24,130,${.5 * d})`], [0, .13, `rgba(44,150,16,${.8 * d})`], [0, .05, `rgba(18,170,10,${.7 * d})`]]) { x.strokeStyle = col; x.lineWidth = lw * wd * S; x.beginPath(); for (let y = -10; y <= h + 10; y += 10) { const t = y / h * 2 * PI, q = c + s + dx * wd + a * Math.sin(t * k + ph) + .022 * Math.sin(t * 9 + ph * 3) + .007 * Math.sin(t * 31 + s); x.lineTo(X(q), y); } x.stroke(); } };
     rut(-1.9, .5, 1, .4, 1, .62); rut(1.3, .7, 1, 2.2, 1.05, .74); rut(2.6, .9, 2, 4.4, .9, .4); rut(-3.6, .6, 1, 5.2, 1, .45);
     // 발굽 자국: 말이 걸어간 줄
     const hoof = (px, py, a, r) => { for (const oy of [0, -h, h]) { x.save(); x.translate(px, py + oy); x.rotate(a); x.strokeStyle = 'rgba(180,24,120,.4)'; x.lineWidth = r * .5; x.beginPath(); x.arc(0, 0, r * 1.25, 0, 7); x.stroke(); x.strokeStyle = 'rgba(30,140,20,.85)'; x.lineWidth = r * .55; x.beginPath(); x.arc(0, 0, r * .75, PI * .72, PI * 2.28); x.stroke(); x.restore(); } };
@@ -42,17 +42,18 @@ function road(root) {
       varying vec3 vGp; uniform sampler2D mac; uniform float wetK, wetF, wetT; float pud = 0.;
       vec4 mc(vec2 p){ return texture2D(mac, vec2(p.x / ${TW}. + .5, p.y / ${TL}.)); }
       vec3 so(vec2 p){ vec2 q = vec2(p.x * .81 - p.y * .59, p.x * .59 + p.y * .81); return mix(texture2D(map, p / 2.9).rgb, texture2D(map, q / 6.7).rgb, .42); }
-      float hg(vec2 p){ return mc(p).r * .085 + dot(so(p), vec3(.34)) * .030; }`)
+      float hg(vec2 p){ return mc(p).r * .085 * (1. - .62 * wetK) + dot(so(p), vec3(.34)) * .030; }`)
       .replace('#include <map_fragment>', `vec4 mk = mc(vGp.xz); vec3 sb = so(vGp.xz);
         float big = texture2D(mac, vGp.xz / 131. + .37).r; sb *= .72 + big * .56;
         sb = mix(sb, sb * vec3(.60, .54, .50), clamp((mk.g - .16) * 1.5, 0., 1.)); sb = mix(sb, sb * vec3(1.20, 1.17, 1.12) + .015, clamp((mk.b - .24) * 1.7, 0., 1.)); sb *= .74 + mk.r * .52;
-        if (wetK > .001) { pud = smoothstep(.60, .40, mk.r + (big - .5) * .55 + (sb.r - .3) * .10) * smoothstep(.15, 1., wetK); sb *= mix(vec3(1.), mix(vec3(.40, .38, .37), vec3(.20, .20, .21), pud), wetK); }
+        if (wetK > .001) { float lowr = texture2D(mac, vec2(vGp.x / ${TW}. + .5, vGp.z / ${TL}.), 5.).r; pud = smoothstep(.505, .435, lowr * .8 + mk.r * .2 + (big - .5) * .62 + (sb.r - .3) * .06) * smoothstep(.15, 1., wetK); sb *= mix(vec3(1.), mix(vec3(.21, .185, .170), vec3(.085, .085, .095), pud) * mix(1., 1. / (.74 + mk.r * .52), .75) * (1. - .30 * clamp((mk.b - .24) * 1.7, 0., 1.)), wetK); }
         diffuseColor.rgb *= sb;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(.50, .10, pud), wetK);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(.86, .16, pud), wetK);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        if (wetK > .001) { float fr = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 4.); totalEmissiveRadiance += (vec3(.115, .135, .17) + wetF * vec3(.55, .65, .85)) * (fr * mix(.35, 1., pud) + .10 * pud) * wetK; }`)
+        if (wetK > .001) { float fr = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 4.); totalEmissiveRadiance += (vec3(.115, .135, .17) + wetF * vec3(.55, .65, .85)) * (fr * mix(.16, .95, pud) + .10 * pud) * wetK; }`)
+      .replace('#include <opaque_fragment>', 'if (wetK > .001) { float lw = dot(outgoingLight, vec3(.3, .6, .1)); outgoingLight /= 1. + max(lw - .16, 0.) * 2.4 * wetK * (1. - wetF * .5); }\n#include <opaque_fragment>')
       .replace('#include <normal_fragment_maps>', `{ float e = max(.016, length(fwidth(vGp.xz)) * .7), h0 = hg(vGp.xz); vec2 g = vec2(hg(vGp.xz + vec2(e, 0.)) - h0, hg(vGp.xz + vec2(0., e)) - h0) / e; if (wetK > .001) { vec2 q = vGp.xz; q += vec2(sin(q.y * 3.1 + wetT * 1.7), cos(q.x * 2.7 - wetT * 1.4)) * .16; vec2 w = vec2(0.); for (int i = 0; i < 5; i++) { float n = float(i), an = n * 2.4 + .5; vec2 d = vec2(cos(an), sin(an)); w += d * cos(dot(q, d) * (7. + n * 6.3) + wetT * (5. + n * 1.7)); } g = mix(g, w * .022 / (1. + e * 26.), pud * wetK); } normal = normalize((viewMatrix * vec4(normalize(vec3(-g.x, 1., -g.y)), 0.)).xyz); }`); };
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(260, 460), m); g.rotation.x = -PI / 2; g.position.set(0, 0, -170); g.receiveShadow = true; root.add(g);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(860, 860), m); g.rotation.x = -PI / 2; g.position.set(0, 0, -20); g.receiveShadow = true; root.add(g);
 }
 
 /* ---------- 가게 ---------- */

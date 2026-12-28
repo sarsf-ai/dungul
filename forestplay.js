@@ -3,6 +3,7 @@
    사격·이동·1인칭 총은 던전과 같은 약속(G)을 쓴다. 늑대 모델은 models/wolf.glb 만 바꾸면 된다(동작 이름: Idle · Walk · Run). 물기 · 움찔 · 웅크림 · 쓰러짐은 wolfPose 가 뼈를 직접 움직인다 */
 import { wolfPaws } from './hands.js';
 import { makePup } from './pup.js';
+import { smooth } from './heir.js';
 import * as THREE from 'three';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { buildForest, bouquet, ground, free, FSTART, MOM, CECI, SUN, FGLSL, COL, pathX, hits } from './forest.js';
@@ -17,21 +18,28 @@ const WAVE = [{ at: D0 - 30, n: [0], pounce: true }, { at: D0 - 60, n: [1] }, { 
 function wolfMat(U, tone, map) {
   return new THREE.ShaderMaterial({ defines: map ? {} : { LINE: 1 }, uniforms: { ...U, tone: { value: tone }, hurt: { value: 0 }, map: { value: map } }, vertexShader: `#include <common>
       #include <skinning_pars_vertex>
-      varying vec3 P, N, C; varying vec2 vU; attribute vec3 pc;
-      void main(){ vU = uv; C = pc;
+      varying vec3 P, N, C, O; varying vec2 vU; attribute vec3 pc;
+      void main(){ vU = uv; C = pc; O = position;
         #include <beginnormal_vertex>
         #include <skinbase_vertex>
         #include <skinnormal_vertex>
         #include <begin_vertex>
         #include <skinning_vertex>
         vec4 w = modelMatrix * vec4(transformed, 1.); P = w.xyz; N = normalize(mat3(modelMatrix) * objectNormal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `${FGLSL} varying vec3 P, N, C; varying vec2 vU; uniform float tone, hurt; uniform sampler2D map;
+    fragmentShader: `${FGLSL} varying vec3 P, N, C, O;
+      float hf(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float fur(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(hf(i), hf(i + vec3(1,0,0)), f.x), mix(hf(i + vec3(0,1,0)), hf(i + vec3(1,1,0)), f.x), f.y), mix(mix(hf(i + vec3(0,0,1)), hf(i + vec3(1,0,1)), f.x), mix(hf(i + vec3(0,1,1)), hf(i + vec3(1,1,1)), f.x), f.y), f.z); } varying vec2 vU; uniform float tone, hurt; uniform sampler2D map;
       void main(){
       #ifdef LINE
         vec3 r = vec3(.006, .006, .005);
       #else
-        vec3 t = C.x < 0. ? texture2D(map, vU).rgb : C, n = normalize(N), V = normalize(cameraPosition - P); float yl = smoothstep(.12, .30, min(t.r, t.g) - t.b) * step(.5, t.r) * step(.55, t.g), s = cookie(P), d = dot(n, sun);
-        vec3 c = mix(vec3(dot(t, vec3(.35, .5, .15))), t, .88) * .38 * tone, r = c * (amb(n) * 1.5 + vec3(3.3, 2.75, 1.8) * s * smoothstep(-.15, .55, d) + flash(P, n)) + c * vec3(.9, .85, .6) * pow(1. - max(dot(n, V), 0.), 3.) * (.10 + .6 * s); r /= 1. + max(dot(r, vec3(.35, .5, .15)) - .34, 0.) * 1.5; r += t * yl * .55; r = mix(r, r * vec3(1.5, .35, .3), hurt * .6);
+        vec3 t = C.x < 0. ? texture2D(map, vU).rgb : C, n = normalize(N), V = normalize(cameraPosition - P); 
+          // 털: 몸통은 꼬리 쪽으로, 다리는 아래로 눕는다. 멀어지면 사라진다
+          { float w = max(length(fwidth(O)), 1e-5), k = smoothstep(.016, .003, w) * smoothstep(.10, .34, dot(t, vec3(.35, .5, .15))), lg = smoothstep(.56, .40, O.y); vec3 q = O + (fur(O * 22.) - .5) * .012;
+            float a = mix(fur(q * vec3(210., 170., 34.)) * .6 + fur(q * vec3(420., 340., 60.) + 9.) * .4, fur(q * vec3(210., 34., 210.)) * .6 + fur(q * vec3(420., 60., 420.) + 9.) * .4, lg), b = fur(q * vec3(46., 40., 17.) + 4.);
+            float h = a * .7 + b * .5; vec3 px = dFdx(P), py = dFdy(P), r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1); vec3 gr = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); n = normalize(mix(n, normalize(abs(det) * n - gr * .0042), k)); t *= mix(1., .62 + .42 * a + .26 * b, k); }
+          t *= mix(vec3(.50, .46, .40), vec3(1.), smoothstep(.02, .34, O.y)); float yl = smoothstep(.12, .30, min(t.r, t.g) - t.b) * step(.5, t.r) * step(.55, t.g), s = cookie(P), d = dot(n, sun);
+        vec3 c = mix(vec3(dot(t, vec3(.35, .5, .15))), t, .88) * .38 * tone, r = c * (amb(n) * 1.5 + vec3(3.3, 2.75, 1.8) * s * smoothstep(-.15, .55, d) + flash(P, n)) + c * vec3(.9, .85, .6) * pow(1. - max(dot(n, V), 0.), 3.) * (.10 + .6 * s); r /= 1. + max(dot(r, vec3(.35, .5, .15)) - .24, 0.) * 2.6; r += t * yl * .55; r = mix(r, r * vec3(1.5, .35, .3), hurt * .6);
       #endif
         gl_FragColor = vec4(fog(r, P), 1.);
         #include <tonemapping_fragment>
@@ -62,7 +70,9 @@ export function makeForestGame(C) {
   /* ---------- 짓기 ---------- */
   G.build = (wolf, heir, pup) => {
     V = buildForest(root); G.F = V; G.cols = COL; H = heir; V.fl.value.w = 0; hemi = new THREE.HemisphereLight(0xd2dcae, 0x5a4c30, 2.3); sun = new THREE.DirectionalLight(0xffe0aa, 2.4); sun.position.copy(SUN).multiplyScalar(10); root.add(hemi, sun, sun.target); const fill = G.fillL = new THREE.PointLight(0xffe6c0, 0, 6, 1.4); root.add(fill);
-    pm = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.ShaderMaterial({ uniforms: V.U, vertexShader: 'varying vec3 P, N, C; void main(){ C = instanceColor; vec4 w = instanceMatrix * vec4(position, 1.); P = w.xyz; N = normalize(position); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `${FGLSL} varying vec3 P, N, C; void main(){ gl_FragColor = vec4(fog(C * (amb(N) * 1.6 + vec3(2.4, 1.9, 1.1) * cookie(P) * .6), P), 1.);
+    pm = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.ShaderMaterial({ uniforms: V.U, vertexShader: 'varying vec3 P, N, C; void main(){ C = instanceColor; vec4 w = instanceMatrix * vec4(position, 1.); P = w.xyz; N = normalize(position); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `${FGLSL} varying vec3 P, N, C, O;
+      float hf(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float fur(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(hf(i), hf(i + vec3(1,0,0)), f.x), mix(hf(i + vec3(0,1,0)), hf(i + vec3(1,1,0)), f.x), f.y), mix(mix(hf(i + vec3(0,0,1)), hf(i + vec3(1,0,1)), f.x), mix(hf(i + vec3(0,1,1)), hf(i + vec3(1,1,1)), f.x), f.y), f.z); } void main(){ gl_FragColor = vec4(fog(C * (amb(N) * 1.6 + vec3(2.4, 1.9, 1.1) * cookie(P) * .6), P), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` }), NP); pm.setColorAt(0, col.set(0)); pm.frustumCulled = false; pm.count = 0; root.add(pm);
@@ -72,7 +82,7 @@ export function makeForestGame(C) {
       }` }), dg = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2); for (let i = 0; i < 34; i++) { const m = new THREE.Mesh(dg, dmat); m.visible = false; m.matrixAutoUpdate = false; root.add(m); dm.push(m); }
     const shM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 u; void main(){ u = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 u; void main(){ float r = length(u); gl_FragColor = vec4(0., 0., 0., .62 * pow(max(0., 1. - r), 1.4)); }' });
     if (wolf) wolfPaws(wolf.scene); if (wolf) PACK.forEach(p => {
-      const m = skClone(wolf.scene), w = { i: W.length, p, m, g: new THREE.Group(), B: {}, act: {}, st: 'off', x: 0, z: 0, yaw: 0, v: 0, hp: 0, t: 0, L: { lo: 0, jaw: 0 }, side: 1 }; w.mat = null; const line = wolfMat(V.U, 1, null);
+      const m = skClone(wolf.scene), w = { i: W.length, p, m, g: new THREE.Group(), B: {}, act: {}, st: 'off', x: 0, z: 0, yaw: 0, v: 0, hp: 0, t: 0, L: { lo: 0, jaw: 0 }, side: 1 }; w.mat = null; const line = wolfMat(V.U, 1, null); if (!wolf.sm) { wolf.sm = 1; wolf.scene.traverse(o => { if (o.isSkinnedMesh && o.material.map) o.geometry = smooth(o.geometry, .05); }); wolf.scene.traverse(o => { if (o.isSkinnedMesh && !o.geometry.attributes.pc) o.geometry.setAttribute('pc', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 3).fill(-1), 3)); }); }
       m.traverse(o => { if (o.isBone) w.B[o.name] = o; if (o.isSkinnedMesh) { o.frustumCulled = false; const t = o.material.map; if (t) t.anisotropy = 4; o.material = t ? w.mat || (w.mat = wolfMat(V.U, p.tone, t)) : line; } }); w.bones = Object.values(w.B); w.q0 = w.bones.map(o => o.quaternion.clone());
       const k = w.k = p.big || 1, piv = new THREE.Group(); piv.scale.setScalar(k); piv.add(m); w.g.add(piv); w.mixer = new THREE.AnimationMixer(m); for (const c of wolf.animations) w.act[c.name] = w.mixer.clipAction(c); w.sh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), shM); w.sh.scale.set(.42, 1, .95); w.sh.position.y = .03; w.g.add(w.sh); w.g.visible = false; root.add(w.g); W.push(w);
     });

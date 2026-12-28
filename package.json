@@ -46,6 +46,7 @@
       "lakefx.js",
       "porch.js",
       "town.js",
+      "range.js",
       "storm.js",
       "hero.js", "wipe.js", "mug.js", "pocket.js", "pool.js", "mane.js",
       "agent.js",

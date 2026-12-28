@@ -16,7 +16,7 @@ function streaks(U, n) {
       vec3 c = vec3(eye.x, 4.4, eye.z) + dir * 14.; vec3 p = a.xyz * B + fall * t * 11.; p = c + mod(p - c + B * .5, B) - B * .5;
       vec3 q = p - fall * position.y * mix(.30, .62, a.w); vec4 v0 = viewMatrix * vec4(p, 1.), v1 = viewMatrix * vec4(p - fall, 1.), mv = viewMatrix * vec4(q, 1.);
       vec2 d = normalize(v1.xy / max(.1, -v1.z) - v0.xy / max(.1, -v0.z) + 1e-5); float px = -mv.z / (ph * projectionMatrix[1][1] * .5), w = .0021, W = max(w, px * .62);
-      mv.xy += vec2(-d.y, d.x) * position.x * W; k = step(a.w, amt) * (w / W) * smoothstep(.45, 1.6, -mv.z) * smoothstep(34., 20., -mv.z) * step(.0, p.y); k = max(k, 0.) * mix(1., 2.4, fl); gl_Position = projectionMatrix * mv; if (k < .002) gl_Position = vec4(2., 2., 2., 1.); }`,
+      mv.xy += vec2(-d.y, d.x) * position.x * W; k = step(a.w, amt) * (w / W) * smoothstep(1.1, 3.6, -mv.z) * smoothstep(34., 20., -mv.z) * step(.0, p.y); k = max(k, 0.) * mix(1., 2.4, fl); gl_Position = projectionMatrix * mv; if (k < .002) gl_Position = vec4(2., 2., 2., 1.); }`,
     fragmentShader: `varying float k; varying vec2 u; uniform float fl; void main(){ float e = (1. - u.x * u.x) * smoothstep(0., .25, u.y) * smoothstep(1., .45, u.y); gl_FragColor = vec4(mix(vec3(.50, .57, .68), vec3(1.1, 1.25, 1.5), fl), min(.62, k * e * .85));${END}` }));
   m.frustumCulled = false; m.renderOrder = 30; return m;
 }
