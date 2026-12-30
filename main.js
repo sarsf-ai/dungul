@@ -5,6 +5,7 @@ const fs = require('fs');
 const { pathToFileURL } = require('url');
 
 app.commandLine.appendSwitch('disable-gpu-watchdog');            // 처음 켤 때 셰이더를 만드느라 바쁜 그래픽 프로세스를 멈춘 것으로 오해해 끄지 않게
+app.commandLine.appendSwitch('force_high_performance_gpu');      // 그래픽 장치가 둘인 노트북에서 약한 내장 쪽으로 켜지지 않게
 app.commandLine.appendSwitch('gpu-program-cache-size-kb', '65536');   // 만든 셰이더를 넉넉히 기억해 두 번째부터 빨리 켜지게
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.task': 'application/octet-stream', '.png': 'image/png' };

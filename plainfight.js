@@ -2,7 +2,7 @@
    엄폐보다 파고드는 쪽이 유리하다: 가까이서 쓰러뜨리면 체력과 총알이 돌아온다 */
 import * as THREE from 'three';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), PI = Math.PI, rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + (b - a) * Math.random(), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const MAG = 9, HPM = 100, RELOAD = 1.62, HUSH = 2.05, CLOSE = 5.2, SPD = 1.5, DMG = { cut: 12, shot: 10, slam: 32 }, FANR = 27, FANG = .115, NEED = 7, SGT = 10, HALF = .5, DEEP = 1.0;      // 산탄: 일곱을 쓰러뜨리면 10초. 폭 1m · 관통 1m
+const MAG = 9, HPM = 100, RELOAD = 1.62, HUSH = 2.05, CLOSE = 5.2, SPD = 1.5, DMG = { cut: 12, shot: 10, slam: 32 }, FANR = 27, FANG = .115, FANCD = 15, NEED = 7, SGT = 10, HALF = .5, DEEP = 1.0;      // 산탄: 일곱을 쓰러뜨리면 10초. 폭 1m · 관통 1m
 
 export function makePlainFight(C, P) {
   const { cam, roam, keys, $: S } = C, { M, COL, ME, ground } = P, AC = C.AC, G = { st: 'off', on: false, t: 0, hp: HPM, ammo: MAG, rl: -1, cool: 0, want: 'walk', hand: -1, hearts: 0, K: {}, mv: 0, stp: 0, shake: 0, eye: 1.66, kills: 0, V: { probe: (x, y, z, c) => c.setRGB(.55, .55, .55) }, beat: () => 1, heartGeo: C.heartGeo };
@@ -41,6 +41,7 @@ export function makePlainFight(C, P) {
   P.onLand = (m, v, x, y, z) => { const D = Math.hypot(x - roam.x, z - roam.z); if (D < 55) { snd.thud(x, z, clamp(v / 6, .25, 1.2) * (m.big ? 1.6 : 1)); dust(x, y, z, m.big ? 34 : Math.min(18, v * 3 | 0), 1.6 + v * .12, .35); } if (m.big && D < 14) G.shake = Math.max(G.shake, 1.2); };
 
   function gauge() { const e = S('dgGz'), k = G.sg ? clamp(G.sgT / SGT, 0, 1) : clamp(G.gz / NEED, 0, 1); e.style.setProperty('--k', k); e.classList.toggle('full', !G.sg && G.gz >= NEED); e.classList.toggle('use', !!G.sg); }
+  function fanHud() { const e = S('dgFan'), k = 1 - clamp((G.fc || 0) / FANCD, 0, 1); e.style.setProperty('--k', k); e.classList.toggle('full', k >= 1); }
   const mark = h => { mk = .16; const e = S('dgCross').classList; e.add('h'); e.toggle('c', h); };
   function hud() { S('dgHp').style.width = clamp(G.hp / HPM * 100, 0, 100) + '%'; S('dgAmmo').innerHTML = G.sg ? `<b>${SGV() && SGV().rl >= 0 ? '–' : G.sh}</b> / 2` : `<b>${G.rl >= 0 && !G.full ? '–' : G.ammo}</b> / ${MAG}`; gauge(); S('dgHud').classList.toggle('low', G.hp <= 25); }
   function hit(m, p, r, at, pw = 1) {
@@ -125,7 +126,7 @@ export function makePlainFight(C, P) {
   /* 연사: 눈앞의 여럿을 왼쪽에서 오른쪽으로(또는 거꾸로) 훑는다 */
   G.fan = () => {
     if (G.st === 'play' && G.sg) return sgFire();
-    if (G.st !== 'play' || fan || G.rl >= 0 || G.cool > 0) return; if (G.ammo <= 0) { G.fire(); return; } used |= 1; const o = eyeP(), L = []; for (const m of M) { if (m.q || m.d2 > FANR * FANR) continue; const J = joints(m)[1], q = wrap(Math.atan2(-(J[0] - o.x), -(J[2] - o.z)) - roam.yaw); if (Math.abs(q) > .72) continue; a.set(J[0] - o.x, J[1] + .2 - o.y, J[2] - o.z); const D = a.length(); if (wall(o, a.normalize(), D) < D - .5) continue; L.push([q, D, m]); }
+    if (G.st !== 'play' || fan || G.rl >= 0 || G.cool > 0) return; if (G.fc > 0) { C.sfxEmpty(); return; } if (G.ammo <= 0) { G.fire(); return; } used |= 1; G.fc = FANCD; const o = eyeP(), L = []; for (const m of M) { if (m.q || m.d2 > FANR * FANR) continue; const J = joints(m)[1], q = wrap(Math.atan2(-(J[0] - o.x), -(J[2] - o.z)) - roam.yaw); if (Math.abs(q) > .72) continue; a.set(J[0] - o.x, J[1] + .2 - o.y, J[2] - o.z); const D = a.length(); if (wall(o, a.normalize(), D) < D - .5) continue; L.push([q, D, m]); }
     L.sort((x, y) => x[1] - y[1]); const n = Math.min(G.ammo, 6), T = []; for (const l of L) { if (T.length >= n) break; T.push(l); if (l[2].big) while (T.length < n && T.filter(q => q === l).length < 4) T.push(l); } T.sort((x, y) => x[0] - y[0]); if (T.length > 1 && Math.abs(T[0][0]) > Math.abs(T[T.length - 1][0])) T.reverse(); fan = { T: T.map(l => l[2]), n: T.length || Math.min(3, n), i: 0, t: .05 }; G.want = 'hip'; if (T.length > 2) C.slow(.10);
   };
   function fanStep(dt) {
@@ -149,13 +150,13 @@ export function makePlainFight(C, P) {
   };
   G.update = (dt, rdt) => {
     if (G.st === 'off') return; G.cool -= dt; dashT -= dt; inv -= dt; ME.fast = G.on; const x0 = roam.x, z0 = roam.z, o = P.update(dt); G.eyeV = o; G.eye = o.y; const v = Math.hypot(roam.x - x0, roam.z - z0) / Math.max(dt, 1e-4) / SPD; G.mv = lerp(G.mv, v, Math.min(1, dt * 10)); if (v > .5) { G.stp += v * dt; if (G.stp > (v > 4 ? 1.55 : 1.05)) G.stp = 0; }
-    reloadStep(dt); if (fan) fanStep(dt); sgStep(dt); G.shake = Math.max(0, G.shake - dt * 4.5); hu = Math.max(0, hu - rdt * .55); roll *= Math.exp(-dt * 7); P.stip.uniforms.hu.value = G.st === 'dead' ? Math.min(1.45, .7 + G.dt * .6) : Math.max(hu, G.on && G.hp <= 25 ? .34 + .08 * Math.sin(G.t * 5) : 0); if (mk > 0 && (mk -= rdt) <= 0) S('dgCross').classList.remove('h', 'c');
+    reloadStep(dt); if (fan) fanStep(dt); sgStep(dt); if (G.fc > 0) { G.fc -= dt; if (G.fc <= 0) C.sfxClick(.6); fanHud(); } G.shake = Math.max(0, G.shake - dt * 4.5); hu = Math.max(0, hu - rdt * .55); roll *= Math.exp(-dt * 7); P.stip.uniforms.hu.value = G.st === 'dead' ? Math.min(1.45, .7 + G.dt * .6) : Math.max(hu, G.on && G.hp <= 25 ? .34 + .08 * Math.sin(G.t * 5) : 0); if (mk > 0 && (mk -= rdt) <= 0) S('dgCross').classList.remove('h', 'c');
     if (G.done && quiet < 9) { quiet += rdt; if (quiet > 1.6) { S('dgHud').classList.remove('on'); G.want = G.rl >= 0 ? 'walk' : 'low'; quiet = 9; } }
     if (G.on && look && tip < 7 && G.st === 'play') { tip += rdt; if (tip >= 7 || used === 3) { tip = 9; C.tip(''); } else if (tip > .6) C.tip([used & 1 ? '' : '우클릭  —  연사', used & 2 ? '' : 'SPACE  —  피하기'].filter(Boolean).join('      ')); }
     let y = o.y, rl = roll + (dashT > .40 ? dashS * .045 * Math.sin((.62 - dashT) / .22 * PI) : 0); if (G.st === 'dead') { G.dt += dt; const k = clamp(G.dt / .8, 0, 1), q = k * k; y = lerp(o.y, ground(roam.x, roam.z) + .22, q); rl += q * .9; }
     const s = Math.min(6, G.shake * G.shake) * .010, hb = G.hb || 0; e_.set(o.x, y + hb * .5, o.z); C.setCam(e_, d.copy(e_).add(C.lookDir(roam.yaw + Math.sin(G.t * 71) * s, clamp(roam.pitch + Math.cos(G.t * 83) * s, -1.3, 1.3))), G.fov = lerp(G.fov || 70, G.on ? 76 + (ME.dash > 0 ? 7 : 0) : 70, 1 - Math.exp(-dt * 9))); G.roll = rl;
   };
-  G.enter = () => { G.st = 'play'; G.sg = false; G.gz = G.sgT = G.sh = 0; G.on = G.done = false; G.hp = HPM; G.ammo = MAG; G.rl = -1; G.cool = .5; G.want = 'walk'; G.kills = 0; G.shake = G.mv = G.stp = 0; G.t = 0; G.fov = 70; G.roll = 0; fan = null; BL.length = TR.length = 0; look = wait = hu = roll = dashT = inv = quiet = 0; tip = used === 3 ? 9 : 0; P.lock = false; S('dgHud').classList.remove('on', 'low', 'fr'); S('dgHud').classList.add('ink'); S('dgCross').classList.add('ink'); S('prompt').classList.add('ink'); S('dgCross').classList.remove('off', 'h', 'c'); hud(); };
+  G.enter = () => { G.st = 'play'; G.sg = false; G.gz = G.sgT = G.sh = G.fc = 0; fanHud(); G.on = G.done = false; G.hp = HPM; G.ammo = MAG; G.rl = -1; G.cool = .5; G.want = 'walk'; G.kills = 0; G.shake = G.mv = G.stp = 0; G.t = 0; G.fov = 70; G.roll = 0; fan = null; BL.length = TR.length = 0; look = wait = hu = roll = dashT = inv = quiet = 0; tip = used === 3 ? 9 : 0; P.lock = false; S('dgHud').classList.remove('on', 'low', 'fr'); S('dgHud').classList.add('ink'); S('dgCross').classList.add('ink'); S('prompt').classList.add('ink'); S('dgCross').classList.remove('off', 'h', 'c'); hud(); };
   G.leave = () => { sgEnd(); G.st = 'off'; G.on = false; P.lock = false; S('dgHud').classList.remove('on', 'low', 'ink'); S('dgCross').classList.remove('ink'); S('prompt').classList.remove('ink'); C.tip(''); C.music(-1); };
   G.alive = alive; G.dbg = { blast, alarm, hit, shoot, hurt, BL, clear };
   return G;

@@ -54,7 +54,7 @@ body.cine .bar{height:10.5vh}
 body.pov:not(.pz),body.pov:not(.pz) *{cursor:none!important}
 #fade{position:fixed;inset:0;background:#000;opacity:0;z-index:13;pointer-events:none;transition:opacity 1s}
 #prompt{position:fixed;left:0;right:0;bottom:14vh;text-align:center;z-index:9;font-size:clamp(16px,1.8vw,24px);letter-spacing:.14em;color:#ffe9c4;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .4s;pointer-events:none}
-#prompt.on{opacity:1}#dgHud.ink{filter:grayscale(1)}#dgCross.ink,#prompt.ink{filter:grayscale(1)}#dgHud.ink .ht{display:none}#dgAmmo.up b{animation:dgup .28s ease-out}@keyframes dgup{0%{text-shadow:0 0 calc(24*var(--u)) #fff;transform:scale(1.35)}}#dgAmmo b{display:inline-block}#dgGz{display:none;position:absolute;right:calc(52*var(--u));bottom:calc(150*var(--u));align-items:center;gap:calc(16*var(--u));--k:0}#dgHud.ink #dgGz{display:flex}#dgGz u{display:block;width:calc(210*var(--u));height:calc(11*var(--u));border:1px solid rgba(255,255,255,.55);background:rgba(8,8,8,.6);padding:1px;overflow:hidden}#dgGz s{display:block;height:100%;background:#f2f2f2;transform-origin:right;transform:scaleX(var(--k));transition:transform .18s}#dgGz.use s{transition:none}#dgGz b{font-size:calc(34*var(--u));line-height:calc(48*var(--u));width:calc(48*var(--u));text-align:center;border:1px solid rgba(255,255,255,.35);color:rgba(255,255,255,.35);background:rgba(8,8,8,.45)}#dgGz.full b{color:#0a0a0a;background:#f4f4f4;border-color:#fff;animation:dgq .7s ease-in-out infinite alternate}#dgGz.use b{visibility:hidden}@keyframes dgq{to{box-shadow:0 0 calc(26*var(--u)) #fff}}
+#prompt.on{opacity:1}#dgHud.ink{filter:grayscale(1)}#dgCross.ink,#prompt.ink{filter:grayscale(1)}#dgHud.ink .ht{display:none}#dgAmmo.up b{animation:dgup .28s ease-out}@keyframes dgup{0%{text-shadow:0 0 calc(24*var(--u)) #fff;transform:scale(1.35)}}#dgAmmo b{display:inline-block}#dgGz{display:none;position:absolute;right:calc(52*var(--u));bottom:calc(150*var(--u));align-items:center;gap:calc(16*var(--u));--k:0}#dgHud.ink #dgGz{display:flex}#dgGz u{display:block;width:calc(210*var(--u));height:calc(11*var(--u));border:1px solid rgba(255,255,255,.55);background:rgba(8,8,8,.6);padding:1px;overflow:hidden}#dgGz s{display:block;height:100%;background:#f2f2f2;transform-origin:right;transform:scaleX(var(--k));transition:transform .18s}#dgGz.use s{transition:none}#dgFan{display:none;position:absolute;right:calc(52*var(--u));bottom:calc(212*var(--u));align-items:center;flex-direction:row-reverse;gap:calc(16*var(--u));--k:1}#dgHud.ink #dgFan{display:flex}#dgFan svg{width:calc(48*var(--u));height:calc(40*var(--u));opacity:.35}#dgFan.full svg{opacity:1}#dgFan u{display:block;width:calc(210*var(--u));height:calc(5*var(--u));background:rgba(8,8,8,.6);overflow:hidden}#dgFan s{display:block;height:100%;background:rgba(255,255,255,.55);transform-origin:right;transform:scaleX(var(--k))}#dgFan.full s{background:#f2f2f2}#dgGz b{font-size:calc(34*var(--u));line-height:calc(48*var(--u));width:calc(48*var(--u));text-align:center;border:1px solid rgba(255,255,255,.35);color:rgba(255,255,255,.35);background:rgba(8,8,8,.45)}#dgGz.full b{color:#0a0a0a;background:#f4f4f4;border-color:#fff;animation:dgq .7s ease-in-out infinite alternate}#dgGz.use b{visibility:hidden}@keyframes dgq{to{box-shadow:0 0 calc(26*var(--u)) #fff}}
 #tut{position:fixed;left:50%;top:13vh;transform:translateX(-50%);z-index:9;background:rgba(20,10,4,.72);border:1px solid rgba(243,227,195,.35);border-radius:6px;padding:12px 22px;opacity:0;transition:opacity .5s;pointer-events:none;font-size:15px;line-height:1.9;letter-spacing:.04em}
 #menu{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(6,3,1,.72);cursor:default}
 #menu.on{display:flex}
@@ -225,7 +225,7 @@ body:has(#shop.on) :is(#coinHud,#perkHud,#roundHud),body:has(#ending.on) :is(#co
 <div id="qdVig"></div>
 <div id="skX"><i></i><i></i><i></i><i></i><b></b></div>
 <div id="bf" data-st="off"><div id="bfRed"></div><div id="bfNums"><div class="bfn"><u></u><b></b></div><div class="bfn"><u></u><b></b></div><div class="bfn"><u></u><b></b></div><div class="bfn"><u></u><b></b></div><div class="bfn"><u></u><b></b></div></div><div id="bfBossHp"></div><div id="bfMyHp"></div><div id="bfPad"><i style="left:4vw">1</i><i style="left:calc(4vw + 20vmin)">2</i><i style="right:calc(4vw + 20vmin)">3</i><i style="right:4vw">4</i></div></div><div id="imp"></div><div id="sig"><i></i><i></i><i></i></div><div id="qdTxt"></div><div id="qte"><div class="spk"><span>SPACE</span></div><div class="bar"><i id="qteFill"></i></div><div class="bar t"><i id="qteTime"></i></div></div>
-<div id="dgHurt"></div><div id="dgHud"><div class="dgp"><i></i><div class="dgb"><small>체력</small><div><b id="dgHp"></b></div></div></div><div id="dgAmmo"></div><div id="dgGz"><u><s></s></u><b>Q</b></div><div class="fs"><small>세시아</small><div><b id="frHp"></b></div></div><div class="ht"><em>풀려난 채무자</em><svg viewBox="0 0 24 24"><path fill="#a81f1c" stroke="#f0c8b0" stroke-width=".8" d="M12 21C5 15.5 2.5 12 2.5 8.3 2.5 5.4 4.7 3.5 7.2 3.5c2 0 3.7 1.1 4.8 2.9 1.1-1.8 2.8-2.9 4.8-2.9 2.5 0 4.7 1.9 4.7 4.8C21.5 12 19 15.5 12 21z"/></svg><span id="dgHeart"></span></div></div><div id="dgCross"></div><div id="dgRing"><i class="t"></i><i id="dgRingO"></i><span></span></div><div id="dgGift"></div><div id="dgTitle"><small>의뢰</small><b></b></div><div id="tut"></div><div id="coinHud"></div><div id="perkHud"></div>
+<div id="dgHurt"></div><div id="dgHud"><div class="dgp"><i></i><div class="dgb"><small>체력</small><div><b id="dgHp"></b></div></div></div><div id="dgAmmo"></div><div id="dgGz"><u><s></s></u><b>Q</b></div><div id="dgFan"><svg viewBox="0 0 24 32"><rect x="2" y="2" width="20" height="28" rx="10" fill="rgba(8,8,8,.45)" stroke="#fff" stroke-width="1.6"/><path d="M12 2v11M2 13h20" stroke="#fff" stroke-width="1.6" fill="none"/><path d="M12.8 2.8A9.2 9.2 0 0 1 21.2 12v.2h-8.4z" fill="#fff"/></svg><u><s></s></u></div><div class="fs"><small>세시아</small><div><b id="frHp"></b></div></div><div class="ht"><em>풀려난 채무자</em><svg viewBox="0 0 24 24"><path fill="#a81f1c" stroke="#f0c8b0" stroke-width=".8" d="M12 21C5 15.5 2.5 12 2.5 8.3 2.5 5.4 4.7 3.5 7.2 3.5c2 0 3.7 1.1 4.8 2.9 1.1-1.8 2.8-2.9 4.8-2.9 2.5 0 4.7 1.9 4.7 4.8C21.5 12 19 15.5 12 21z"/></svg><span id="dgHeart"></span></div></div><div id="dgCross"></div><div id="dgRing"><i class="t"></i><i id="dgRingO"></i><span></span></div><div id="dgGift"></div><div id="dgTitle"><small>의뢰</small><b></b></div><div id="tut"></div><div id="coinHud"></div><div id="perkHud"></div>
 <div id="shop"><div id="shopT">해골 바텐더</div><div id="shopCoins"></div><div id="drinks"></div><div id="sDet"></div><div id="shopLine"><u>바텐더:</u>“독을 골라 보시지, 친구…”</div><div id="shopK"><button class="sbt" id="kBuy"><i class="kc a">E</i>구매</button><button class="sbt" id="kDrink"><i class="kc x">X</i>마신다</button><button class="sbt" id="shopClose"><i class="kc b">Esc</i>나간다</button></div></div>
 <div id="smokeP"><div class="ring">E</div><div class="t"><b id="smkTxt">불 붙이는 중</b><div class="bar"><i id="smkBar"></i></div></div></div>
 <div id="smokeP2"><div class="ring">Q</div><div class="t"><b id="smkTxt2">피우지 않는다</b></div></div>
@@ -300,7 +300,7 @@ const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
 /* ================= renderer / scene ================= */
 const MOBILE = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900) || /[?&]mobile/.test(location.search);
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !MOBILE });
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -308,17 +308,20 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
+/* 빛이 닿지 않는 자리에서는 그 등불의 셈을 건너뛴다. 결과는 같고 훨씬 가볍다 */
+{ const C = THREE.ShaderChunk, a = C.lights_fragment_begin; let n = 0; C.lights_fragment_begin = a.replace(/(getPointLightInfo|getSpotLightInfo)\([\s\S]*?(RE_Direct\([^;]*;)/g, (m, _, r) => { n++; return m.slice(0, -r.length) + 'if ( directLight.visible ) { ' + r + ' }'; }); if (n !== 2) console.error('light patch'); }
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xb99a78, 26, 290);
 const duel = new THREE.Group(); scene.add(duel);
 const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 900); cam.layers.enable(1);      // 층 1: 물 반사에는 그리지 않는 것들
 
+const FLAT = [];      // 장면을 다 그린 뒤의 덧칠에 쓰는 판: 계단 줄이기가 필요 없다
 let composer = null, dofPass = null, bloomPass = null, fxPass = null, rpMain = null, rpVm = null, rpBf = null, fxOn = !MOBILE;
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   cam.aspect = w / h; cam.updateProjectionMatrix();
-  if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
+  if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); const q = renderer.getPixelRatio(); for (const t of FLAT) t.setSize(w * q, h * q); }
   if (window.PZ.on && rpMain) { if (fxOn) composer.render(0); else renderer.render(scene, cam); }      // 멈춘 동안 크기가 바뀌면 까맣게 비지 않도록 한 번 다시 그린다
 }
 addEventListener('resize', resize); resize();
@@ -396,7 +399,10 @@ function initFx() {
   // 투사체와 1인칭 총은 햇빛 번짐(블룸) 뒤에 그려 또렷하게 보인다
   rpBf = new RenderPass(bfScene, cam); rpBf.clear = false; rpBf.clearDepth = true; rpBf.enabled = false; composer.addPass(rpBf);
   rpVm = new RenderPass(vmScene, vmCam); rpVm.clear = false; rpVm.clearDepth = true; rpVm.enabled = false; composer.addPass(rpVm);
-  composer.addPass(new OutputPass());
+  // 계단 줄이기는 장면을 그리는 판에만. 그 뒤의 덧칠은 가벼운 판에서 한다
+  const A = composer.readBuffer, B = composer.writeBuffer, q = renderer.getPixelRatio(); for (let i = 0; i < 2; i++) FLAT.push(new THREE.WebGLRenderTarget(w * q, h * q, { type: THREE.HalfFloatType, depthBuffer: false }));
+  const hop = i => ({ enabled: true, needsSwap: false, renderToScreen: false, setSize() {}, dispose() {}, render() { composer.writeBuffer = FLAT[i]; } }), cr = composer.render; composer.render = function (d) { this.readBuffer = A; this.writeBuffer = B; cr.call(this, d); this.readBuffer = A; this.writeBuffer = B; };
+  composer.addPass(hop(0)); composer.addPass(new OutputPass()); composer.addPass(hop(1));
   fxPass = new ShaderPass(FXShader); composer.addPass(fxPass);
 }
 
@@ -1133,7 +1139,6 @@ function bossIntro(done) {
 }
 let bossT = 0;
 function startStandoff() {
-  vqSet(1);
   const hf = hallFight(); phase = 'standoff'; setWorld(hf ? 'hall' : 'duel'); if (hf) { hall.shadowOnce(); salMusic(0, .8); hasRevivedInBoss = false; BF.p2 = false; } else salMusic(0, .5); vmc.g.visible = false; restorePlayer(); soloGun(false); resetWorld(); if (hf) { SKF.finOff(); SKF.scene('bar'); } cine(true); setRoundHud();
   document.exitPointerLock && document.exitPointerLock(); $('prompt').classList.remove('on'); $('shop').classList.remove('on'); $('hint').innerHTML = HINT_AIM;
   $('fade').style.transition = 'opacity 1s'; $('fade').style.opacity = 0; if (!hf) renderer.toneMappingExposure = 1.0;
@@ -1980,7 +1985,7 @@ function hallArena(on) {
   else { SKF.reset(); for (const [o, v] of scenery) o.visible = v; saloon.rotation.y = 0; saloon.position.set(0, 0, 0); PL.copy(PL0); bartender.visible = true; aura.g.visible = false; ghosts.forEach(g => g.visible = false); hall.swing(0, 0); }
   saloon.updateMatrixWorld(true);
 }
-function setWorld(w) {
+function setWorld(w) { vqWorld(w);
   storm.off();
   if (AC && SH.g) { const on = w === 'throne'; loopVol(SH, on ? .34 : 0, on ? 1.4 : .35); windGain.gain.setTargetAtTime(on ? .13 : 0, AC.currentTime, on ? 1 : .25); }
   if (PN) PN.root.visible = false; hallArena(w === 'hall'); if (w === 'hall') w = 'saloon'; if (DGN) DGN.root.visible = w === 'dungeon'; if (FG) FG.root.visible = w === 'forest'; duel.visible = w === 'duel' || inHall; slum.visible = w === 'slum'; saloon.visible = w === 'saloon'; throne.visible = w === 'throne'; if (w === 'throne') { scene.fog = fogThr; scene.background = bgThr; sunLight.visible = hemi.visible = false; fill.intensity = 0; curCols = throneCols; renderer.toneMappingExposure = 1.02; return; }
@@ -2531,7 +2536,7 @@ function updateSaloon(dt) {
     const yawT = shop || near ? 0 : Math.sin(T * .5) * .55, pitT = (shop ? .12 : near ? .05 : .22 + Math.sin(T * 1.3) * .05) + Math.sin(b.nod * Math.PI) * .45 - (phase === 'shop' ? .1 : 0);
     b.head.rotation.y = L(b.head.rotation.y, yawT, 4); b.head.rotation.x = L(b.head.rotation.x, pitT, 8); b.head.rotation.z = Math.sin(T * .9) * .05;
   }
-  heirWork(dt); hall.update(cam); vqTick();
+  heirWork(dt); hall.update(cam);
 }
 function openShop() {
   phase = 'shop'; document.exitPointerLock && document.exitPointerLock(); $('prompt').classList.remove('on'); shopSel = 0; renderShop(); $('shop').classList.add('on'); $('coinHud').classList.remove('on'); $('perkHud').classList.remove('on'); $('roundHud').classList.remove('on'); sfxLeather();
@@ -2816,12 +2821,12 @@ function* placeWarm() {
   if (DG) { setWorld('dungeon'); vmBuild(); vm.on = true; vm.root.visible = true; DG.hand = 1; DG.hearts = 0; roam.x = -5; roam.z = 0; DG.eye = 1.65; dgGun(.01); if (rpVm) rpVm.enabled = true; cam.fov = 70; cam.updateProjectionMatrix(); for (const [x, z, y] of DG.views) { cam.position.set(x, 1.65 + DG.floor(x, z), z); cam.rotation.set(0, y, 0, 'YXZ'); cam.updateMatrixWorld(true); yield; } if (DG.pris) { DG.pris.G.visible = true; DG.pris.pose(0); } if (DG.Z && DG.Z.warm) { const wz = DG.views[5][1] + 2; cam.position.set(2, 1.65 + DG.floor(2, wz), wz); cam.rotation.set(0, 0, 0, 'YXZ'); cam.updateMatrixWorld(true); DG.Z.warm(true, 2, wz - 2.6); yield; DG.Z.warm(false); } if (DG.pris) DG.pris.free(); DG.hand = -1; vm.on = false; DV.k = 0; vmDim(1); DV.heart.visible = false; if (rpVm) rpVm.enabled = false; DG.root.visible = false; roam.x = roam.z = 0; }
   [duel, slum, saloon, throne].forEach((g, i) => g.visible = v[i]); [scene.fog, scene.background, sunLight.visible, hemi.visible, fill.intensity, curCols, renderer.toneMappingExposure] = S; cam.position.copy(S[7]); cam.quaternion.copy(S[8]); cam.fov = S[9]; cam.updateProjectionMatrix();
 }
-/* 계곡에서만: 컴퓨터가 버거워하면 그리는 해상도를 한 단계씩 낮춰 부드러움을 지킨다. 나가면 원래대로 */
-const VQ = { base: renderer.getPixelRatio(), k: 1, n: 0, sum: 0, last: 0, wait: 0 };
+/* 컴퓨터가 버거워하면 그리는 해상도를 한 단계씩 낮춰 부드러움을 지킨다. 장소마다 따로 기억하고, 낮춰도 빨라지지 않으면 되돌린다 */
+const VQ = { base: renderer.getPixelRatio(), k: 1, n: 0, sum: 0, last: 0, w: '', t: 0, m: {} }, VQK = [1, .87, .76, .66, .57];
 /* 화질: [해상도 배율, 해상도 상한, 계단 줄이기, 그림자·거울 크기] — 0 높음(원래 그대로) · 1 보통 · 2 낮음 */
 const QUAL = [[1, 2, 4, 1], [.85, 1, 2, .5], [.6, 1, 0, .25]];
 function setQuality(q) {
-  SET.q = q; if (PN) PN.quality(q); const [k, cap, aa, sh] = QUAL[q]; VQ.base = Math.min(devicePixelRatio, MOBILE ? 1.5 : cap) * k; VQ.k = 1; VQ.n = VQ.sum = 0; renderer.setPixelRatio(VQ.base);
+  SET.q = q; if (PN) PN.quality(q); const [k, cap, aa, sh] = QUAL[q]; VQ.base = Math.min(devicePixelRatio, MOBILE ? 1.5 : cap) * k; VQ.k = 1; VQ.m = {}; VQ.n = VQ.sum = 0; renderer.setPixelRatio(VQ.base);
   if (composer) for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== aa) { t.samples = aa; t.dispose(); }
   scene.traverse(o => {
     if (o.isLight && o.shadow && o.castShadow) { const s = o.shadow, b = s.base || (s.base = s.mapSize.x), n = Math.max(512, b * sh); if (s.mapSize.x !== n) { s.mapSize.set(n, n); if (s.map) { s.map.dispose(); s.map = null; } s.needsUpdate = true; } }
@@ -2830,10 +2835,14 @@ function setQuality(q) {
   resize();
 }
 function vqSet(k) { if (VQ.k === k) return; VQ.k = k; renderer.setPixelRatio(VQ.base * k); resize(); }
+function vqWorld(w) { if (VQ.w === w) return; VQ.w = w; VQ.t = VQ.n = VQ.sum = 0; if (!LOAD.warm) vqSet(VQK[VQ.m[w] ? VQ.m[w].i : 0]); }
 function vqTick() {
   const now = performance.now(), d = now - VQ.last; VQ.last = now; if (d <= 0 || d > 250) { VQ.n = VQ.sum = 0; return; }
-  if ((phase === 'plain' ? plT : thr.t) < 1.2) return; VQ.sum += d; if (++VQ.n < 40) return; const avg = VQ.sum / VQ.n; VQ.n = VQ.sum = 0;
-  if (avg > 19.5 && VQ.k > .55) vqSet(VQ.k > .9 ? .8 : VQ.k > .7 ? .65 : .5);
+  if ((VQ.t += d) < 1200) return; VQ.sum += d; if (++VQ.n < 50) return; const avg = VQ.sum / VQ.n, s = VQ.m[VQ.w] || (VQ.m[VQ.w] = { i: 0, i0: 0, ref: 0, dn: 0, up: 0, lock: false }); VQ.n = VQ.sum = 0; if (s.lock) return;
+  if (s.dn >= 2 && avg > s.ref * .93) { s.i = s.i0; s.lock = true; }
+  else if (avg > 18.2) { if (s.i < VQK.length - 1) { if (!s.dn) { s.ref = avg; s.i0 = s.i; } s.dn++; s.i++; } }
+  else { s.dn = 0; if (avg < 11 && s.i && !s.up) { s.up = 1; s.i--; } }
+  vqSet(VQK[s.i]);
 }
 function leaveShore() { phase = 'pactEnd'; thr.pt = 0; thr.camFrom = cam.position.clone(); $('prompt').classList.remove('on'); document.exitPointerLock && document.exitPointerLock(); sfxBell(); setTimeout(() => { fadeTo(1, 700); setTimeout(() => { quickMode = true; startStandoff(); }, 800); }, 900); }
 function startThrone(shore) {
@@ -2846,7 +2855,6 @@ function startThrone(shore) {
 }
 const _te = new THREE.Vector3(), _tk = new THREE.Vector3(), _tc = new THREE.Vector3();
 function updateThrone(dt) {
-  vqTick();
   thr.t += dt;
   if (phase === 'throne' && thr.wk < 3.2) {        // 풀밭에 누운 채 눈을 뜨고 일어난다
     thr.wk += dt; roam.pitch = lerp(.9, -.06, ease(clamp((thr.wk - .9) / 2.2, 0, 1))); thr.near = false;
@@ -3056,7 +3064,7 @@ function knightInit() {
   KN.px = px; KN.cut = false;
 }
 function updateLake(dt, rdt) {
-  vqTick(); thr.t += dt; if (LK.claw) LK.claw.step(dt); KN.update(dt, rdt, inp); if (phase !== 'lake') return; BF.fanT = Math.max(0, BF.fanT - rdt / FAN_S); if (QD.foulT >= 0) QD.foulT += rdt; const q = KN.shake * KN.shake * .055, st = KN.st, zk = st === 'aim' ? 1 : 0; KN.zk = lerp(KN.zk || 0, zk, Math.min(1, rdt * 4)); KN.fv = lerp(KN.fv ?? 58, st === 'gap' || st === 'wait' ? 52 : 60, Math.min(1, rdt * 5)); const hit = st === 'follow' || st === 'lost' ? Math.exp(-KN.t * 5) : 0;
+  thr.t += dt; if (LK.claw) LK.claw.step(dt); KN.update(dt, rdt, inp); if (phase !== 'lake') return; BF.fanT = Math.max(0, BF.fanT - rdt / FAN_S); if (QD.foulT >= 0) QD.foulT += rdt; const q = KN.shake * KN.shake * .055, st = KN.st, zk = st === 'aim' ? 1 : 0; KN.zk = lerp(KN.zk || 0, zk, Math.min(1, rdt * 4)); KN.fv = lerp(KN.fv ?? 58, st === 'gap' || st === 'wait' ? 52 : 60, Math.min(1, rdt * 5)); const hit = st === 'follow' || st === 'lost' ? Math.exp(-KN.t * 5) : 0;
   _k1.set(KN.PX, DECK + 1.65 + (KN.lift || 0) + Math.sin(T * 1.6) * .008, Math.sin(T * .7) * .012); KN.chest(_k2); _k2.y = lerp(_k2.y, DECK + lerp(1.42, 1.02, clamp((KN.PX - KN.x - 2.2) / 3, 0, 1)), .7); _k2.z *= .4; _k2.x = Math.min(_k2.x, KN.PX - 1.6); if (st === 'lost') _k1.y -= .9 * ease(clamp(KN.t / .9, 0, 1)); _k2.x += rnd(-q, q); _k2.y += rnd(-q, q) - hit * .12; _k2.z += rnd(-q, q) + hit * .16; setCam(_k1, _k2, lerp(KN.fv, 30, KN.zk * .8));
   thr.v.update(dt, cam); cam.updateMatrixWorld(true); KN.px(KN.tgt); vmUpdate(dt);
 }
@@ -3596,7 +3604,7 @@ function tick(now) {
   sky.position.copy(cam.position); updateSmokeRig(dt); if (rig.visible) { rig.position.copy(cam.position); rig.quaternion.copy(cam.quaternion); }
   updateRig(player); updateRig(enemy);
   if (phase === 'plain') { cam.updateMatrixWorld(true); PN.draw(); }
-  if (fxOn && composer) { rpVm.enabled = vm.on; rpBf.enabled = BF.on || (phase === 'cut' && (inHall || KN.cut)); fxPass.uniforms.time.value = (T % 10) + .01; impStep(rdt); lensStep(rdt); composer.render(dt); }
+  if (fxOn && composer) { rpVm.enabled = vm.on; rpBf.enabled = BF.on || (phase === 'cut' && (inHall || KN.cut)); fxPass.uniforms.time.value = (T % 10) + .01; impStep(rdt); lensStep(rdt); composer.render(dt); vqTick(); }
   else { renderer.render(scene, cam); if (BF.on) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(bfScene, cam); renderer.autoClear = true; } if (vm.on) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); renderer.autoClear = true; } }
 }
 requestAnimationFrame(tick);
