@@ -1,0 +1,110 @@
+[itch.io 입력 내용]
+
+Title                 hedĕra
+Short description     종이 울리면 손을 떼라. 1인칭 서부 결투 게임.
+Classification        Games
+Kind of project       Downloadable
+Pricing               No payments
+Uploads               hedera-0.1.0-portable.exe  →  Windows 체크
+Genre                 Action
+Tags                  western, first-person, shooter, 3d, dark, atmospheric, singleplayer, boss-battle
+AI generation         Yes  →  Graphics, Sound, Text & Dialog, Code
+Cover image           대표이미지_630x500.png
+Screenshots           스크린샷_1 ~ 8 (번호 순서대로)
+Gameplay video        비워 둠
+Languages             Korean
+Visibility            먼저 Draft 로 저장 → 미리보기 확인 → Public
+
+
+==================================================
+소개 글 (Description 칸에 그대로 붙여 넣기)
+==================================================
+
+총을 뽑는 게임이 아닙니다.
+참는 게임입니다.
+
+버튼을 꾹 누르고 기다립니다.
+마지막 종이 울리면, 손을 뗍니다.
+먼저 떼면 반칙. 늦으면 죽습니다.
+
+상대는 저마다 버릇이 있습니다.
+속이는 놈, 성질 급한 놈, 아무 소리도 내지 않는 놈.
+
+이기면 주점에서 한잔하세요.
+바텐더가 해골이라는 건 신경 쓰지 마시고.
+
+누가 담뱃불을 내밀면, 잘 생각하고 받으세요.
+
+
+■ 조작
+결투      마우스 왼쪽 + 스페이스바를 누르고 있다가, 마지막 종소리에 스페이스바를 뗀다
+보스전    빛나는 숫자를 1 · 2 · 3 · 4 키로 쏜다
+이동      WASD, 마우스 시점, Shift 달리기, E 상호작용
+사격      마우스 왼쪽 발사, R 장전
+설정      Esc
+
+소리를 켜고 하세요. 소리가 곧 신호입니다.
+
+
+■ 실행 방법
+설치 없이 받은 파일을 바로 실행하면 됩니다. (Windows 64비트, 약 370MB)
+처음 켤 때 "Windows의 PC 보호" 창이 뜰 수 있습니다. 개인이 만든 게임이라 서명이 없어서 나오는 안내입니다.
+[추가 정보] → [실행]을 누르면 켜집니다.
+첫 화면이 뜨기까지 시간이 조금 걸릴 수 있습니다.
+그래픽카드가 있는 PC를 권장합니다. 느리면 Esc → 화질을 낮추세요.
+
+
+■ 주의
+피와 신체 훼손, 총기, 흡연, 음주, 시체와 해골, 동물의 죽음이 나옵니다. 번쩍이는 화면이 있습니다.
+
+
+■ 만든 과정
+기획과 연출은 사람이 했고, 프로그램과 일부 모델·음악·글을 만드는 데 AI를 썼습니다.
+다른 분들의 모델과 소리의 출처는 게임 안 [Esc → 만든 사람들]에 적어 두었습니다.
+
+해보신 뒤에 어디서 막혔는지, 어디서 그만두셨는지 한 줄만 남겨 주시면 큰 도움이 됩니다.
+
+
+==================================================
+영어 소개 글 (위 글 아래에 이어서 붙여 넣기)
+==================================================
+
+This is not a game about drawing.
+It is a game about waiting.
+
+Hold the buttons. Wait.
+When the last bell rings, let go.
+Too early is a foul. Too late is death.
+
+Every opponent has a habit.
+One lies. One is impatient. One makes no sound at all.
+
+If you win, have a drink at the saloon.
+Never mind that the bartender is a skull.
+
+If someone offers you a light, think before you take it.
+
+
+CONTROLS
+Duel      Hold Left Mouse + Space, release Space on the last bell
+Boss      Shoot the glowing number with 1 / 2 / 3 / 4
+Move      WASD, mouse look, Shift to run, E to interact
+Shoot     Left Mouse to fire, R to reload
+Menu      Esc
+
+Play with sound on. Sound is the signal.
+
+The game is in Korean only for now.
+
+HOW TO RUN
+No install. Download and run the file. (Windows 64-bit, about 370 MB)
+Windows may show a "Windows protected your PC" notice because the game is unsigned.
+Click "More info", then "Run anyway".
+A dedicated graphics card is recommended. If it runs slowly, lower the quality in the Esc menu.
+
+CONTENT WARNING
+Blood and gore, guns, smoking, alcohol, corpses and skeletons, animal death, flashing images.
+
+HOW IT WAS MADE
+Design and direction by a human. AI was used for the code and for some of the models, music and writing.
+Credits for models and sounds made by others are in the game: Esc → 만든 사람들 (Credits).
