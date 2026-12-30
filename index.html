@@ -2467,8 +2467,8 @@ function endSong2() {      // 딸이 쏜 순간: 음악이 끊기고, 정적에�
   if (!AC || !ES.buf2 || !ES.t0) { ES.t0 = 0; return; } const t = AC.currentTime; if (ES.src) { ES.g.gain.setTargetAtTime(0, t, .03); ES.src.stop(t + .4); } const s = ES.src = AC.createBufferSource(), g = ES.g = AC.createGain(); g.gain.value = .5; s.buffer = ES.buf2; s.connect(g); g.connect(SET.mus); s.start(t); let c = CUT.t; for (let i = 0; i < CUT.i; i++) c += CUT.L[i].d; ES.t0 = t - c; }
 let povFire = null; function povSet(on, fire) { povFire = on ? fire : null; document.body.classList.toggle('pov', !!on); }
 function endSong() { ES.t0 = 0; if (!AC || !ES.buf) return; const s = ES.src = AC.createBufferSource(), g = ES.g = AC.createGain(); g.gain.value = .5; s.buffer = ES.buf; s.connect(g); g.connect(SET.mus); s.start(ES.t0 = AC.currentTime + .02); }
-const PM = { buf: null, src: null, g: null };      // 들판 싸움 음악 (sfx/plain.ogg): 정적을 깨고 첫 박부터, 멈출 때는 뚝
-function plainMusic(v) { if (!AC) return; const t = AC.currentTime; if (PM.src) { const s = PM.src, g = PM.g; PM.src = null; g.gain.setTargetAtTime(0, t, v < 0 ? .16 : .03); s.stop(t + 1.2); } if (v > 0 && PM.buf) { const s = PM.src = AC.createBufferSource(), g = PM.g = AC.createGain(); s.buffer = PM.buf; s.loop = true; g.gain.value = .56; s.connect(g); g.connect(SET.mus); s.start(t); } }
+const PM = { buf: null, src: null, g: null };      // 들판 싸움 음악 (sfx/plain.ogg): 정적을 깨고 본편부터. 끝나면 27초 자리로 돌아가 이어진다
+function plainMusic(v) { if (!AC) return; const t = AC.currentTime; if (PM.src) { const s = PM.src, g = PM.g; PM.src = null; g.gain.setTargetAtTime(0, t, v < 0 ? .16 : .03); s.stop(t + 1.2); } if (v > 0 && PM.buf) { const s = PM.src = AC.createBufferSource(), g = PM.g = AC.createGain(); s.buffer = PM.buf; s.loop = true; s.loopStart = 27.0998; g.gain.value = .62; s.connect(g); g.connect(SET.mus); s.start(t); } }
 const FM = { buf: null, g: null, want: 0, next: 0, src: [], len: 0 };      // 숲 음악 (sfx/forest.mp3)
 const DM = { buf: null, g: null, want: 0, next: 0, src: [], len: 0 };      // 던전 음악 (sfx/dungeon.mp3)
 /* 전투 음악 (sfx/battle.mp3): 일반 결투는 앞 20초(120박, 열 마디)만 되풀이하고, 보스전·호수 결투는 곡 전체가 나온다.
