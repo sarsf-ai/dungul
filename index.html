@@ -54,7 +54,7 @@ body.cine .bar{height:10.5vh}
 body.pov:not(.pz),body.pov:not(.pz) *{cursor:none!important}
 #fade{position:fixed;inset:0;background:#000;opacity:0;z-index:13;pointer-events:none;transition:opacity 1s}
 #prompt{position:fixed;left:0;right:0;bottom:14vh;text-align:center;z-index:9;font-size:clamp(16px,1.8vw,24px);letter-spacing:.14em;color:#ffe9c4;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .4s;pointer-events:none}
-#prompt.on{opacity:1}
+#prompt.on{opacity:1}#dgHud.ink{filter:grayscale(1)}#dgCross.ink,#prompt.ink{filter:grayscale(1)}#dgHud.ink .ht{display:none}#dgAmmo.up b{animation:dgup .28s ease-out}@keyframes dgup{0%{text-shadow:0 0 calc(24*var(--u)) #fff;transform:scale(1.35)}}#dgAmmo b{display:inline-block}
 #tut{position:fixed;left:50%;top:13vh;transform:translateX(-50%);z-index:9;background:rgba(20,10,4,.72);border:1px solid rgba(243,227,195,.35);border-radius:6px;padding:12px 22px;opacity:0;transition:opacity .5s;pointer-events:none;font-size:15px;line-height:1.9;letter-spacing:.04em}
 #menu{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(6,3,1,.72);cursor:default}
 #menu.on{display:flex}
@@ -288,6 +288,7 @@ import { makePocket, POCKET } from './pocket.js';
 import { makeBloodPool } from './pool.js';
 import { makeSkullFight, SK_MAX, SK_DARK } from './skullfight.js';
 import { makePlain } from './plain.js';
+import { makePlainFight } from './plainfight.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 
 const $ = id => document.getElementById(id);
@@ -349,7 +350,7 @@ const FXShader = {   // 비네팅 + 필름 입자 + 가장자리 색번짐 + 따
           if (imp < 2.5) { float g = 1. - dot(col, vec3(.2126, .7152, .0722)); col = mix(vec3(clamp((g - .5) * impC + .5, 0., 1.)), vec3(0.), l); }
           else { col = clamp((col - .5) * 1.28 + .5, 0., 1.) * 1.12; col = mix(col, vec3(1.), l * .5 * smoothstep(.3, .8, r)); } }
       }
-      if (mono > .5) col = vec3(dot(col, vec3(.299, .587, .114)));      // 들판: 잉크만 남는다
+      if (mono > .5) { vec3 k = texture2D(tDiffuse, uv).rgb; float g = dot(col, vec3(.299, .587, .114)); col = mix(vec3(g), vec3(.74, .035, .03), smoothstep(.10, .34, k.r - max(k.g, k.b) * 1.9)); }      // 들판: 검은 잉크와 피만 남는다
       gl_FragColor = vec4(col, 1.0);
     }`
 };
@@ -895,6 +896,7 @@ function audioInit() {
   fetch('./sfx/ending2.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { ES.buf2 = buf; }).catch(() => { });
   FM.g = AC.createGain(); FM.g.gain.value = 0; FM.g.connect(SET.mus); fetch('./sfx/forest.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { FM.buf = buf; }).catch(() => { });
   DM.g = AC.createGain(); DM.g.gain.value = 0; DM.g.connect(SET.mus); fetch('./sfx/dungeon.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { DM.buf = buf; }).catch(() => { });
+  fetch('./sfx/plain.ogg').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { PM.buf = buf; }).catch(() => { });
   SM.g = AC.createGain(); SM.g.gain.value = 0; SM.g.connect(SET.mus); fetch('./sfx/saloon.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { SM.buf = buf; }).catch(() => { });
   BB.lp = AC.createBiquadFilter(); BB.lp.type = 'lowpass'; BB.lp.Q.value = .5; BB.lp.frequency.value = 20000; BB.lp.connect(SET.mus); for (const L of [BM, BB]) { L.g = AC.createGain(); L.g.gain.value = 0; L.g.connect(BB.lp); } fetch('./sfx/battle.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { BB.buf = buf; BM.buf = battleLoop(buf); }).catch(() => { });
   fetch('./sfx/light.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { lightBuf = buf; }).catch(() => { });
@@ -1447,7 +1449,7 @@ function rifleUpdate(dt, want, dir) {      // 1인칭: 손 없이 총만
   if (RF.fired) { RF.fired = false; RF.fl = 1; recoil(RF.rc, 3.3, 2.0, rnd(-.5, .5), rnd(-.45, .45)); camKick(.075); r.updateMatrixWorld(true); gunPuff(g.tip, _rv.set(-1, 0, 0), 1.15);
     const c = RF.cases[RF.ci = ((RF.ci || 0) + 1) % 6]; g.port.getWorldPosition(c.m.position); c.v.set(rnd(.9, 1.3), rnd(.9, 1.3), rnd(.05, .35)); c.r.set(rnd(-20, 20), rnd(-9, 9), rnd(14, 30)); c.t = 0; c.m.visible = true; }
   let ld = 0, roll = 0, pit = 0, by = 0, mag = 0, mrz = 0, mz = 0, vis = true;
-  if (RF.rl >= 0) { const t = RF.rl += hitStop > 0 ? 0 : dt * LOAD_K; if (t >= RF_IN && RF.sn === 1) { RF.sn = 2; if (phase === 'standoff') { impactFrame(); const v = LRC.v; v[0] += 1.5; v[1] -= .9; v[2] += 1.5; v[3] += .42; } else if (phase === 'dungeon' && DG.rl >= 0) { loadSlam(true); DG.filled(); } } if (t >= RF_BOLT && RF.sn === 2) { RF.sn = 3; const v = LRC.v; v[1] += 2.2; v[2] -= 5.2; v[0] += 1.4; }       // 탄창이 꽂히는 순간 임팩트 프레임
+  if (RF.rl >= 0) { const t = RF.rl += hitStop > 0 ? 0 : dt * LOAD_K; if (t >= RF_IN && RF.sn === 1) { RF.sn = 2; if (phase === 'standoff') { impactFrame(); const v = LRC.v; v[0] += 1.5; v[1] -= .9; v[2] += 1.5; v[3] += .42; } else if (fps() && DG.rl >= 0) { loadSlam(true); DG.filled(); } } if (t >= RF_BOLT && RF.sn === 2) { RF.sn = 3; const v = LRC.v; v[1] += 2.2; v[2] -= 5.2; v[0] += 1.4; }       // 탄창이 꽂히는 순간 임팩트 프레임
     ld = ease(clamp(t / .24, 0, 1)) * (1 - ease(clamp((t - 1.30) / .42, 0, 1))); const hit = (a, p, q) => t > a ? Math.exp(-(t - a) * p) * Math.sin((t - a) * q) : 0;
     if (t > RF_OUT && t < .56) { const u = t - RF_OUT; mag = -(.45 * u + 6.5 * u * u) / .54; mrz = u * 4.2; mz = u * 1.1; } else if (t >= .56 && t < RF_IN) { const u = clamp((t - .56) / (RF_IN - .56), 0, 1), e = u < .72 ? 1 - Math.pow(1 - u / .72, 2) : 1; mag = lerp(-.62, -.075, e) + (u > .8 ? .075 * Math.pow((u - .8) / .2, 2) : 0); mrz = .22 * (1 - e); }
     const wh = t < RF_OUT - .12 ? -.30 * ease(clamp(t / (RF_OUT - .12), 0, 1)) : t < RF_OUT ? lerp(-.30, .42, Math.pow((t - RF_OUT + .12) / .12, 2)) : .42 * Math.exp(-(t - RF_OUT) * 9) * Math.cos((t - RF_OUT) * 20); roll = wh; pit = -wh * .12;      // 총을 홱 비틀어 빈 탄창을 털어 낸다
@@ -1821,7 +1823,7 @@ function gunPuff(tip, _, k) {            // 총구 앞으로 뿜는 화약 연�
 }
 const RIMS = { saloon: [.62, .34, .14], hall: [.62, .34, .14], dark: [.05, .14, .34], dungeon: [.34, .20, .10], forest: [.24, .34, .17], lake: [.40, .35, .24], storm: [.24, .31, .44], duel: [.16, .11, .06] }, _rimC = new THREE.Color();
 function gunRim(dt) {
-  const w = phase === 'dungeon' ? FG && FG.root.visible ? 'forest' : 'dungeon' : inHall ? SKF.on && SKF.lamp < .3 ? 'dark' : 'hall' : saloon.visible ? 'saloon' : throne.visible ? 'lake' : storm && storm.k > .5 ? 'storm' : 'duel'; GUNRIM.value.lerp(_rimC.setRGB(...RIMS[w], THREE.LinearSRGBColorSpace), 1 - Math.exp(-dt * 5)); COATRIM.value.copy(GUNRIM.value).multiplyScalar(SKF.on && inHall ? clamp((SKF.lamp - .3) / .7, 0, 1) : 1);      // 불이 꺼지면 외투 테두리도 꺼진다 = 어둠 속 위치를 알려 주지 않는다
+  const w = fps() ? FG && FG.root.visible ? 'forest' : 'dungeon' : inHall ? SKF.on && SKF.lamp < .3 ? 'dark' : 'hall' : saloon.visible ? 'saloon' : throne.visible ? 'lake' : storm && storm.k > .5 ? 'storm' : 'duel'; GUNRIM.value.lerp(_rimC.setRGB(...RIMS[w], THREE.LinearSRGBColorSpace), 1 - Math.exp(-dt * 5)); COATRIM.value.copy(GUNRIM.value).multiplyScalar(SKF.on && inHall ? clamp((SKF.lamp - .3) / .7, 0, 1) : 1);      // 불이 꺼지면 외투 테두리도 꺼진다 = 어둠 속 위치를 알려 주지 않는다
   const f = saloon.visible ? 1 : 0; if (HEIR) HEIR.U.face.value = f * .55; if (FATHER) FATHER.U.face.value = f * .42;
 }
 function gunFx(dt) { gunRim(dt); gunEnvK(phase === 'dungeon' ? .28 : saloon.visible ? .75 : 1);                     // 연기·불빛·화면 반동은 총이 내려간 뒤에도 이어진다
@@ -2465,6 +2467,8 @@ function endSong2() {      // 딸이 쏜 순간: 음악이 끊기고, 정적에�
   if (!AC || !ES.buf2 || !ES.t0) { ES.t0 = 0; return; } const t = AC.currentTime; if (ES.src) { ES.g.gain.setTargetAtTime(0, t, .03); ES.src.stop(t + .4); } const s = ES.src = AC.createBufferSource(), g = ES.g = AC.createGain(); g.gain.value = .5; s.buffer = ES.buf2; s.connect(g); g.connect(SET.mus); s.start(t); let c = CUT.t; for (let i = 0; i < CUT.i; i++) c += CUT.L[i].d; ES.t0 = t - c; }
 let povFire = null; function povSet(on, fire) { povFire = on ? fire : null; document.body.classList.toggle('pov', !!on); }
 function endSong() { ES.t0 = 0; if (!AC || !ES.buf) return; const s = ES.src = AC.createBufferSource(), g = ES.g = AC.createGain(); g.gain.value = .5; s.buffer = ES.buf; s.connect(g); g.connect(SET.mus); s.start(ES.t0 = AC.currentTime + .02); }
+const PM = { buf: null, src: null, g: null };      // 들판 싸움 음악 (sfx/plain.ogg): 정적을 깨고 첫 박부터, 멈출 때는 뚝
+function plainMusic(v) { if (!AC) return; const t = AC.currentTime; if (PM.src) { const s = PM.src, g = PM.g; PM.src = null; g.gain.setTargetAtTime(0, t, v < 0 ? .16 : .03); s.stop(t + 1.2); } if (v > 0 && PM.buf) { const s = PM.src = AC.createBufferSource(), g = PM.g = AC.createGain(); s.buffer = PM.buf; s.loop = true; g.gain.value = .56; s.connect(g); g.connect(SET.mus); s.start(t); } }
 const FM = { buf: null, g: null, want: 0, next: 0, src: [], len: 0 };      // 숲 음악 (sfx/forest.mp3)
 const DM = { buf: null, g: null, want: 0, next: 0, src: [], len: 0 };      // 던전 음악 (sfx/dungeon.mp3)
 /* 전투 음악 (sfx/battle.mp3): 일반 결투는 앞 20초(120박, 열 마디)만 되풀이하고, 보스전·호수 결투는 곡 전체가 나온다.
@@ -2566,7 +2570,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE') {
     if (phase === 'slum' && Math.hypot(roam.x - MONO_P.x, roam.z - MONO_P.z) < 5) startMono();
     else if (phase === 'saloon') { if (thr.read) noteRead(false); else if (saloon.userData.near === 'torn') { RF.torn = true; tornPlace(); noteRead(true, true); } else if (saloon.userData.near === 'bar') { if (wager) startWager(); else if (!quest && !questNo && DG && !(tomWait() && !tqNo)) questAsk(); else openShop(); } else if (saloon.userData.near === 'door') leaveSaloon(); else if (saloon.userData.near === 'room5') enterDungeon(); else if (saloon.userData.near === 'room1') enterForest(); else if (saloon.userData.near === 'room2') enterPlain(); else if (saloon.userData.near === 'tom') tomAsk(); }
-    else if (phase === 'plain') { if (!e.repeat && PN.near) leavePlain(); }
+    else if (phase === 'plain') { if (!e.repeat && plDoor()) leavePlain(); }
     else if (phase === 'dungeon') { if (!e.repeat) { if (DG.st === 'talk') dlgNext(); else DG.use(); } }
     else if (phase === 'shop') { if (!e.repeat) shopBuy(); }
     else if (phase === 'smoke') { if (!e.repeat) inhale(); }
@@ -2577,16 +2581,17 @@ addEventListener('keydown', e => {
     else if (phase === 'pact' || phase === 'sdlg') dlgNext();
   }
   if (phase === 'shop') { if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); shopPick(shopSel + 1); } else if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); shopPick(shopSel - 1); } else if (e.code === 'KeyX' && !e.repeat) shopDrink(); else if (e.code === 'Enter') { e.preventDefault(); if (!e.repeat) shopBuy(); } }
-  if (phase === 'dungeon' && !e.repeat) { if (e.code === 'KeyR') DG.reload(); if (e.code === 'Space') { e.preventDefault(); DG.space(true); } }
+  if (fps() && e.code === 'Space') e.preventDefault(); if (fps() && !e.repeat) { if (e.code === 'KeyR') DG.reload(); if (e.code === 'Space') { e.preventDefault(); DG.space(true); } }
   if (e.code === 'KeyQ' && !e.repeat) refuseSmoke();
   if ((e.code === 'Enter' || e.code === 'Space') && phase === 'cut') { e.preventDefault(); if (!e.repeat) cutSkip(); }
   if ((e.code === 'Enter' || e.code === 'Space') && (phase === 'pact' || phase === 'sdlg' || (phase === 'dungeon' && DG.st === 'talk'))) { e.preventDefault(); dlgNext(); }
   if (e.code === 'Escape' && phase === 'shop') { closeShop(); e.stopImmediatePropagation(); }     // 상점만 닫고 멈춤 화면은 띄우지 않는다
 });
-addEventListener('keyup', e => { keys[e.code] = false; if (phase === 'dungeon' && e.code === 'Space') DG.space(false); });
+addEventListener('contextmenu', e => { if (phase === 'plain') e.preventDefault(); });
+addEventListener('keyup', e => { keys[e.code] = false; if (fps() && e.code === 'Space') DG.space(false); });
 addEventListener('mousedown', e => { if (e.button === 0 && phase === 'aim' && SKF.on) SKF.fire(); });
 addEventListener('mousemove', e => { if (phase === 'aim' && SKF.on) SKF.move(e); });
-addEventListener('mousedown', e => { if (e.button === 0 && phase === 'dungeon' && (document.pointerLockElement === $('c') || !document.body.requestPointerLock)) DG.fire(); });
+addEventListener('mousedown', e => { if (fps() && (document.pointerLockElement === $('c') || !document.body.requestPointerLock)) { if (e.button === 0) DG.fire(); else if (e.button === 2 && DG.fan) DG.fan(); } });
 addEventListener('mousemove', e => {
   if (phase !== 'slum' && phase !== 'wake' && phase !== 'saloon' && phase !== 'throne' && phase !== 'dungeon' && phase !== 'plain') return;
   if (document.pointerLockElement === $('c') || (e.buttons & 1)) { const k = .0024 * SET.ms / 100; roam.yaw -= e.movementX * k; roam.pitch = clamp(roam.pitch - e.movementY * k, -1.2, 1.2); }
@@ -2895,21 +2900,23 @@ function enterForest() {
   setTimeout(() => { DG = FG; phase = 'dungeon'; setWorld('forest'); if (FATHER) FATHER.g.visible = false; dgHud0(); if (RF.got) { rifleVm(); RF.vm.pose = RF_POSE.off.slice(); RF.show = -1; } vmSide.intensity = 0; if (vm.R) handPose(vm.R, HAND.grip); vm.pose = VM_POSE.off.slice(); vm.want = 'off'; RF.k = 0; vm.kick = 0; FG.enter(); questCard(1300, FOREST_T); loopVol(FM, .34, 2); if (AC) musicGain.gain.setTargetAtTime(0, AC.currentTime, .4); fadeTo(0, 1800); lockBack(); }, 950);
 }
 /* ---------- 2번 방: 얼굴 없는 이들의 들판 ---------- */
-var PN = null, plT = 0, plBusy = false;      // var: 첫 화면을 세울 때도 이 이름을 묻는다
+var PN = null, PG = null, plT = 0, plBusy = false;      // var: 첫 화면을 세울 때도 이 이름을 묻는다
 function plainInit(bin) {
   if (!bin || !composer) return; PN = makePlain({ bin, scene, cam, roam, keys, renderer, AC: () => AC, master: () => master, step: k => { if (!AC) return; footThud(.16 * k); noiseBurst(AC.currentTime + .02, .15, 3600, 700, .045 * k); } }); scene.add(PN.root);
+  if (DGN) PG = makePlainFight({ cam, roam, keys, $, lookDir, setCam, heartGeo: DGN.heartGeo, AC: () => AC, master: () => master, rifle: rfOn, rifleReload, shot: playerShot, fan: () => { BF.fanT = 1; if (rfOn()) rifleFire(); else { sfxFan(); vm.kick = 1; } }, slow: t => { QD.slowT = Math.max(QD.slowT, t); }, sfxHit, sfxHurt, sfxEmpty, sfxClick, sfxCock, sfxSpin, sfxLeather, slam: () => loadSlam(false), whoosh: k => { if (AC) noiseBurst(AC.currentTime, .13, 900, 3800, .34 * k); }, music: plainMusic, leave: () => leavePlain(), tip: s => { plTip = s; } }, PN);
   composer.insertPass(PN.atmo, 1); composer.insertPass(PN.stip, composer.passes.indexOf(fxPass)); PN.quality(SET.q);
 }
-function plainLook(on) { bloomPass.enabled = !on; fxPass.uniforms.mono.value = on ? 1 : 0; fxPass.uniforms.vig.value = on ? .45 : 1; $('vig').style.display = on ? 'none' : ''; if (on) { PN.enter(); PN.quality(SET.q); } else PN.leave(); }
+let plTip = ''; const plDoor = () => PN.near && !(PG && (PG.on || PG.st === 'dead'));      // 싸움이 붙으면 문은 열리지 않는다
+function plainLook(on) { bloomPass.enabled = !on; fxPass.uniforms.mono.value = on ? 1 : 0; fxPass.uniforms.vig.value = on ? .45 : 1; $('vig').style.display = on ? 'none' : ''; if (on) { PN.enter(); PN.quality(SET.q); if (PG) { DG = PG; PG.enter(); } } else { PN.leave(); if (PG) { PG.leave(); DG = DGN; } } }
 function enterPlain() {
   if (phase !== 'saloon' || !PN) return; phase = 'leaving'; $('prompt').classList.remove('on'); fadeTo(1, 800); salMusic(0, .5); sfxBell();
   setTimeout(() => { phase = 'plain'; plT = 0; plBusy = false; setWorld('plain'); dgHud0(); plainLook(true); if (AC) musicGain.gain.setTargetAtTime(0, AC.currentTime, .4); fadeTo(0, 2200); lockBack(); }, 950);
 }
 function leavePlain() {
-  if (plBusy) return; plBusy = true; fadeTo(1, 700); setTimeout(() => { plainLook(false); vqSet(1); startSaloon(); roam.up = true; roam.x = HALL.x0 + 1.0; roam.z = -1.2; roam.h = hallHeight(roam); roam.yaw = -Math.PI / 2; roam.pitch = -.05; }, 850);
+  if (plBusy) return; plBusy = true; fadeTo(1, 700); setTimeout(() => { plainLook(false); $('prompt').classList.remove('on'); vqSet(1); startSaloon(); roam.up = true; roam.x = HALL.x0 + 1.0; roam.z = -1.2; roam.h = hallHeight(roam); roam.yaw = -Math.PI / 2; roam.pitch = -.05; }, 850);
 }
-function plainStep(dt) {
-  plT += dt; const e = PN.update(dt); setCam(e, e.clone().add(lookDir(roam.yaw, roam.pitch)), 70); const n = PN.near && !plBusy; ask(n ? 'E  —  돌아간다' : ''); $('prompt').classList.toggle('on', !!n); vqTick();
+function plainStep(dt, rdt) {
+  plT += rdt; if (PG) PG.update(dt, rdt); else { const e = PN.update(dt); setCam(e, e.clone().add(lookDir(roam.yaw, roam.pitch)), 70); } const n = plDoor() && !plBusy, q = n ? 'E  —  돌아간다' : plTip; ask(q); $('prompt').classList.toggle('on', !!q); vqTick();
 }
 function leaveForest() {
   fadeTo(1, 200); loopVol(FM, 0, .9); setTimeout(() => { FG.leave(); DG = DGN; capt(); startSaloon(); roam.up = true; roam.x = HALL.x0 + 1.0; roam.z = 3.8; roam.h = hallHeight(roam); roam.yaw = -Math.PI / 2; roam.pitch = -.05; tq = 2; if (!bottleImg.cognac) bottleShots(); perkQueue.push('cognac'); updateHud(); giftShow([[bottleImg.cognac, DRINKS.find(d => d.id === 'cognac').name]], 1500); setTimeout(() => { if (phase === 'saloon') { capt(TOM, '고맙네.'); setTimeout(() => { if (phase === 'saloon') capt(); }, 2600); } }, 2200); }, 900);
@@ -3194,6 +3201,7 @@ $('endRestart').onclick = () => { if (freed.end) freedOn(); else if (fork.end) f
 /* ================= 설정 화면 (Esc) — 열려 있는 동안 게임은 완전히 멈춘다 ================= */
 const desk = window.hederaApp || null; let menuAt = 0, selfUnlock = 0, selfOff = false;
 { const f = document.exitPointerLock && document.exitPointerLock.bind(document); if (f) document.exitPointerLock = () => { if (document.pointerLockElement) { selfUnlock = Date.now(); selfOff = true; } f(); }; }
+const fps = () => phase === 'dungeon' || (phase === 'plain' && DG === PG && !!PG);      // 1인칭으로 총을 든 자리: 던전 · 숲 · 들판
 const walking = () => (phase === 'aim' && SKF.aiming()) || phase === 'slum' || phase === 'saloon' || phase === 'throne' || phase === 'dungeon' || phase === 'plain' || phase === 'lake';
 function menuOpen() {
   if (PZ.on) return; menuAt = Date.now(); for (const k in keys) keys[k] = false; inp.key = inp.mouse = false;
@@ -3515,7 +3523,7 @@ function tick(now) {
   if (KC.on && phase !== 'win') { KC.on = false; KC.b.visible = false; }
   if (KC.on) QD.slowK = kcSpeed();
   else if (QD.slowT > 0) { QD.slowT -= rdt; QD.slowK = .18; } else QD.slowK = Math.min(1, QD.slowK + rdt * 1.6);
-  const stop = phase === 'dungeon' && hitStop > 0; if (phase === 'dungeon') { if (stop) hitStop -= rdt; impPunch = Math.max(0, impPunch - rdt * 3.6); }     // 퍼펙트 슬로모션
+  const stop = fps() && hitStop > 0; if (fps()) { if (stop) hitStop -= rdt; impPunch = Math.max(0, impPunch - rdt * 3.6); }     // 퍼펙트 슬로모션
   const dt = rdt * QD.slowK * (stop ? .03 : 1); T += dt; DT = dt; updateBlood(dt); updateWounds(dt);
   if (now - (tick.rt || 0) > 150) { tick.rt = now; renderTut(); }
   updateSmoke(dt); flames.forEach((f, i) => { f.scale.y = .8 + Math.sin(T * 12 + i * 2) * .25; f.scale.x = f.scale.z = .9 + Math.sin(T * 9 + i) * .12; }); fireLight.intensity = 18 + Math.sin(T * 14) * 4 + Math.sin(T * 23) * 3;
@@ -3558,21 +3566,21 @@ function tick(now) {
   } else if (phase === 'throne' || phase === 'pact' || phase === 'pactEnd') { updateThrone(dt);
   } else if (phase === 'lake') { updateLake(dt, rdt);
   } else if (phase === 'dungeon') { DG.update(dt, rdt);
-  } else if (phase === 'plain') { plainStep(dt);
+  } else if (phase === 'plain') { plainStep(dt, rdt);
   } else if (phase === 'cut') { updateCut(dt);
   } else if (phase === 'saloon' || phase === 'shop' || phase === 'leaving' || phase === 'sdlg') { updateCivs(dt); updateNpcs(dt); updateSaloon(dt);
   } else if (phase === 'dead') {
     pt += dt; camBase.y = lerp(camBase.y, .5, dt * 1.2); camLook.y = lerp(camLook.y, 3, dt * .8); cam.fov = lerp(cam.fov, 35, dt * 2); cam.updateProjectionMatrix();
   }
   if (RUB.k > 0 && phase !== 'aim') { RUB.k = RUB.m = 0; $('lid').style.opacity = 0; if (fxPass) fxPass.uniforms.blr.value = 0; if (vm.rub) vm.rub.visible = false; storm.muffle(0); }
-  gunFx(dt); auraUpdate(dt); if (phase === 'dungeon') dgGun(dt); else if (phase !== 'aim' && phase !== 'win' && phase !== 'lake') { if (DV.k) { DV.k = 0; vmDim(1); LRC.a.fill(0); LRC.v.fill(0); hitStop = impPunch = 0; for (const c of RVC) c.m.visible = false; if (DV.heart) DV.heart.visible = false; if (vm.fan) vm.fan.visible = false; } if (RF.vm) RF.vm.visible = false; if (RF.cases) for (const c of RF.cases) c.m.visible = false; vm.on = phase === 'cut' && vmc.g.visible; if (vm.on) { vm.root.visible = false; if (vm.drink) vm.drink.visible = false; vmCam.aspect = innerWidth / innerHeight; vmCam.updateProjectionMatrix(); }
+  gunFx(dt); auraUpdate(dt); if (fps()) dgGun(dt); else if (phase !== 'aim' && phase !== 'win' && phase !== 'lake') { if (DV.k) { DV.k = 0; vmDim(1); LRC.a.fill(0); LRC.v.fill(0); hitStop = impPunch = 0; for (const c of RVC) c.m.visible = false; if (DV.heart) DV.heart.visible = false; if (vm.fan) vm.fan.visible = false; } if (RF.vm) RF.vm.visible = false; if (RF.cases) for (const c of RF.cases) c.m.visible = false; vm.on = phase === 'cut' && vmc.g.visible; if (vm.on) { vm.root.visible = false; if (vm.drink) vm.drink.visible = false; vmCam.aspect = innerWidth / innerHeight; vmCam.updateProjectionMatrix(); }
     if ((phase === 'throne' || phase === 'standoff') && RF.show >= 0) { const at = phase === 'throne' ? .38 : .26; RF.show += dt; if (phase === 'standoff' && RF.show >= at && RF.show - dt < at) rifleReload(); vm.on = true; vm.root.visible = false; if (vm.drink) vm.drink.visible = false; vmCam.aspect = innerWidth / innerHeight; vmCam.updateProjectionMatrix(); vmCam.updateMatrixWorld(true); rifleUpdate(dt, RF.show < (phase === 'throne' ? 2.6 : 9), _vt.set(.35, -.1, -4)); if (phase === 'throne' && RF.show > 3.1) { RF.show = -1; vm.on = false; } } }       // 1인칭 총은 전투 중에만
   // camera apply + handheld
   const hh = phase === 'plain' ? 0 : (phase === 'aim' || phase === 'slum' || phase === 'wake' || phase === 'mono' || phase === 'saloon' || phase === 'shop' || phase === 'throne' || phase === 'dungeon') ? .0016 : phase === 'cut' && CUT.L[CUT.i] && CUT.L[CUT.i].still ? 0 : .006;
   cam.position.copy(camBase); cam.position.x += Math.sin(T * 1.1) * hh; cam.position.y += Math.cos(T * 1.7) * hh;
   const lk = tmp.copy(camLook);
   if (phase === 'aim') { lk.x += Math.sin(T * 1.9) * .01; }
-  cam.lookAt(lk); if (phase === 'cut' || phase === 'standoff') { const s = phase === 'cut' ? CUT.L[CUT.i] : null, a = (s && s.hand !== undefined ? s.hand : 1) * cam.fov * .000125; if (a) { cam.rotateY(wob(T, 1.3) * a); cam.rotateX(wob(T, 7.9) * a * .8); cam.rotateZ(wob(T * .8, 4.2) * a * .35); } } if (phase === 'aim' || phase === 'win' || phase === 'dungeon' || phase === 'lake') { const f = cam.fov * Math.PI / 180; cam.rotateX(CRC.a[0] * f); cam.rotateZ(CRC.a[1] * f * .35); } if (phase === 'dungeon' && impPunch > 0) { cam.fov -= impPunch * impPunch * 7; cam.updateProjectionMatrix(); } bfFxUpdate(dt); VT.value = T % 1000; cam.updateMatrixWorld(); storm.step(dt, rdt, cam, innerHeight * renderer.getPixelRatio()); if (storm.on !== stormVm) { stormVm = storm.on; vmDim(stormVm ? .5 : 1); } VFX.update(dt); if (FG && FG.root.visible) FW.step(dt); screenFx(rdt); if (BF.on) bfBadges();
+  cam.lookAt(lk); if (phase === 'cut' || phase === 'standoff') { const s = phase === 'cut' ? CUT.L[CUT.i] : null, a = (s && s.hand !== undefined ? s.hand : 1) * cam.fov * .000125; if (a) { cam.rotateY(wob(T, 1.3) * a); cam.rotateX(wob(T, 7.9) * a * .8); cam.rotateZ(wob(T * .8, 4.2) * a * .35); } } if (phase === 'aim' || phase === 'win' || fps() || phase === 'lake') { const f = cam.fov * Math.PI / 180; cam.rotateX(CRC.a[0] * f); cam.rotateZ(CRC.a[1] * f * .35); } if (phase === 'plain' && PG) cam.rotateZ(PG.roll || 0); if (fps() && impPunch > 0) { cam.fov -= impPunch * impPunch * 7; cam.updateProjectionMatrix(); } bfFxUpdate(dt); VT.value = T % 1000; cam.updateMatrixWorld(); storm.step(dt, rdt, cam, innerHeight * renderer.getPixelRatio()); if (storm.on !== stormVm) { stormVm = storm.on; vmDim(stormVm ? .5 : 1); } VFX.update(dt); if (FG && FG.root.visible) FW.step(dt); screenFx(rdt); if (BF.on) bfBadges();
   if (phase === 'cut' && slum.visible) { updateCivs(dt); updateNpcs(dt); }      // 컷신 중에도 주민은 살아 움직인다
   sky.position.copy(cam.position); updateSmokeRig(dt); if (rig.visible) { rig.position.copy(cam.position); rig.quaternion.copy(cam.quaternion); }
   updateRig(player); updateRig(enemy);
