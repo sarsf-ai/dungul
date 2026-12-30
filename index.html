@@ -672,13 +672,13 @@ function drawGun(man) {            // move gun to hand
 const enemyTpl = {};
 const coatRim = k => s => { s.uniforms.gRim = COATRIM; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 gRim;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ float f = pow(1. - max(dot(normal, normalize(vViewPosition)), 0.), 2.4); totalEmissiveRadiance += gRim * (f * ${k} + .012) * (.55 + .45 * abs(normal.x)); }`); };      // 검은 외투가 배경에 묻히지 않게 가장자리에만 그 방의 빛이 걸린다
 const ENEMY_CFG = {
-  outlaw: { gunZ: .08, gunY: .02, H: 1.9, minY: -.95, size: 1.88, hold: null, woundZ: .26, tint: 1.9 },
-  civ: { H: 1.74, minY: 0, size: 1.74, gunZ: .08, gunY: .02, hold: { Left: [-.02, -1, .06], Right: [.02, -1, .06] }, woundZ: .2, tint: 1 },
-  skull: { gunZ: .08, gunY: .02, H: 1.9, minY: -.95, size: 2.0, hold: null, woundZ: .26, tint: 1.1 },
-  cust: { gunZ: .08, gunY: .02, H: 1.9, minY: -.95, size: 1.88, hold: { Left: [-.02, -1, .06], Right: [.02, -1, .06] }, woundZ: .2, tint: 1.9 },
-  civ2: { H: 1.74, minY: 0, size: 1.74, gunZ: .08, gunY: .02, hold: { Left: [-.02, -1, .06], Right: [.02, -1, .06] }, woundZ: .2, tint: 1 },
-  thief: { H: 1.75, minY: 0, size: 1.84, gunZ: .08, gunY: .02, hold: { Left: [.30, -1, .06], Right: [-.30, -1, .06] }, woundZ: .26, tint: 1 },
-  boss: { H: 42.6, minY: 0, size: 1.8, gunZ: .08, gunY: .02, hold: null, woundZ: .2, tint: .55, em: .15 }      // em = 모델이 스스로 내는 빛. 그대로 두면 얼굴이 하얗게 탄다
+  outlaw: { gunX: .052, gunZ: -.108, gunY: .085, H: 1.9, minY: -.95, size: 1.88, hold: null, woundZ: .26, tint: 1.9 },
+  civ: { H: 1.74, minY: 0, size: 1.74, gunZ: -.033, gunY: .045, hold: { Left: [-.02, -1, .06], Right: [.02, -1, .06] }, woundZ: .2, tint: 1 },
+  skull: { gunX: .052, gunZ: -.108, gunY: .085, H: 1.9, minY: -.95, size: 2.0, hold: null, woundZ: .26, tint: 1.1 },
+  cust: { gunX: .052, gunZ: -.108, gunY: .085, H: 1.9, minY: -.95, size: 1.88, hold: { Left: [-.02, -1, .06], Right: [.02, -1, .06] }, woundZ: .2, tint: 1.9 },
+  civ2: { H: 1.74, minY: 0, size: 1.74, gunZ: -.033, gunY: .045, hold: { Left: [-.02, -1, .06], Right: [.02, -1, .06] }, woundZ: .2, tint: 1 },
+  thief: { H: 1.75, minY: 0, size: 1.84, gunZ: -.033, gunY: .045, hold: { Left: [.30, -1, .06], Right: [-.30, -1, .06] }, woundZ: .26, tint: 1 },
+  boss: { H: 42.6, minY: 0, size: 1.8, gunX: .022, gunZ: -.128, gunY: .012, hold: null, woundZ: .2, tint: .55, em: .15 }      // em = 모델이 스스로 내는 빛. 그대로 두면 얼굴이 하얗게 탄다
 };
 /* 무법자·해골 모델: 외투 옆자락이 손뼈에 묶여 있어 팔을 들면 자락이 딸려 늘어난다 → 겨드랑이 아래에서 소매 덩어리와 외투 덩어리를 가려내 따로 묶는다 */
 function fixOutlaw(root) {
@@ -800,7 +800,7 @@ function makeEnemy(kind) {
     }
     if (g.sitting && !g.dead) { rot(bn('Hips'), 1, 0, 0, .06); rot(bn('LeftUpLeg'), 1, 0, 0, -1.5); rot(bn('RightUpLeg'), 1, 0, 0, -1.5); rot(bn('LeftLeg'), 1, 0, 0, 1.5); rot(bn('RightLeg'), 1, 0, 0, 1.5); rot(bn('LeftUpLeg'), 0, 1, 0, .08); rot(bn('RightUpLeg'), 0, 1, 0, -.08); root.position.y = g.rootBase - .43; root.updateMatrixWorld(true); }
     if (g.scene && !g.dead) { root.updateMatrixWorld(true); g.scene(rot, bn, point, root, g.rootBase); root.updateMatrixWorld(true); }      // 컷신이 정한 자세
-    if (B.RightHand) { B.RightHand.getWorldPosition(_w); g.worldToLocal(_w); g.gunMount.position.copy(_w).add(_ea.set(0, cfg.gunY, cfg.gunZ)); }
+    if (B.RightHand) { B.RightHand.getWorldPosition(_w); g.worldToLocal(_w); g.gunMount.position.copy(_w).add(_ea.set(cfg.gunX || 0, cfg.gunY, cfg.gunZ)); g.gunOff = cfg; }
     if (g.wound.visible) { g.woundT += dt; g.wound.scale.setScalar(Math.min(1.7, 1 + g.woundT * .6)); }
   };
   g.reset = function () { g.rag.stop(); g.dodge = null; g.throwU = null; for (const m of g.marks) m.removeFromParent(); g.marks.length = 0; g.hitFx.t = 0; g.limp.L = g.limp.R = 0; g.armDown = 0; g.killPart = ''; g.shakeUntil = 0; g.dead = false; g.woundT = 0; g.deadT = 0; g.tell = 0; g.kick = 0; g.hurt = 0; root.position.y = g.rootBase; g.rotation.set(0, ENY, 0); g.wound.visible = false; };
