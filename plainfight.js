@@ -58,7 +58,7 @@ export function makePlainFight(C, P) {
     if (m.q) { P.knock(m, r, at > .75 ? 2 : at < .3 ? 0 : 1, 3.4); blood(p, r, 16, 3.0); return; }
     const hd = at > .93, D = Math.hypot(m.x - roam.x, m.z - roam.z); mark(hd); C.sfxHit(hd ? .95 : .7); { const k = D < 45 ? 1 : .5; blood(p, r, (hd ? 150 : 100) * k * (m.big ? 1.3 : 1) | 0, hd ? 6.4 : 5.4); }
     { const y = clamp((p.y - m.y + (m.sink || 0)) / m.s, .3, 1.72), q = wrap(Math.atan2(p.x - m.x, p.z - m.z) - m.yaw); m.bl = [Math.sin(q) * .17, y, Math.cos(q) * .15, Math.min(1.6, (m.bl[3] || 0) + (hd ? 1 : .8))]; }
-    if (m.big) { m.hp -= hd ? 3 : 1; m.vx += r.x * 1.3; m.vz += r.z * 1.3; if (m.hp > 0) { if (m.hp <= 5 && !m.reel) { m.reel = 1; m.st = 'reel'; m.t = 0; snd.grunt(m, 2); } return; } } else m.hp = 0;
+    if (m.big) { m.hp -= hd ? 3 : 1; m.vx += r.x * 1.3; m.vz += r.z * 1.3; if (m.hp > 0) { if (m.hp <= 4 && !m.reel) { m.reel = 1; m.st = 'reel'; m.t = 0; snd.grunt(m, 2); } return; } } else m.hp = 0;
     /* 쓰러진다: 가까울수록, 머리일수록 멀리 날아간다 */
     const w = m.big ? .55 : 1, near = clamp(1 - D / 14, 0, 1); P.toss(m, r, hd ? 1 : at, (6.2 + near * 5.0 + rnd(1.6)) * w * pw, (3.0 + near * 1.5 + rnd(.9)) * w); if (m.k === 'lift' || m.k === 'slam') { const y = m.k === 'lift' ? 2.06 : .75; P.SLAB.push({ x: m.x + Math.sin(m.yaw) * .3, y: m.y + y * m.s, z: m.z + Math.cos(m.yaw) * .3, vx: r.x * 2.4, vy: 1.4, vz: r.z * 2.4, va: rnd(-3, 3), a: 0, b: 0, yaw: m.yaw, s: 1.6, seed: m.seed, big: 1 }); m.k = 'hang'; } else if (m.k === 'aim' || m.k === 'raiseA' || m.k === 'raiseB') m.k = 'hang';
     m.st = 'dead'; BD.push({ m, j: hd ? 2 : at < .3 ? 0 : 1, t: 0, a: 0, s: rnd(6) }); G.kills++; if (!G.sg && G.gz < NEED && ++G.gz === NEED) C.sfxCock(); snd.flap(m.x, m.z); if (Math.random() < .6 || m.big) snd.grunt(m); if (hd && D < 9) C.slow(.07); if (m.big) C.slow(.22);
@@ -92,7 +92,7 @@ export function makePlainFight(C, P) {
 
   /* ---------- 첫 총성 ---------- */
   function alarm() {
-    G.on = true; look = 0; P.hush(true); for (const m of M) { if (m.st === 'dead') continue; m.go = undefined; m.st = 'stare'; m.t = -rnd(.05, .55); m.am0 = m.am; m.hp = m.big ? 11 : 1; m.role = m.big ? 'big' : Math.abs(m.seed * 97 % 1) < .19 ? 'gun' : 'knife'; m.y0 = m.yaw; } wait = HUSH; C.music(0); S('dgHud').classList.add('on'); hud();
+    G.on = true; look = 0; P.hush(true); for (const m of M) { if (m.st === 'dead') continue; m.go = undefined; m.st = 'stare'; m.t = -rnd(.05, .55); m.am0 = m.am; m.hp = m.big ? 8 : 1; m.role = m.big ? 'big' : Math.abs(m.seed * 97 % 1) < .19 ? 'gun' : 'knife'; m.y0 = m.yaw; } wait = HUSH; C.music(0); S('dgHud').classList.add('on'); hud();
   }
   const stand = m => { if (m.k === 'kneel' || m.k === 'bow') { m.up = 1; m.sink = m.k === 'bow' ? .95 : .47; m.k = 'joinB'; m.c = 0; } };
   const alive = () => M.reduce((n, m) => n + (m.st !== 'dead'), 0);
@@ -138,9 +138,10 @@ export function makePlainFight(C, P) {
   /* ---------- 들판의 끝 ---------- */
   let K = null; const FK = { boss: 1, big: true, q: null };
   if (C.colossus) K = C.colossus(P, {
-    hurt, dust, eye: () => G.eye, safe: () => inv > 0 || G.st !== 'play', shake: v => { G.shake = Math.max(G.shake, v); }, slow: v => C.slow(v), title: s => C.title(s), music: v => C.music(v), win: () => { G.bk = false; clear(); },
+    hurt, dust, eye: () => G.eye, safe: () => inv > 0 || G.st !== 'play', shake: v => { G.shake = Math.max(G.shake, v); }, slow: v => C.slow(v), title: s => C.title(s), orbs: v => C.sfxOrbs && C.sfxOrbs(v), music: v => C.music(v), win: () => { G.bk = false; clear(); },
     bar: v => { const e = S('dgBoss'); e.classList.toggle('on', v >= 0); if (v >= 0) e.style.setProperty('--k', clamp(v, 0, 1)); },
     soul: () => { G.hp = Math.min(HPM, G.hp + 22); if (G.rl < 0 || G.full) G.ammo = MAG; if (!G.sg && G.gz < NEED) { G.gz = Math.min(NEED, G.gz + 2); if (G.gz === NEED) C.sfxCock(); } snd.load(); mark(true); S('dgAmmo').classList.remove('up'); void S('dgAmmo').offsetWidth; S('dgAmmo').classList.add('up'); hud(); },
+    burst: () => { G.hp = Math.min(HPM, G.hp + 20); G.ammo = MAG; G.rl = -1; if (!G.sg && G.gz < NEED) { G.gz = Math.min(NEED, G.gz + 3); if (G.gz === NEED) C.sfxCock(); } G.shake = 3; snd.load(); mark(true); S('dgAmmo').classList.remove('up'); void S('dgAmmo').offsetWidth; S('dgAmmo').classList.add('up'); hud(); },
     snd: { zip: snd.zip, ...((far => ({
       boom: (x, z, k) => far(x, z, 2.6 * k, (o, t) => { tone(o, t, 62, 19, 1.1, 1.5); tone(o, t, 120, 34, .35, .8); hiss(o, t, .9, 700, 60, 1.0, .4, 'lowpass'); }), swing: (x, z) => far(x, z, 1.8, (o, t) => { hiss(o, t, .9, 220, 760, .9, .7); hiss(o, t + .2, .7, 500, 160, .6, .6); }), rumble: (x, z) => far(x, z, 1.7, (o, t) => { hiss(o, t, 1.4, 90, 60, 1.6, .5, 'lowpass'); tone(o, t, 38, 27, 1.3, .7); }),
       burst: (x, z) => far(x, z, 1.4, (o, t) => { hiss(o, t, .30, 1100, 160, .8, .5); tone(o, t, 90, 40, .22, .6); }), clack: (x, z, k) => far(x, z, 1.7 * k, (o, t) => { hiss(o, t, .05, 2300, 900, 1.0, 3); hiss(o, t + .03, .12, 900, 380, .8, 2.5); tone(o, t, 210, 95, .12, .5, 'triangle'); }),
