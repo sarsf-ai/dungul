@@ -26,6 +26,7 @@
       "deity.js",
       "saloon.js",
       "vfx.js",
+      "gat.js",
       "ragdoll.js",
       "horse.js",
       "dungeon.js",

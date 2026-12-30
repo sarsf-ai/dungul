@@ -77,7 +77,8 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 리볼버 방향/크기는 `index.html` 의 `REVOLVER`, 손에 쥐는 위치는 `GUN_MOUNT` 로 조정.
 
 ## 크레딧
-- 적(`models/outlaw.glb`) · 2회전 보스(`models/gunslinger.glb`) · 바텐더 해골(`models/skull.glb`): 직접 가져온 모델. 뼈대는 `tools/rig_humanoid.py` + C++ `tools/skinweights.cpp`로 입혔고, 동작은 코드로 만든다
+- 갓 쓴 자객(`models/outlaw.glb`, 비 오는 날의 보스도 같은 모델): 설정화에서 `tools/gat_tex.py`(그림) → `tools/gat_model.py`(형태·뼈대)로 만든 모델. 장갑 손과 총 쥐기는 `gat.js`
+- 2회전 보스(`models/gunslinger.glb`) · 해골 바텐더의 몸(`models/skull_body.glb`)과 머리(`models/skull.glb`): 직접 가져온 모델. 뼈대는 `tools/rig_humanoid.py` + C++ `tools/skinweights.cpp`로 입혔고, 동작은 코드로 만든다
 - 연기·불꽃 그림: C++ `tools/fxgen.cpp`가 구워낸 `fx/*.png`
 - 실린더 도는 소리(sfx/spin.mp3): Pixabay, freesound_community "revolver-spin" (사용자 제공)
 - 칼날 소리(sfx/blade.mp3): Pixabay, floraphonic "Metal Blade Slice 61" (사용자 제공)
