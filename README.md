@@ -162,3 +162,4 @@ npm run dist:dir                 # 설치 없는 폴더 빌드 → dist/win-unpa
 - 리볼버·소총·비석·던전지기·채무자·쌍둥이(얼굴 포함): Meshy 유료 요금제로 제작.
 - 주인공·세시아·세시아의 아버지·도적·이페림논·이페리아: 제작자가 AI로 제작.
 - 음악(`saloon` `shore` `dungeon` `ending` `ending2` `forest`): 제작자가 AI로 제작.
+- 들판 보스 음악(sfx/colossus.ogg): fronbondi_skegs "SFX Slow Grumbling Braam Ambient Background Sound Effect" (사용자 제공). 이어지게 다듬어 되풀이한다.
