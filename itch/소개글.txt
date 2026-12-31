@@ -1,18 +1,19 @@
 [itch.io 입력 내용]
 
 Title                 hedĕra
-Short description     종이 울리면 손을 떼라. 1인칭 서부 결투 게임.
+Short description     종이 울리면 손을 떼라. 1인칭 웨스턴 판타지 결투 게임.
+                      (영어로 쓸 때: When the bell rings, let go. A first-person western fantasy duel.)
 Classification        Games
 Kind of project       Downloadable
 Pricing               No payments
 Uploads               hedera-0.1.0-portable.exe  →  Windows 체크
 Genre                 Action
-Tags                  western, first-person, shooter, 3d, dark, atmospheric, singleplayer, boss-battle
+Tags                  western, dark-fantasy, first-person, shooter, 3d, dark, atmospheric, singleplayer, boss-battle
 AI generation         Yes  →  Graphics, Sound, Text & Dialog, Code
 Cover image           대표이미지_630x500.png
 Screenshots           스크린샷_1 ~ 8 (번호 순서대로)
 Gameplay video        비워 둠
-Languages             Korean
+Languages             Korean, English
 Visibility            먼저 Draft 로 저장 → 미리보기 확인 → Public
 
 
@@ -42,6 +43,7 @@ Visibility            먼저 Draft 로 저장 → 미리보기 확인 → Public
 이동      WASD, 마우스 시점, Shift 달리기, E 상호작용
 사격      마우스 왼쪽 발사, R 장전
 설정      Esc
+언어      한국어 · English (첫 화면이나 Esc 에서 고릅니다)
 
 소리를 켜고 하세요. 소리가 곧 신호입니다.
 
@@ -94,7 +96,7 @@ Menu      Esc
 
 Play with sound on. Sound is the signal.
 
-The game is in Korean only for now.
+Korean and English. Choose the language on the title screen or in the Esc menu.
 
 HOW TO RUN
 No install. Download and run the file. (Windows 64-bit, about 370 MB)
@@ -107,4 +109,4 @@ Blood and gore, guns, smoking, alcohol, corpses and skeletons, animal death, fla
 
 HOW IT WAS MADE
 Design and direction by a human. AI was used for the code and for some of the models, music and writing.
-Credits for models and sounds made by others are in the game: Esc → 만든 사람들 (Credits).
+Credits for models and sounds made by others are in the game: Esc → Credits.

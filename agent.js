@@ -1,5 +1,6 @@
 /* 일반 엔딩: 해골의 처단자
    황무지에서 뼈가면을 받는다 → 외투가 검게 물든다 → 빚을 갚지 못한 채무자들을 처단한다. 처음엔 오래, 나중엔 숨 쉬듯 */
+import { LANG, T, onLang } from './lang.js';
 import * as THREE from 'three';
 import { flareMesh, smokeWisp, cigFlame, NOISE, dustBody, ashPile } from './vfx.js';
 
@@ -126,6 +127,7 @@ export function makeAgent(C) {
   /* ---------- 목숨의 계약서: 비어 있던 서명란은 피로 채워진다 ---------- */
   function contract() {
     const g = new THREE.Group(), kU = { value: 0 }, PW = .30, PH = .20, W = 2100, H_ = 1400, c = document.createElement('canvas'), x = c.getContext('2d'), R = Math.random; c.width = W; c.height = H_;
+    const draw = () => {
     x.fillStyle = '#d9c9a2'; x.fillRect(0, 0, W, H_);
     for (let i = 0; i < 1500; i++) { x.fillStyle = `rgba(${95 + R() * 60},${62 + R() * 40},28,${R() * .042})`; x.beginPath(); x.arc(R() * W, R() * H_, R() * 52, 0, 7); x.fill(); }
     for (let i = 0; i < 5200; i++) { x.strokeStyle = `rgba(${R() < .5 ? '80,56,28' : '250,238,205'},${R() * .16})`; x.lineWidth = 1 + R(); const a = R() * W, b = R() * H_, t = R() * PI; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(t) * 20, b + Math.sin(t) * 20); x.stroke(); }
@@ -134,13 +136,14 @@ export function makeAgent(C) {
     for (const v of [0, 1]) { const at = v ? W * .5 : H_ * .5; for (const [o, col, w] of [[-5, 'rgba(255,244,214,.34)', 7], [3, 'rgba(66,40,18,.40)', 5]]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); for (let i = 0; i <= 60; i++) { const u = i / 60, j = Math.sin(u * 37) * 1.6; v ? x.lineTo(at + o + j, u * H_) : x.lineTo(u * W, at + o + j); } x.stroke(); } }
     const INK = 'rgba(28,18,12,.90)'; x.strokeStyle = INK; x.lineWidth = 7; x.strokeRect(92, 92, W - 184, H_ - 184); x.lineWidth = 2; x.strokeRect(110, 110, W - 220, H_ - 220);
     /* 왼쪽은 인쇄, 오른쪽은 손글씨 */
-    const rows = [['계약일자', '1920년 11월 3일'], ['계약내용', '생명 이관 이행'], ['실행일자', '1935년 4월 17일'], ['계약자', '토마스 벨']];
-    rows.forEach(([n, v], i) => { const y = 365 + i * 268; x.fillStyle = INK; x.font = "600 84px 'Noto Serif KR'"; const L = 372, cw = [...n], sp = (L - 84) / (cw.length - 1); cw.forEach((q, j) => x.fillText(q, 210 + j * sp, y)); x.fillText(':', 640, y - 6);
-      x.save(); x.translate(735, y + 8); x.rotate([-.008, .005, -.004, -.012][i]); x.font = "168px 'Nanum Pen Script'"; { const k = document.createElement('canvas'); k.width = 1200; k.height = 260; const z = k.getContext('2d'); z.font = x.font; z.fillStyle = '#1c1216'; z.fillText(v, 10, 180); z.globalCompositeOperation = 'destination-out'; z.lineWidth = 6.5; z.strokeText(v, 10, 180); z.globalCompositeOperation = 'source-atop'; for (let j = 0; j < 260; j++) { z.fillStyle = `rgba(104,66,38,${R() * .30})`; z.beginPath(); z.arc(R() * 1200, 40 + R() * 190, 6 + R() * 26, 0, 7); z.fill(); } x.drawImage(k, -10, -180); } x.restore();
+    const rows = [['계약일자', '1920년 11월 3일'], ['계약내용', '생명 이관 이행'], ['실행일자', '1935년 4월 17일'], ['계약자', '토마스 벨']].map(r => r.map(T));
+    rows.forEach(([n, v], i) => { const y = 365 + i * 268; x.fillStyle = INK; x.font = "600 84px 'Noto Serif KR'"; const L = 372, cw = [...n], sp = (L - 84) / (cw.length - 1); if (LANG.v === 'ko') cw.forEach((q, j) => x.fillText(q, 210 + j * sp, y)); else x.fillText(n, 210, y); x.fillText(':', 640, y - 6);
+      x.save(); x.translate(735, y + 8); x.rotate([-.008, .005, -.004, -.012][i]); x.font = `${LANG.v !== 'ko' && i === 3 ? 128 : 168}px 'Nanum Pen Script'`; { const k = document.createElement('canvas'); k.width = 1200; k.height = 260; const z = k.getContext('2d'); z.font = x.font; z.fillStyle = '#1c1216'; z.fillText(v, 10, 180); z.globalCompositeOperation = 'destination-out'; z.lineWidth = 6.5; z.strokeText(v, 10, 180); z.globalCompositeOperation = 'source-atop'; for (let j = 0; j < 260; j++) { z.fillStyle = `rgba(104,66,38,${R() * .30})`; z.beginPath(); z.arc(R() * 1200, 40 + R() * 190, 6 + R() * 26, 0, 7); z.fill(); } x.drawImage(k, -10, -180); } x.restore();
       x.strokeStyle = 'rgba(60,38,20,.55)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(725, y + 44); x.lineTo(i < 3 ? W - 210 : 1240, y + 44); x.stroke(); });
     /* 서명란 */
-    { const y = 365 + 3 * 268; x.fillStyle = 'rgba(28,18,12,.80)'; x.font = "600 54px 'Noto Serif KR'"; x.fillText('(서명)', 1300, y); x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); x.moveTo(1470, y + 44); x.lineTo(W - 210, y + 44); x.stroke(); }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    { const y = 365 + 3 * 268; x.fillStyle = 'rgba(28,18,12,.80)'; x.font = "600 54px 'Noto Serif KR'"; x.fillText(T('(서명)'), 1300, y); x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); x.moveTo(1470, y + 44); x.lineTo(W - 210, y + 44); x.stroke(); }
+    }; draw();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; onLang(() => { draw(); t.needsUpdate = true; });
     const geo = new THREE.PlaneGeometry(PW, PH, 60, 40), a = geo.attributes.position; for (let i = 0; i < a.count; i++) { const u = a.getX(i) / PW, v = a.getY(i) / PH, f = q => Math.exp(-Math.abs(q) * 16); a.setZ(i, .0016 + .0030 * f(u) + .0022 * f(v) + .020 * Math.max(0, Math.hypot(u - .5, v - .5) < .26 ? (.26 - Math.hypot(u - .5, v - .5)) / .26 : 0) ** 2 + .012 * Math.max(0, (.2 - Math.hypot(u + .5, v + .5)) / .2) ** 2); } geo.computeVertexNormals(); geo.rotateX(-PI / 2);
     const m = std({ map: t, color: 0x7d7469, roughness: 1, envMapIntensity: .3, side: THREE.DoubleSide });
     /* bk 0→1: 피가 날아와 서명란에 떨어지고(먼저 큰 방울, 뒤따라 잔 방울), 밑줄을 타고 좌우로 스민다 */

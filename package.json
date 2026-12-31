@@ -27,6 +27,8 @@
       "saloon.js",
       "vfx.js",
       "gat.js",
+      "lang.js",
+      "novel_en.js",
       "ragdoll.js",
       "horse.js",
       "dungeon.js",
